@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>스마트스토어·오픈마켓 마진 계산기 | 하루셈</title>
+<meta name="description" content="판매가에서 매입원가, 마켓 수수료, 배송비, 광고비, 부가세를 빼 개당 순이익과 마진율, 손익분기 ROAS를 계산합니다.">
+<link rel="canonical" href="https://plannerday.github.io/harusem/calculators/market.html">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="author" content="하루셈">
+<meta name="theme-color" content="#0a352b">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="하루셈">
+<meta property="og:title" content="스마트스토어·오픈마켓 마진 계산기 | 하루셈">
+<meta property="og:description" content="판매가에서 매입원가, 마켓 수수료, 배송비, 광고비, 부가세를 빼 개당 순이익과 마진율, 손익분기 ROAS를 계산합니다.">
+<meta property="og:url" content="https://plannerday.github.io/harusem/calculators/market.html">
+<meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="스마트스토어·오픈마켓 마진 계산기 | 하루셈">
+<meta name="twitter:description" content="판매가에서 매입원가, 마켓 수수료, 배송비, 광고비, 부가세를 빼 개당 순이익과 마진율, 손익분기 ROAS를 계산합니다.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../favicon.svg">
+<link rel="stylesheet" href="../assets/css/style.css">
+<script>document.documentElement.classList.add('js');</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "WebApplication", "name": "스마트스토어·오픈마켓 마진 계산기", "url": "https://plannerday.github.io/harusem/calculators/market.html", "applicationCategory": "FinanceApplication", "operatingSystem": "All", "inLanguage": "ko-KR", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "KRW"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "홈", "item": "https://plannerday.github.io/harusem/"}, {"@type": "ListItem", "position": 2, "name": "사장님·N잡러", "item": "https://plannerday.github.io/harusem/#calculators"}, {"@type": "ListItem", "position": 3, "name": "스마트스토어·오픈마켓 마진 계산기", "item": "https://plannerday.github.io/harusem/calculators/market.html"}]}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "수수료율에는 무엇을 넣어야 하나요?", "acceptedAnswer": {"@type": "Answer", "text": "Npay 수수료와 판매수수료를 합친 값을 넣으세요. 스마트스토어 영세 등급이 네이버플러스 스토어에서 팔면 1.947% + 3% = 약 4.9%이고, 마케팅 링크 유입은 1.947% + 1% = 약 2.9%입니다. 정확한 내 등급과 요율은 스마트스토어센터의 ‘나의 수수료 정보’에서 확인할 수 있습니다."}}, {"@type": "Question", "name": "부가세 반영은 언제 켜야 하나요?", "acceptedAnswer": {"@type": "Answer", "text": "사업자등록을 한 과세사업자이고 판매가에 부가세가 포함되어 있다면 켜는 것이 현실에 가깝습니다. 간이과세자이거나 면세 사업자라면 끄고 계산하세요. 다만 부가세는 분기·반기 신고로 정산되므로, 개당 마진은 참고값으로 보고 실제 납부액은 신고 자료로 확인하는 것이 정확합니다."}}, {"@type": "Question", "name": "손익분기 ROAS가 무슨 뜻인가요?", "acceptedAnswer": {"@type": "Answer", "text": "광고비 대비 매출이 어느 정도여야 본전인지를 나타내는 비율입니다. ROAS 300%는 광고비 1만원으로 매출 3만원을 만들었다는 뜻입니다. 손익분기 ROAS보다 실제 ROAS가 높으면 광고로 이익이 나고, 낮으면 광고비를 쓰는 만큼 손해입니다."}}, {"@type": "Question", "name": "무료배송을 하면 계산이 어떻게 되나요?", "acceptedAnswer": {"@type": "Answer", "text": "판매자 부담 배송비에 실제 택배비를 넣으면 됩니다. 고객에게 배송비를 받지 않으면 판매가에 배송비가 포함된 것이므로, 판매가는 그대로 두고 배송비 항목에 비용을 넣으세요. 반품이 잦은 상품이라면 기타 비용에 평균 반품 비용을 개당으로 환산해 넣는 것이 좋습니다."}}, {"@type": "Question", "name": "마진율은 몇 %가 적당한가요?", "acceptedAnswer": {"@type": "Answer", "text": "업종과 상품에 따라 다릅니다. 일반적으로 광고비와 반품, 인건비를 포함해 순이익률 10~20% 이상이면 안정적이라고 봅니다. 마진율이 10% 아래라면 광고비를 조금만 써도 적자로 돌아설 수 있으니, 원가나 판매가를 다시 점검하는 것이 좋습니다."}}]}]</script>
+</head>
+<body>
+<a class="skip-link" href="#main">본문으로 바로가기</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="../index.html" aria-label="하루셈 홈">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M7 7.5h10M7 12h10M7 16.5h6"/></svg></span>
+      <span class="brand-text"><strong>하루셈</strong><span>HARUSEM</span></span>
+    </a>
+    <button class="nav-toggle" type="button" data-nav-toggle aria-expanded="false" aria-label="메뉴 열기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="nav" aria-label="주요 메뉴">
+      <a href="../index.html#calculators" class="is-current">계산기</a>
+      <a href="../guide.html">이용안내</a>
+      <a href="../about.html">소개</a>
+      <a href="../privacy.html">개인정보</a>
+      <span class="nav-year">2026년 요율 기준</span>
+    </nav>
+  </div>
+</header>
+<main id="main">
+<section class="page-hero">
+  <div class="wrap">
+    <nav class="crumb" aria-label="위치"><a href="../index.html">홈</a><span class="sep">/</span><a href="../index.html#calculators">사장님·N잡러</a><span class="sep">/</span><span>스마트스토어·오픈마켓 마진 계산기</span></nav>
+    <h1 class="page-title">스마트스토어·오픈마켓 마진 계산기</h1>
+    <p class="page-lede">판매가에서 원가·수수료·배송비·광고비를 빼 개당 순이익과 마진율, 손익분기 ROAS를 계산합니다.</p>
+    <div class="meta-chips"><span class="chip">2026 수수료 구조</span><span class="chip">개당 기준</span><span class="chip">부가세 선택 반영</span><span class="chip">업데이트 <strong>2026-12-11</strong></span></div>
+  </div>
+</section>
+
+<section class="calc-section">
+  <div class="wrap">
+    <div class="calc-layout">
+      <div class="panel">
+<form class="calc-form" data-calc="market" novalidate>
+  <div class="field-grid">
+    <div class="field">
+      <label for="mkt-price">판매가</label>
+      <div class="field-unit"><input class="input" type="text" inputmode="numeric" id="mkt-price" name="price" value="29900"><span class="unit">원</span></div>
+    </div>
+    <div class="field">
+      <label for="mkt-cost">매입원가</label>
+      <div class="field-unit"><input class="input" type="text" inputmode="numeric" id="mkt-cost" name="cost" value="12000"><span class="unit">원</span></div>
+    </div>
+  </div>
+  <div class="field-grid">
+    <div class="field">
+      <label for="mkt-fee">마켓 수수료율</label>
+      <div class="field-unit"><input class="input" type="number" id="mkt-fee" name="fee" value="6" min="0" max="40" step="0.1"><span class="unit">%</span></div>
+      <p class="hint">스마트스토어는 Npay 수수료와 판매수수료를 합해 약 3~7%입니다.</p>
+    </div>
+    <div class="field">
+      <label for="mkt-ship">배송비 <small>판매자 부담</small></label>
+      <div class="field-unit"><input class="input" type="text" inputmode="numeric" id="mkt-ship" name="ship" value="3000"><span class="unit">원</span></div>
+    </div>
+  </div>
+  <div class="field-grid">
+    <div class="field">
+      <label for="mkt-ad">광고비 <small>개당</small></label>
+      <div class="field-unit"><input class="input" type="text" inputmode="numeric" id="mkt-ad" name="ad" value="2000"><span class="unit">원</span></div>
+    </div>
+    <div class="field">
+      <label for="mkt-etc">기타 비용 <small>포장·반품 등</small></label>
+      <div class="field-unit"><input class="input" type="text" inputmode="numeric" id="mkt-etc" name="etc" value="0"><span class="unit">원</span></div>
+    </div>
+  </div>
+  <div class="field">
+    <label class="switch"><input type="checkbox" id="mkt-vat" name="vat"><span>부가세 반영 (과세사업자, 판매가에 부가세 포함)</span></label>
+    <p class="hint">켜면 (판매가 − 매입원가) ÷ 11을 예상 부가세로 빼고 계산합니다.</p>
+  </div>
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit">마진 계산하기</button>
+    <button class="btn btn-ghost" type="button" data-reset>초기화</button>
+  </div>
+</form>
+</div>
+      
+<aside class="result" data-result-for="market" aria-live="polite">
+  <div class="result-head"><span class="result-eyebrow">개당 순이익</span><span class="result-badge">세전</span></div>
+  <p class="result-big"><span data-out="total">0</span><span class="unit">원</span></p>
+  <p class="result-sub" data-out="sub">계산 중</p>
+  <dl class="result-rows">
+    <div><dt>판매가</dt><dd data-out="price">—</dd></div>
+    <div><dt>수수료</dt><dd data-out="fee">—</dd></div>
+    <div><dt>매입원가</dt><dd data-out="cost">—</dd></div>
+    <div><dt>배송비·기타</dt><dd data-out="ship">—</dd></div>
+    <div><dt>부가세</dt><dd data-out="vat">—</dd></div>
+    <div><dt>마진율</dt><dd data-out="margin">—</dd></div>
+    <div><dt>손익분기 ROAS</dt><dd data-out="bep">—</dd></div>
+    <div><dt>최대 광고비</dt><dd data-out="maxAd">—</dd></div>
+  </dl>
+  <p class="result-note" data-out="note"></p>
+</aside>
+
+    </div>
+  </div>
+</section>
+
+
+<section class="article-section">
+  <div class="wrap">
+    <article class="article">
+      
+<h2>한 개 팔면 얼마가 남을까</h2>
+<p>온라인 판매에서 착각하기 쉬운 것이 ‘매출’과 ‘남는 돈’의 차이입니다. 판매가에서 매입원가만 빼고 “마진 50%”라고 계산하면, 수수료와 배송비, 광고비를 빼는 순간 적자로 돌아서기 쉽습니다. 개당 순이익은 판매가에서 <strong>원가, 수수료, 배송비, 광고비, 기타 비용</strong>을 모두 뺀 금액입니다.</p>
+<div class="formula">
+  <b>개당 순이익</b> = 판매가 − 매입원가 − 수수료 − 배송비 − 광고비 − 기타 비용<br>
+  <b>마진율</b> = 개당 순이익 ÷ 판매가 × 100<br>
+  <b>손익분기 ROAS</b> = 판매가 ÷ (판매가 − 원가 − 수수료 − 배송비) × 100
+</div>
+<p>손익분기 ROAS는 광고비를 쓰기 전에 알아야 하는 숫자입니다. 매출 ÷ 광고비가 이 값보다 낮아지면 광고로는 이익이 나지 않습니다. 예를 들어 손익분기 ROAS가 228%라면, 광고비 1만원으로 매출 2만 2,800원 이상을 만들어야 본전입니다. 광고관리자에 표시되는 ROAS가 이보다 높은지 보면 됩니다.</p>
+
+<h3>2026년 스마트스토어 수수료 구조</h3>
+<p>스마트스토어는 주문마다 두 종류의 수수료가 붙습니다. <strong>Npay 수수료</strong>는 사업자 매출 등급에 따라 부가세 포함 1.947%(영세)에서 3.630%(일반)이고, 상품금액과 배송비 모두에 적용됩니다. <strong>판매수수료</strong>는 상품금액에만 붙고 부가세 포함 3%이며, 판매자가 마케팅 링크나 네이버 광고로 직접 데려온 주문은 1%입니다.</p>
+<div class="table-wrap">
+<table class="data">
+  <caption>2026년 Npay 수수료 (부가세 포함)</caption>
+  <thead><tr><th>매출 등급</th><th>연 매출</th><th class="num">수수료</th></tr></thead>
+  <tbody>
+    <tr><td>영세</td><td>3억원 이하</td><td class="num">1.947%</td></tr>
+    <tr><td>중소1</td><td>3억~5억원</td><td class="num">2.563%</td></tr>
+    <tr><td>중소2</td><td>5억~10억원</td><td class="num">2.728%</td></tr>
+    <tr><td>중소3</td><td>10억~30억원</td><td class="num">3.003%</td></tr>
+    <tr><td>일반</td><td>30억원 초과</td><td class="num">3.630%</td></tr>
+  </tbody>
+</table>
+</div>
+<p>영세 판매자가 네이버플러스 스토어 노출로 상품을 팔면 상품금액의 약 4.9%(1.947% + 3%)가, 마케팅 링크로 들어온 고객에게 팔면 약 2.9%(1.947% + 1%)가 빠집니다. 계산기의 수수료율에는 내 등급의 Npay 수수료와 판매수수료를 합한 값을 넣으면 됩니다. 쿠팡·11번가 같은 오픈마켓은 카테고리별로 요율이 다르니 정산 내역에서 실제 차감률을 확인하세요.</p>
+
+<h3>계산 예시</h3>
+<p>판매가 29,900원, 매입원가 12,000원, 수수료 6%, 판매자 부담 배송비 3,000원, 개당 광고비 2,000원인 경우입니다.</p>
+<div class="table-wrap">
+<table class="data">
+  <thead><tr><th>항목</th><th class="num">금액</th></tr></thead>
+  <tbody>
+    <tr><td>판매가</td><td class="num">29,900원</td></tr>
+    <tr><td>수수료 (6%)</td><td class="num">1,794원</td></tr>
+    <tr><td>매입원가</td><td class="num">12,000원</td></tr>
+    <tr><td>배송비</td><td class="num">3,000원</td></tr>
+    <tr><td>광고비</td><td class="num">2,000원</td></tr>
+  </tbody>
+  <tfoot><tr><td>개당 순이익</td><td class="num">11,106원 (마진율 37.1%)</td></tr></tfoot>
+</table>
+</div>
+<p>이 상품의 손익분기 ROAS는 29,900 ÷ 13,106 = 228%입니다. 광고비를 개당 13,106원 넘게 쓰면 한 개 팔 때마다 손해가 납니다.</p>
+
+<h3>부가세를 넣으면 달라지는 것</h3>
+<p>과세사업자는 판매가에 부가세가 포함되어 있습니다. 계산기에서 부가세 반영을 켜면 (판매가 − 매입원가) ÷ 11을 예상 부가세로 빼고 순이익을 계산합니다. 실제 부가세는 매출세액에서 매입세액을 뺀 값이라, 매입 자료가 많으면 이보다 줄어들 수 있습니다. 정확한 납부액은 부가세 신고 자료로 확인하세요.</p>
+
+      <h2>자주 묻는 질문</h2>
+      <div class="faq"><details><summary>수수료율에는 무엇을 넣어야 하나요?</summary><p>Npay 수수료와 판매수수료를 합친 값을 넣으세요. 스마트스토어 영세 등급이 네이버플러스 스토어에서 팔면 1.947% + 3% = 약 4.9%이고, 마케팅 링크 유입은 1.947% + 1% = 약 2.9%입니다. 정확한 내 등급과 요율은 스마트스토어센터의 ‘나의 수수료 정보’에서 확인할 수 있습니다.</p></details><details><summary>부가세 반영은 언제 켜야 하나요?</summary><p>사업자등록을 한 과세사업자이고 판매가에 부가세가 포함되어 있다면 켜는 것이 현실에 가깝습니다. 간이과세자이거나 면세 사업자라면 끄고 계산하세요. 다만 부가세는 분기·반기 신고로 정산되므로, 개당 마진은 참고값으로 보고 실제 납부액은 신고 자료로 확인하는 것이 정확합니다.</p></details><details><summary>손익분기 ROAS가 무슨 뜻인가요?</summary><p>광고비 대비 매출이 어느 정도여야 본전인지를 나타내는 비율입니다. ROAS 300%는 광고비 1만원으로 매출 3만원을 만들었다는 뜻입니다. 손익분기 ROAS보다 실제 ROAS가 높으면 광고로 이익이 나고, 낮으면 광고비를 쓰는 만큼 손해입니다.</p></details><details><summary>무료배송을 하면 계산이 어떻게 되나요?</summary><p>판매자 부담 배송비에 실제 택배비를 넣으면 됩니다. 고객에게 배송비를 받지 않으면 판매가에 배송비가 포함된 것이므로, 판매가는 그대로 두고 배송비 항목에 비용을 넣으세요. 반품이 잦은 상품이라면 기타 비용에 평균 반품 비용을 개당으로 환산해 넣는 것이 좋습니다.</p></details><details><summary>마진율은 몇 %가 적당한가요?</summary><p>업종과 상품에 따라 다릅니다. 일반적으로 광고비와 반품, 인건비를 포함해 순이익률 10~20% 이상이면 안정적이라고 봅니다. 마진율이 10% 아래라면 광고비를 조금만 써도 적자로 돌아설 수 있으니, 원가나 판매가를 다시 점검하는 것이 좋습니다.</p></details></div>
+      <p class="source">근거: 네이버 스마트스토어 고객센터 수수료 안내(2025.10.1 결제분부터 적용되는 Npay 수수료, 2025.6.2 결제분부터 변경된 판매수수료), 스마트스토어 판매회원 이용약관. 2026년 12월 11일 확인.<br>이 계산 결과는 참고용입니다. 실제 금액은 회사 규정, 개인의 임금 구성, 관할 기관의 심사에 따라 달라질 수 있습니다.</p>
+    </article>
+  </div>
+</section>
+
+<section class="related">
+  <div class="wrap">
+    <h2>함께 쓰면 좋은 계산기</h2>
+    <div class="related-grid"><a class="related-link" href="delivery.html"><span>배달앱 마진 계산기</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="related-link" href="vat.html"><span>부가세 10% 계산기</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="related-link" href="withholding.html"><span>프리랜서 3.3% · 8.8% 원천징수 계산기</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+  </div>
+</section>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a class="brand" href="../index.html">
+          <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M7 7.5h10M7 12h10M7 16.5h6"/></svg></span>
+          <span class="brand-text"><strong>하루셈</strong><span>HARUSEM</span></span>
+        </a>
+        <p>매일 쓰는 생활·급여·장사 계산을 한곳에 모았습니다. 법령과 공시를 직접 확인해 요율을 반영하고, 계산 과정을 숨기지 않습니다.</p>
+      </div>
+      <div class="footer-col">
+        <h3>직장인·육아</h3>
+        <a href="../calculators/severance.html">퇴직금</a><a href="../calculators/unemployment.html">실업급여</a><a href="../calculators/parental.html">육아휴직 급여</a><a href="../calculators/annual.html">연차·연차수당</a><a href="../calculators/halfday.html">4시간 반차 휴게</a>
+      </div>
+      <div class="footer-col">
+        <h3>사장님·N잡러</h3>
+        <a href="../calculators/market.html">마켓 마진</a><a href="../calculators/delivery.html">배달앱 마진</a><a href="../calculators/vat.html">부가세 10%</a><a href="../calculators/withholding.html">3.3% 원천징수</a>
+      </div>
+      <div class="footer-col">
+        <h3>하루셈</h3>
+        <a href="../guide.html">이용안내</a>
+        <a href="../about.html">소개</a>
+        <a href="../privacy.html">개인정보처리방침</a>
+        <a href="https://github.com/plannerday/harusem/issues" rel="noopener" target="_blank">오류 제보</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>© 2026 하루셈. 이 사이트의 계산 결과는 참고용이며 법적 효력이 없습니다. 실제 급여·세액·수급액은 회사 규정, 개인 상황, 관할 기관의 심사에 따라 달라질 수 있습니다.</p>
+      <p>요율 확인일 2026-12-11</p>
+    </div>
+  </div>
+</footer>
+<script src="../assets/js/app.js"></script>
+</body>
+</html>

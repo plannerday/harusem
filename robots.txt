@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://plannerday.github.io/harusem/sitemap.xml
