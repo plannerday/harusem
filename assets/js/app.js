@@ -592,20 +592,29 @@
     });
     html += "</tbody></table>";
 
+    var note;
+    if (interestSum <= 0) {
+      note = "금리가 0%라 이자가 없습니다. " + (method === "bullet"
+        ? "만기일시는 매달 내는 돈이 없고 만기에 원금 " + won(P) + "을 갚습니다."
+        : "매달 원금만 나눠 갚습니다.");
+    } else if (method === "bullet") {
+      note = "만기일시상환은 매달 이자만 내다가 마지막 달에 원금 " + won(P) + "을 함께 갚습니다. 마지막 달 상환액은 " + won(P + lastPay) + "입니다.";
+    } else {
+      note = "중도상환수수료, 변동금리, 거치기간은 반영하지 않았습니다. 실제 상환액은 금융기관 약정과 다를 수 있습니다.";
+    }
+
     paint(r, {
       total: fmt(first),
       sub: name + " · " + n + "개월 · 연 " + rate + "%",
       first: won(first),
       last: method === "equalPrincipal" ? won(lastPay) : (method === "bullet" ? won(P + lastPay) : won(lastPay)),
-      monthly: method === "equalPrincipal" ? won(lastPay) + " ~ " + won(first) : (method === "bullet" ? won(first) + " (이자만)" : won(first)),
+      monthly: method === "equalPrincipal" ? won(first) + " → " + won(lastPay) : (method === "bullet" ? won(first) + " (이자만)" : won(first)),
       interest: won(interestSum),
       totalPay: won(total),
       principal: won(P),
       avgInterest: won(interestSum / n),
       table: { html: html },
-      note: method === "bullet"
-        ? "만기일시상환은 매달 이자만 내다가 마지막 달에 원금 " + won(P) + "을 함께 갚습니다. 마지막 달 상환액은 " + won(P + lastPay) + "입니다."
-        : "중도상환수수료, 변동금리, 거치기간은 반영하지 않았습니다. 실제 상환액은 금융기관 약정과 다를 수 있습니다."
+      note: note
     });
   }
 
