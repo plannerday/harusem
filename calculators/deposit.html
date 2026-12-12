@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>예금·적금 만기 수령액 계산기 | 하루셈</title>
+<meta name="description" content="예금(거치식)과 적금(적립식)을 단리·월복리로 나눠 세전 이자와 이자소득세, 세후 만기 수령액을 계산합니다. 일반과세 15.4%, 세금우대 9.5·5.9·1.4%, 비과세까지 한 번에 비교하세요.">
+<link rel="canonical" href="https://plannerday.github.io/harusem/calculators/deposit.html">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="author" content="하루셈">
+<meta name="theme-color" content="#0a352b">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="하루셈">
+<meta property="og:title" content="예금·적금 만기 수령액 계산기 | 하루셈">
+<meta property="og:description" content="예금(거치식)과 적금(적립식)을 단리·월복리로 나눠 세전 이자와 이자소득세, 세후 만기 수령액을 계산합니다. 일반과세 15.4%, 세금우대 9.5·5.9·1.4%, 비과세까지 한 번에 비교하세요.">
+<meta property="og:url" content="https://plannerday.github.io/harusem/calculators/deposit.html">
+<meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="예금·적금 만기 수령액 계산기 | 하루셈">
+<meta name="twitter:description" content="예금(거치식)과 적금(적립식)을 단리·월복리로 나눠 세전 이자와 이자소득세, 세후 만기 수령액을 계산합니다. 일반과세 15.4%, 세금우대 9.5·5.9·1.4%, 비과세까지 한 번에 비교하세요.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../favicon.svg">
+<link rel="stylesheet" href="../assets/css/style.css">
+<script>document.documentElement.classList.add('js');</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "WebApplication", "name": "예금·적금 만기 수령액 계산기", "url": "https://plannerday.github.io/harusem/calculators/deposit.html", "applicationCategory": "FinanceApplication", "operatingSystem": "All", "inLanguage": "ko-KR", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "KRW"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "홈", "item": "https://plannerday.github.io/harusem/"}, {"@type": "ListItem", "position": 2, "name": "생활·금융", "item": "https://plannerday.github.io/harusem/#calculators"}, {"@type": "ListItem", "position": 3, "name": "예금·적금 만기 수령액 계산기", "item": "https://plannerday.github.io/harusem/calculators/deposit.html"}]}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "예금이 유리한가요, 적금이 유리한가요?", "acceptedAnswer": {"@type": "Answer", "text": "목돈이 이미 있다면 같은 금리에서 예금이 유리합니다. 예금은 원금 전체가 만기까지 이자를 받지만, 적금은 매달 넣은 돈의 예치기간이 나뉘기 때문입니다. 다만 적금은 매달 조금씩 모으는 습관을 만들 수 있고, 금리가 오를 때는 짧은 적금을 반복하는 편이 낫습니다."}}, {"@type": "Question", "name": "단리와 월복리 중 은행은 뭘 쓰나요?", "acceptedAnswer": {"@type": "Answer", "text": "정기예금·적금은 대부분 단리입니다. 상품명이나 설명서에 ‘복리식’이라고 적힌 것만 월복리로 계산됩니다. 계산기에서 방식을 바꿔 보면 같은 금리에서 얼마나 차이 나는지 바로 확인할 수 있습니다."}}, {"@type": "Question", "name": "세금우대 9.5%는 아무나 받을 수 있나요?", "acceptedAnswer": {"@type": "Answer", "text": "아니요. 9.5%는 세금우대종합저축(2014년 12월 31일까지 가입)과 2027년 이후 가입하는 상호금융 조합예탁금에 적용되는 세율입니다. 2026년에 새로 드는 조합예탁금은 5.9%이고, 1.4%는 2025년 말까지 가입한 예탁금에만 남아 있습니다. 한도는 1인 3,000만원입니다."}}, {"@type": "Question", "name": "비과세종합저축은 어떻게 가입하나요?", "acceptedAnswer": {"@type": "Answer", "text": "65세 이상이면서 기초연금을 받거나, 등록 장애인·국가유공 상이자·기초생활수급자 등이면 가입할 수 있습니다. 은행 창구에서 자격을 증명하는 서류를 내고, 전 금융기관 합쳐 원금 5,000만원까지 비과세가 됩니다. 기존 세금우대종합저축이 있으면 그 금액만큼 한도에서 빠집니다."}}, {"@type": "Question", "name": "이자가 2,000만원을 넘으면 어떻게 되나요?", "acceptedAnswer": {"@type": "Answer", "text": "이자와 배당을 합쳐 연 2,000만원을 넘으면 금융소득종합과세 대상이 됩니다. 원천징수된 15.4% 외에 다른 소득과 합산해 다음 해 5월에 다시 신고하고, 소득에 따라 세율이 올라갑니다. 비과세·분리과세 상품의 이자는 이 합계에서 빠집니다."}}]}]</script>
+</head>
+<body>
+<a class="skip-link" href="#main">본문으로 바로가기</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="../index.html" aria-label="하루셈 홈">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M7 7.5h10M7 12h10M7 16.5h6"/></svg></span>
+      <span class="brand-text"><strong>하루셈</strong><span>HARUSEM</span></span>
+    </a>
+    <button class="nav-toggle" type="button" data-nav-toggle aria-expanded="false" aria-label="메뉴 열기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="nav" aria-label="주요 메뉴">
+      <a href="../index.html#calculators" class="is-current">계산기</a>
+      <a href="../guide.html">이용안내</a>
+      <a href="../about.html">소개</a>
+      <a href="../privacy.html">개인정보</a>
+      <span class="nav-year">2026년 요율 기준</span>
+    </nav>
+  </div>
+</header>
+<main id="main">
+<section class="page-hero">
+  <div class="wrap">
+    <nav class="crumb" aria-label="위치"><a href="../index.html">홈</a><span class="sep">/</span><a href="../index.html#calculators">생활·금융</a><span class="sep">/</span><span>예금·적금 만기 수령액 계산기</span></nav>
+    <h1 class="page-title">예금·적금 만기 수령액 계산기</h1>
+    <p class="page-lede">같은 금리라도 예금인지 적금인지, 단리인지 월복리인지, 세금을 얼마 떼는지에 따라 손에 쥐는 돈이 달라집니다. 세후 만기 수령액으로 비교하세요.</p>
+    <div class="meta-chips"><span class="chip">근거 「소득세법」 제129조·「조세특례제한법」 제89조의3</span><span class="chip">일반과세 15.4%</span><span class="chip">세후 기준</span><span class="chip">업데이트 <strong>2026-12-12</strong></span></div>
+  </div>
+</section>
+
+<section class="calc-section">
+  <div class="wrap">
+    <div class="calc-layout">
+      <div class="panel">
+<form class="calc-form" data-calc="deposit" novalidate>
+  <div class="field">
+    <label for="dep-kind">상품 종류</label>
+    <select class="select" id="dep-kind" name="kind">
+      <option value="deposit" selected>예금 — 목돈을 한 번에 맡김</option>
+      <option value="savings">적금 — 매달 같은 금액을 넣음</option>
+    </select>
+    <p class="hint">예금은 맡긴 돈 전체에 이자가 붙고, 적금은 매달 넣은 돈마다 이자가 붙는 기간이 다릅니다. 아래 금액 칸에는 예금이면 목돈을, 적금이면 한 달 납입액을 넣으세요.</p>
+  </div>
+  <div class="field">
+    <label for="dep-amount">금액 <small>예금은 목돈, 적금은 월 납입액</small></label>
+    <div class="field-unit"><input class="input" type="text" inputmode="numeric" id="dep-amount" name="amount" value="10000000"><span class="unit">원</span></div>
+  </div>
+  <div class="field-grid">
+    <div class="field">
+      <label for="dep-rate">연 이자율</label>
+      <div class="field-unit"><input class="input" type="text" inputmode="decimal" id="dep-rate" name="rate" value="3.5"><span class="unit">%</span></div>
+    </div>
+    <div class="field">
+      <label for="dep-months">가입 기간</label>
+      <div class="field-unit"><input class="input" type="text" inputmode="numeric" id="dep-months" name="months" value="12"><span class="unit">개월</span></div>
+    </div>
+  </div>
+  <div class="presets">
+    <button class="preset" type="button" data-target="months" data-value="6">6개월</button>
+    <button class="preset" type="button" data-target="months" data-value="12">12개월</button>
+    <button class="preset" type="button" data-target="months" data-value="24">24개월</button>
+    <button class="preset" type="button" data-target="months" data-value="36">36개월</button>
+  </div>
+  <div class="field" style="margin-top:16px">
+    <span class="label">이자 계산 방식</span>
+    <div class="segmented">
+      <label><input type="radio" name="rateMode" value="simple" checked><span>단리</span></label>
+      <label><input type="radio" name="rateMode" value="compound"><span>월복리</span></label>
+    </div>
+    <p class="hint">은행 정기예금·적금은 대부분 단리입니다. 월복리는 이자에 다시 이자가 붙는 상품(복리식)에 고르세요.</p>
+  </div>
+  <div class="field">
+    <label for="dep-tax">과세 방식</label>
+    <select class="select" id="dep-tax" name="tax">
+      <option value="general" selected>일반과세 15.4% (소득세 14% + 지방소득세 1.4%)</option>
+      <option value="ts95">세금우대 9.5% (소득세 9% + 농특세 0.5%)</option>
+      <option value="ts59">세금우대 5.9% (2026년 가입 상호금융 조합예탁금)</option>
+      <option value="ts14">세금우대 1.4% (2025.12.31 이전 가입, 농특세만)</option>
+      <option value="exempt">비과세 0% (비과세종합저축)</option>
+    </select>
+    <p class="hint">세금우대·비과세는 아무나 받는 것이 아닙니다. 가입 조건과 한도는 아래 결과의 안내와 본문에서 확인하세요.</p>
+  </div>
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit">만기 수령액 계산하기</button>
+    <button class="btn btn-ghost" type="button" data-reset>초기화</button>
+  </div>
+</form>
+</div>
+      
+<aside class="result" data-result-for="deposit" aria-live="polite">
+  <div class="result-head"><span class="result-eyebrow">만기 수령액</span><span class="result-badge">세후</span></div>
+  <p class="result-big"><span data-out="total">0</span><span class="unit">원</span></p>
+  <p class="result-sub" data-out="sub">계산 중</p>
+  <dl class="result-rows">
+    <div><dt>세전 이자</dt><dd data-out="interest">—</dd></div>
+    <div><dt>세금</dt><dd data-out="tax">—</dd></div>
+    <div><dt>세후 이자</dt><dd data-out="net">—</dd></div>
+    <div><dt>납입 원금 합계</dt><dd data-out="principal">—</dd></div>
+    <div><dt>적용 세율</dt><dd data-out="rate">—</dd></div>
+    <div><dt>세후 연 수익률</dt><dd data-out="afterRate">—</dd></div>
+  </dl>
+  <div class="result-table" data-out="table"></div>
+  <p class="result-note" data-out="note"></p>
+</aside>
+
+    </div>
+  </div>
+</section>
+
+
+<section class="article-section">
+  <div class="wrap">
+    <article class="article">
+      
+<h2>예금과 적금은 이자가 붙는 방식이 다릅니다</h2>
+<p>정기예금은 목돈을 한 번에 맡기고 만기에 원금과 이자를 함께 받습니다. 정기적금은 매달 같은 금액을 넣고, 회차마다 이자가 붙는 기간이 다릅니다. 그래서 같은 금리라도 만기 이자가 크게 벌어집니다.</p>
+<div class="formula">
+  <b>예금 단리 이자</b> = 원금 × 연이율 × (개월 ÷ 12)<br>
+  <b>적금 단리 이자</b> = 월 납입액 × (연이율 ÷ 12) × n(n+1) ÷ 2<br>
+  <b>월복리</b> = 원금 × (1 + 연이율 ÷ 12)<sup>개월</sup> − 원금
+</div>
+<p>적금 식의 n은 납입 개월 수입니다. 첫 회차는 12개월, 마지막 회차는 1개월 동안 이자가 붙으니 1부터 n까지 더한 값을 곱합니다. 월 50만원씩 1년이면 600만원을 넣지만 세전 이자는 113,750원입니다. 600만원에 3.5%를 그냥 곱한 21만원의 절반 남짓입니다.</p>
+
+<h3>같은 1년, 같은 3.5%인데</h3>
+<div class="table-wrap">
+<table class="data">
+  <caption>연 3.5% · 일반과세 15.4% 기준</caption>
+  <thead><tr><th>상품</th><th class="num">납입 원금</th><th class="num">세전 이자</th><th class="num">세금</th><th class="num">세후 이자</th><th class="num">만기 수령액</th></tr></thead>
+  <tbody>
+    <tr><td>예금 1,000만원 · 12개월</td><td class="num">10,000,000</td><td class="num">350,000</td><td class="num">53,900</td><td class="num">296,100</td><td class="num">10,296,100</td></tr>
+    <tr><td>적금 월 50만원 · 12개월</td><td class="num">6,000,000</td><td class="num">113,750</td><td class="num">17,510</td><td class="num">96,240</td><td class="num">6,096,240</td></tr>
+  </tbody>
+</table>
+</div>
+<p>목돈이 없다면 적금이 현실적이고, 목돈이 있다면 예금이 같은 금리에서 유리합니다. 적금은 돈이 들어가는 기간이 나뉘어 있어 그만큼 이자가 붙는 시간이 짧기 때문입니다. 두 상품의 금리만 보고 고르면 이 차이를 놓칩니다.</p>
+
+<h3>단리와 월복리</h3>
+<p>1,000만원을 연 3.5%로 1년 맡기면 단리 이자는 350,000원, 월복리 이자는 355,670원입니다. 5,670원 차이입니다. 기간이 길어지면 차이가 커집니다. 같은 조건 3년이면 단리 1,050,000원, 월복리 1,105,409원으로 55,409원 벌어집니다.</p>
+<p>은행 정기예금은 대부분 단리이고, 일부 상품만 월복리를 씁니다. 상품 설명서에 ‘복리식’이라고 적혀 있는지 확인하세요. 반대로 적금은 단리 계산이 일반적입니다.</p>
+
+<h3>세금은 네 갈래로 나뉩니다</h3>
+<div class="table-wrap">
+<table class="data">
+  <thead><tr><th>과세 방식</th><th class="num">세율</th><th>누가 받나</th></tr></thead>
+  <tbody>
+    <tr><td>일반과세</td><td class="num">15.4%</td><td>대부분의 예금·적금. 소득세 14% + 지방소득세 1.4%</td></tr>
+    <tr><td>세금우대(조합예탁금, 2026년 가입)</td><td class="num">5.9%</td><td>농협·수협·신협·새마을금고·산림조합에서 2026년에 새로 든 예탁금. 소득세 5% + 농특세 0.9%</td></tr>
+    <tr><td>세금우대(2027년 이후 가입)</td><td class="num">9.5%</td><td>같은 조합예탁금을 2027년 이후에 가입할 때. 소득세 9% + 농특세 0.5%</td></tr>
+    <tr><td>세금우대(∼2025.12.31 가입)</td><td class="num">1.4%</td><td>2025년 말까지 가입한 조합예탁금. 소득세 면제, 농특세 1.4%만</td></tr>
+    <tr><td>비과세종합저축</td><td class="num">0%</td><td>65세 이상 기초연금 수급자, 등록 장애인, 국가유공 상이자, 기초생활수급자 등</td></tr>
+  </tbody>
+</table>
+</div>
+<p>세금우대와 비과세는 <strong>분리과세</strong>라 다른 소득과 합산되지 않고, 지방소득세가 따로 붙지 않습니다. 반면 일반과세는 15.4%를 뗀 뒤에도 이자·배당 합계가 연 2,000만원을 넘으면 다음 해 5월 종합소득세 신고 때 다른 소득과 합쳐 다시 계산합니다.</p>
+<p>1,000만원·3.5%·1년 기준으로 세후 이자를 비교하면 일반과세 296,100원, 9.5% 316,750원, 5.9% 329,350원, 1.4% 345,100원, 비과세 350,000원입니다. 세율 차이가 금리 0.5%포인트 차이보다 큰 경우도 있습니다.</p>
+
+<h3>세금우대는 조건이 까다롭습니다</h3>
+<ul>
+  <li><strong>조합예탁금</strong>은 1인당 3,000만원까지입니다. 여러 기관에 나눠 넣어도 합쳐서 3,000만원입니다.</li>
+  <li>2026년부터 조합원 유형과 소득에 따라 세율이 갈립니다. 농협·수협·산림조합 조합원은 1.4%가 유지되고, 신협·새마을금고 회원은 직전 연도 총급여 7,000만원 이하(사업자는 종합소득 6,000만원 이하)여야 1.4%를 받습니다. 넘으면 2026년 가입분은 5.9%입니다.</li>
+  <li>직전 3개 과세기간 중 한 번이라도 금융소득종합과세 대상이었던 사람은 가입할 수 없습니다.</li>
+  <li><strong>비과세종합저축</strong>은 1인 원금 5,000만원까지입니다. 2026년 1월 1일부터 65세 이상은 기초연금 수급자여야 하고, 국민연금만 받는 65세는 신규 가입이 되지 않습니다.</li>
+</ul>
+
+<h3>숫자를 볼 때 확인할 것</h3>
+<ul>
+  <li><strong>중도해지</strong>하면 약정금리가 아니라 중도해지이율이 적용됩니다. 보통 0.1~0.5%대로 뚝 떨어집니다.</li>
+  <li><strong>우대금리</strong>는 조건을 채워야 붙습니다. 첫 거래·카드 실적·자동이체 같은 조건을 못 채우면 기본금리만 적용됩니다.</li>
+  <li>적금은 은행의 일수 계산 방식에 따라 몇백 원 차이가 납니다. 이 계산기는 월 단위로 계산한 값입니다.</li>
+  <li>이자·배당이 연 2,000만원을 넘으면 금융소득종합과세 대상입니다. 배우자와 나눠 넣는 방법도 있지만, 실제로 소득이 누구에게 귀속되는지로 판단합니다.</li>
+</ul>
+
+      <h2>자주 묻는 질문</h2>
+      <div class="faq"><details><summary>예금이 유리한가요, 적금이 유리한가요?</summary><p>목돈이 이미 있다면 같은 금리에서 예금이 유리합니다. 예금은 원금 전체가 만기까지 이자를 받지만, 적금은 매달 넣은 돈의 예치기간이 나뉘기 때문입니다. 다만 적금은 매달 조금씩 모으는 습관을 만들 수 있고, 금리가 오를 때는 짧은 적금을 반복하는 편이 낫습니다.</p></details><details><summary>단리와 월복리 중 은행은 뭘 쓰나요?</summary><p>정기예금·적금은 대부분 단리입니다. 상품명이나 설명서에 ‘복리식’이라고 적힌 것만 월복리로 계산됩니다. 계산기에서 방식을 바꿔 보면 같은 금리에서 얼마나 차이 나는지 바로 확인할 수 있습니다.</p></details><details><summary>세금우대 9.5%는 아무나 받을 수 있나요?</summary><p>아니요. 9.5%는 세금우대종합저축(2014년 12월 31일까지 가입)과 2027년 이후 가입하는 상호금융 조합예탁금에 적용되는 세율입니다. 2026년에 새로 드는 조합예탁금은 5.9%이고, 1.4%는 2025년 말까지 가입한 예탁금에만 남아 있습니다. 한도는 1인 3,000만원입니다.</p></details><details><summary>비과세종합저축은 어떻게 가입하나요?</summary><p>65세 이상이면서 기초연금을 받거나, 등록 장애인·국가유공 상이자·기초생활수급자 등이면 가입할 수 있습니다. 은행 창구에서 자격을 증명하는 서류를 내고, 전 금융기관 합쳐 원금 5,000만원까지 비과세가 됩니다. 기존 세금우대종합저축이 있으면 그 금액만큼 한도에서 빠집니다.</p></details><details><summary>이자가 2,000만원을 넘으면 어떻게 되나요?</summary><p>이자와 배당을 합쳐 연 2,000만원을 넘으면 금융소득종합과세 대상이 됩니다. 원천징수된 15.4% 외에 다른 소득과 합산해 다음 해 5월에 다시 신고하고, 소득에 따라 세율이 올라갑니다. 비과세·분리과세 상품의 이자는 이 합계에서 빠집니다.</p></details></div>
+      <p class="source">근거: 「소득세법」 제129조(원천징수세율)·제14조(금융소득종합과세), 「조세특례제한법」 제88조의2(비과세종합저축)·제89조(세금우대종합저축)·제89조의3(조합 등 예탁금), 「지방세법」, 국세청 「금융소득 종합과세 해설」(2026. 4.), 금융감독원 금융상품통합비교공시. 2026년 12월 12일 확인.<br>이 계산 결과는 참고용입니다. 실제 금액은 회사 규정, 개인의 임금 구성, 관할 기관의 심사에 따라 달라질 수 있습니다.</p>
+    </article>
+  </div>
+</section>
+
+<section class="related">
+  <div class="wrap">
+    <h2>함께 쓰면 좋은 계산기</h2>
+    <div class="related-grid"><a class="related-link" href="loan.html"><span>대출 이자·월 상환금 계산기</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="related-link" href="renttax.html"><span>월세 세액공제 계산기</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="related-link" href="salary.html"><span>연봉 실수령액 계산기</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+  </div>
+</section>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a class="brand" href="../index.html">
+          <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M7 7.5h10M7 12h10M7 16.5h6"/></svg></span>
+          <span class="brand-text"><strong>하루셈</strong><span>HARUSEM</span></span>
+        </a>
+        <p>매일 쓰는 생활·급여·장사 계산을 한곳에 모았습니다. 법령과 공시를 직접 확인해 요율을 반영하고, 계산 과정을 숨기지 않습니다.</p>
+      </div>
+      <div class="footer-col">
+        <h3>직장인·육아</h3>
+        <a href="../calculators/severance.html">퇴직금</a><a href="../calculators/unemployment.html">실업급여</a><a href="../calculators/parental.html">육아휴직 급여</a><a href="../calculators/annual.html">연차·연차수당</a><a href="../calculators/halfday.html">4시간 반차 휴게</a><a href="../calculators/salary.html">연봉 실수령액</a><a href="../calculators/weeklyholiday.html">주휴수당</a><a href="../calculators/insurance4.html">4대보험</a>
+      </div>
+      <div class="footer-col">
+        <h3>사장님·N잡러</h3>
+        <a href="../calculators/market.html">마켓 마진</a><a href="../calculators/delivery.html">배달앱 마진</a><a href="../calculators/vat.html">부가세 10%</a><a href="../calculators/withholding.html">3.3% 원천징수</a>
+      </div>
+      <div class="footer-col">
+        <h3>생활·금융</h3>
+        <a href="../calculators/loan.html">대출 이자</a><a href="../calculators/deposit.html">예금·적금</a><a href="../calculators/renttax.html">월세 세액공제</a><a href="../calculators/insuredep.html">피부양자 자격</a>
+      </div>
+      <div class="footer-col">
+        <h3>하루셈</h3>
+        <a href="../guide.html">이용안내</a>
+        <a href="../about.html">소개</a>
+        <a href="../privacy.html">개인정보처리방침</a>
+        <a href="https://github.com/plannerday/harusem/issues" rel="noopener" target="_blank">오류 제보</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>© 2026 하루셈. 이 사이트의 계산 결과는 참고용이며 법적 효력이 없습니다. 실제 급여·세액·수급액은 회사 규정, 개인 상황, 관할 기관의 심사에 따라 달라질 수 있습니다.</p>
+      <p>요율 확인일 2026-12-12</p>
+    </div>
+  </div>
+</footer>
+<script src="../assets/js/app.js"></script>
+</body>
+</html>

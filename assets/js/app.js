@@ -74,6 +74,19 @@
     return m + "분";
   }
 
+  /* 억·만원 단위로 짧게 표시합니다(예: 3억 2,000만원). */
+  function manwon(n) {
+    n = Math.round(n);
+    if (n === 0) return "0원";
+    if (n >= 100000000) {
+      var eok = Math.floor(n / 100000000);
+      var man = Math.round((n % 100000000) / 10000);
+      return eok + "억" + (man ? " " + fmt(man) + "만원" : "원");
+    }
+    if (n >= 1000000) return fmt(Math.round(n / 10000)) + "만원";
+    return fmt(n) + "원";
+  }
+
   function paint(result, map) {
     if (!result) return;
     Object.keys(map).forEach(function (k) {
@@ -618,6 +631,317 @@
     });
   }
 
+  /* ---------------- 13. 예금·적금 만기 수령액 ---------------- */
+  var DEP_TAX = [
+    { key: "general", label: "일반과세 15.4%" },
+    { key: "ts95", label: "세금우대 9.5%" },
+    { key: "ts59", label: "세금우대 5.9%" },
+    { key: "ts14", label: "세금우대 1.4%" },
+    { key: "exempt", label: "비과세 0%" }
+  ];
+
+  /* 이자에 붙는 세금. 일반과세는 소득세 14% + 그 10%의 지방소득세, 나머지는 분리과세라 한 번에 뗍니다. */
+  function depTax(interest, key) {
+    if (key === "exempt") return { tax: 0, income: 0, local: 0 };
+    if (key === "general") {
+      var it = floor10(interest * 0.14);
+      var lt = floor10(it * 0.1);
+      return { tax: it + lt, income: it, local: lt };
+    }
+    var rate = key === "ts95" ? 0.095 : key === "ts59" ? 0.059 : 0.014;
+    var t = floor10(interest * rate);
+    return { tax: t, income: t, local: 0 };
+  }
+
+  function depFigures(f) {
+    var savings = val(f, "kind") === "savings";
+    var amount = num(f, "amount");
+    var months = Math.round(num(f, "months"));
+    if (months > 600) months = 600;
+    var annual = num(f, "rate");
+    var r = annual / 100 / 12;
+    var compound = val(f, "rateMode") === "compound";
+    var principal, interest;
+    if (savings) {
+      principal = amount * months;
+      if (compound) interest = r > 0 ? amount * (1 + r) * (Math.pow(1 + r, months) - 1) / r - principal : 0;
+      else interest = amount * r * months * (months + 1) / 2;
+    } else {
+      principal = amount;
+      interest = compound ? amount * (Math.pow(1 + r, months) - 1) : amount * annual / 100 * months / 12;
+    }
+    return { savings: savings, amount: amount, months: months, annual: annual, compound: compound, principal: principal, interest: Math.max(0, interest) };
+  }
+
+  function calcDeposit(f, r) {
+    var d = depFigures(f);
+    if (d.amount <= 0) return showError(r, "금액을 입력해 주세요.");
+    if (d.months <= 0) return showError(r, "가입 기간을 1개월 이상으로 입력해 주세요.");
+    if (d.annual < 0) return showError(r, "이자율을 확인해 주세요.");
+    ok(r);
+    var mode = val(f, "tax");
+    var t = depTax(d.interest, mode);
+    var net = d.interest - t.tax;
+    var total = d.principal + net;
+    var afterRate = d.principal > 0 ? net / d.principal * 12 / d.months * 100 : 0;
+
+    var rows = "<table><thead><tr><th>과세 방식</th><th>세금</th><th>세후 이자</th><th>만기 수령액</th></tr></thead><tbody>";
+    DEP_TAX.forEach(function (m) {
+      var mt = depTax(d.interest, m.key);
+      var mn = d.interest - mt.tax;
+      var on = m.key === mode;
+      rows += "<tr" + (on ? ' style="background:rgba(255,255,255,.07)"' : "") + "><td>" + m.label + "</td><td>" + fmt(mt.tax) + "원</td><td>" + fmt(mn) + "원</td><td>" + fmt(d.principal + mn) + "원</td></tr>";
+    });
+    rows += "</tbody></table>";
+
+    var note;
+    if (mode === "general") {
+      note = "일반과세는 이자에 소득세 14%와 지방소득세 1.4%를 뗍니다. 이자·배당이 연 2,000만원을 넘으면 금융소득종합과세 대상이 되어 다음 해 5월에 다른 소득과 합산해 신고합니다.";
+    } else if (mode === "ts95") {
+      note = "9.5%는 소득세 9%와 농어촌특별세 0.5%를 합한 세율입니다(지방소득세 없음). 2014년 12월 31일까지 가입한 세금우대종합저축과 2027년 이후 가입하는 상호금융 조합예탁금에 적용되고, 한도는 1인 3,000만원입니다.";
+    } else if (mode === "ts59") {
+      note = "2026년에 새로 가입하는 상호금융(농협·수협·신협·새마을금고·산림조합) 조합예탁금은 소득세 5%와 농특세 0.9%를 합쳐 5.9%로 분리과세됩니다. 1인 3,000만원 한도이고, 직전 3년 안에 금융소득종합과세 대상이었던 사람은 가입할 수 없습니다.";
+    } else if (mode === "ts14") {
+      note = "1.4%는 농어촌특별세만 내는 세율로, 2025년 12월 31일까지 가입한 상호금융 조합예탁금에만 남아 있습니다. 2026년 신규 가입분부터는 5.9%, 2027년 이후 가입분은 9.5%로 올라갑니다.";
+    } else {
+      note = "비과세종합저축은 1인 원금 5,000만원까지 이자에 세금을 매기지 않습니다. 65세 이상은 기초연금 수급자여야 하고, 등록 장애인·국가유공 상이자·기초생활수급자 등도 가입할 수 있습니다.";
+    }
+    note += d.savings
+      ? " 적금은 매달 넣은 돈의 예치기간이 달라, 은행의 일수 계산에 따라 몇백 원 차이가 날 수 있습니다."
+      : " 만기 전에 중도해지하면 약정금리가 아니라 훨씬 낮은 중도해지이율이 적용됩니다.";
+
+    paint(r, {
+      total: fmt(total),
+      sub: (d.savings ? "적금 월 " + won(d.amount) + " × " + d.months + "개월" : "예금 " + won(d.amount) + " · " + d.months + "개월")
+        + (d.compound ? " · 월복리" : " · 단리") + " · 세후",
+      interest: won(d.interest),
+      tax: won(t.tax) + (mode === "general" ? " (소득세 " + fmt(t.income) + " + 지방세 " + fmt(t.local) + ")" : mode === "exempt" ? " (비과세)" : " (분리과세)"),
+      net: won(net),
+      principal: won(d.principal),
+      rate: mode === "general" ? "15.4%" : mode === "ts95" ? "9.5%" : mode === "ts59" ? "5.9%" : mode === "ts14" ? "1.4%" : "0% (비과세)",
+      afterRate: (Math.round(afterRate * 100) / 100) + "% (연 환산)",
+      table: { html: rows },
+      note: note
+    });
+  }
+
+  /* ---------------- 14. 월세 세액공제 ---------------- */
+  function calcRentTax(f, r) {
+    var rent = num(f, "rent");
+    var months = Math.round(num(f, "months"));
+    var gross = num(f, "gross");
+    var totalIncome = num(f, "totalIncome");
+    if (rent <= 0) return showError(r, "한 달 월세를 입력해 주세요.");
+    if (months <= 0) return showError(r, "납부 개월 수를 입력해 주세요.");
+    ok(r);
+
+    var annual = rent * months;
+    var incomeOk = gross > 0 && gross <= 80000000 && totalIncome <= 70000000;
+    var high = gross <= 55000000 && totalIncome <= 45000000;
+    var rate = incomeOk ? (high ? 0.17 : 0.15) : 0;
+    var base = Math.min(annual, 10000000);
+    var credit = Math.floor(base * rate);
+    var withLocal = Math.floor(credit * 1.1);
+
+    var missing = [];
+    if (!checked(f, "noHouse")) missing.push("12월 31일 기준 무주택 세대주(또는 요건을 갖춘 세대원)여야 합니다.");
+    if (!checked(f, "addr")) missing.push("임대차계약서 주소와 주민등록 주소가 같아야 합니다(전입신고 필요).");
+    if (!checked(f, "house")) missing.push("국민주택규모(85㎡) 이하이거나 기준시가 4억원 이하 주택이어야 합니다.");
+    var eligible = incomeOk && missing.length === 0;
+
+    var sub, note;
+    if (!incomeOk) {
+      sub = "총급여 " + won(gross) + " · 공제 대상이 아닙니다";
+      note = "총급여가 8,000만원을 넘거나 종합소득금액이 7,000만원을 넘으면 월세 세액공제를 받을 수 없습니다. 대신 주택임차료 현금영수증으로 신용카드 등 사용금액 소득공제(30%)를 받을 수 있고, 두 제도는 함께 쓸 수 없습니다.";
+    } else if (!eligible) {
+      sub = "요건을 채워야 공제받을 수 있습니다";
+      note = "공제 요건에서 걸리는 항목: " + missing.join(" ") + " 요건을 모두 채우면 " + won(credit) + "을 공제받을 수 있습니다.";
+    } else {
+      sub = "적용 " + Math.round(rate * 100) + "% · 지방소득세 포함 " + won(withLocal) + " 절감";
+      note = "세액공제는 낸 세금에서 직접 빼는 방식이라, 결정세액이 공제액보다 적으면 남는 금액은 환급되지 않습니다. 월세 세액공제를 받으면 표준세액공제 13만원은 받을 수 없고, 월세 현금영수증으로 신용카드 등 소득공제를 받은 경우에는 중복해서 받을 수 없습니다.";
+      if (annual > 10000000) note += " 연간 월세 " + won(annual) + " 중 1,000만원까지만 공제 대상입니다.";
+    }
+
+    paint(r, {
+      total: eligible ? fmt(credit) : "0",
+      sub: sub,
+      rate: incomeOk ? Math.round(rate * 100) + "%" : "해당 없음",
+      base: incomeOk ? won(base) + (annual > 10000000 ? " (한도 적용)" : "") : "—",
+      annual: won(annual) + " (" + won(rent) + " × " + months + "개월)",
+      withLocal: eligible ? won(withLocal) : "—",
+      room: incomeOk ? won(Math.max(0, 10000000 - annual)) : "—",
+      status: eligible ? "공제 가능" : incomeOk ? "요건 확인 필요" : "소득 초과",
+      statusCls: "status-pill " + (eligible ? "is-ok" : incomeOk ? "is-ready" : "is-no"),
+      note: note
+    });
+  }
+
+  /* ---------------- 15. 건강보험 피부양자 ---------------- */
+  function pill(okFlag) {
+    return { text: okFlag ? "충족" : "미충족", cls: "status-pill " + (okFlag ? "is-ok" : "is-no") };
+  }
+
+  function calcInsureDep(f, r) {
+    var relation = val(f, "relation");
+    var income = num(f, "income");
+    var biz = num(f, "bizIncome");
+    var prop = num(f, "property");
+    var spouse = num(f, "spouseIncome");
+    var bizReg = val(f, "bizReg") === "yes";
+    var special = checked(f, "disabled");
+    var rental = checked(f, "rental");
+    var senior = checked(f, "senior");
+    var married = checked(f, "married");
+    var fails = [];
+
+    /* 소득 */
+    var incomeOk = income <= 20000000;
+    if (!incomeOk) fails.push("연간 소득 합계 " + manwon(income) + "이 기준(2,000만원)을 넘습니다.");
+
+    /* 사업소득 */
+    var bizLimit = (special || !bizReg) ? 5000000 : 0;
+    var bizOk, bizText;
+    if (rental) {
+      bizOk = false;
+      bizText = "주택임대소득이 있으면 사업자등록 여부와 관계없이 탈락합니다.";
+      fails.push("주택임대소득이 있습니다. 등록 여부와 관계없이 사업소득 요건을 채우지 못합니다.");
+    } else {
+      bizOk = biz <= bizLimit;
+      bizText = "사업소득 " + manwon(biz) + " / 기준 " + (bizLimit ? manwon(bizLimit) + " 이하" : "0원");
+      if (!bizOk) fails.push("사업자등록이 있으면 사업소득이 없어야 합니다. 지금은 " + manwon(biz) + "입니다.");
+    }
+
+    /* 재산 */
+    var propOk, propText, propLimit;
+    if (relation === "sibling") {
+      propLimit = 180000000;
+      propOk = prop <= propLimit;
+      propText = "과표 " + manwon(prop) + " / 형제·자매 기준 1억 8,000만원 이하";
+      if (!propOk) fails.push("형제·자매는 재산세 과세표준이 1억 8,000만원을 넘으면 자격이 없습니다.");
+    } else if (prop <= 540000000) {
+      propLimit = 540000000;
+      propOk = true;
+      propText = "과표 " + manwon(prop) + " / 기준 5억 4,000만원 이하";
+    } else if (prop <= 900000000) {
+      propLimit = 900000000;
+      propOk = income <= 10000000;
+      propText = "과표 " + manwon(prop) + " / 이 구간은 소득 1,000만원 이하일 때 유지";
+      if (!propOk) fails.push("재산 과표가 5억 4,000만원을 넘는 구간에서는 연 소득이 1,000만원 이하여야 합니다.");
+    } else {
+      propLimit = 900000000;
+      propOk = false;
+      propText = "과표 " + manwon(prop) + " / 기준 9억원 초과";
+      fails.push("재산 과표가 9억원을 넘으면 소득과 관계없이 탈락합니다.");
+    }
+
+    /* 부부 */
+    var marriedOk = true, marriedText = "해당 없음(미혼)";
+    if (married) {
+      marriedOk = spouse <= 20000000;
+      marriedText = "배우자 소득 " + manwon(spouse) + " / 기준 2,000만원";
+      if (!marriedOk) fails.push("기혼자는 부부 모두 소득 요건을 채워야 합니다. 배우자 소득이 2,000만원을 넘습니다.");
+    }
+
+    /* 부양 */
+    var supportOk = true, supportText;
+    if (relation === "sibling") {
+      supportOk = senior || special;
+      supportText = supportOk ? "형제·자매 인정 요건 충족" : "형제·자매는 만 65세 이상·만 30세 미만·장애인·국가유공 상이자만 인정";
+      if (!supportOk) fails.push("형제·자매는 나이 요건(만 65세 이상, 만 30세 미만)이나 장애·국가유공 요건이 있어야 합니다.");
+    } else {
+      supportText = "관계 요건 충족";
+    }
+
+    var eligible = fails.length === 0;
+    var note = eligible
+      ? "소득·재산·부양 요건을 모두 채웠습니다. 실제 자격은 공단이 국세청·지방자치단체 자료로 확인해 정하므로, 여유가 크지 않다면 공단 모의계산과 자격변동 조회로 한 번 더 확인하세요."
+      : "탈락 사유: " + fails.join(" ");
+    note += " 소득·재산 자료는 해마다 바뀝니다. 2026년 11월부터는 2025년 소득과 2026년 6월 1일 기준 재산으로 판정합니다.";
+
+    paint(r, {
+      verdict: eligible ? "자격 유지" : "자격 탈락",
+      sub: eligible ? "세 요건을 모두 채웠습니다" : "걸리는 요건 " + fails.length + "가지",
+      incomePill: pill(incomeOk),
+      incomeText: manwon(income) + " / 기준 2,000만원 이하",
+      bizPill: pill(bizOk),
+      bizText: bizText,
+      propertyPill: pill(propOk),
+      propertyText: propText,
+      marriedPill: pill(marriedOk),
+      marriedText: marriedText,
+      supportPill: pill(supportOk),
+      supportText: supportText,
+      room: eligible ? "소득 " + manwon(Math.max(0, 20000000 - income)) + " · 재산 " + manwon(Math.max(0, propLimit - prop)) : "—",
+      note: note
+    });
+  }
+
+  /* ---------------- 16. 4대보험료 ---------------- */
+  function calcInsurance4(f, r) {
+    var pay = num(f, "pay");
+    if (pay <= 0) return showError(r, "월 보수액을 입력해 주세요.");
+    ok(r);
+
+    var size = val(f, "size");
+    var stableRate = size === "priority" ? 0.0045 : size === "mid" ? 0.0065 : size === "large" ? 0.0085 : 0.0025;
+    var stableName = size === "priority" ? "0.45%" : size === "mid" ? "0.65%" : size === "large" ? "0.85%" : "0.25%";
+    var sanRate = num(f, "industry");
+
+    /* 국민연금: 기준소득월액(千원 미만 절사, 41만~659만)의 4.75% */
+    var rawBase = Math.floor(pay / 1000) * 1000;
+    var pensionBase = Math.min(Math.max(rawBase, 410000), 6590000);
+    var pension = floor10(pensionBase * 0.0475);
+
+    /* 건강보험: 보수월액 × 7.19%를 노사가 절반씩. 보험료액에 상·하한(20,160~9,183,480원) */
+    var healthRaw = Math.floor(pay * 0.0719);
+    var healthTotal = Math.min(Math.max(healthRaw, 20160), 9183480);
+    var health = Math.floor(healthTotal / 2);
+    /* 장기요양: 각자의 건강보험료 × 13.14% (급여 대비 0.9448%) */
+    var care = Math.floor(health * 0.1314);
+
+    var employ = floor10(pay * 0.009);
+    var stable = floor10(pay * stableRate);
+    var industrial = floor10(pay * sanRate);
+
+    var worker = pension + health + care + employ;
+    var employer = pension + health + care + employ + stable + industrial;
+    var both = worker + employer;
+    var rate = worker / pay * 100;
+
+    var rows = "<table><thead><tr><th>항목</th><th>근로자</th><th>사업주</th><th>합계</th></tr></thead><tbody>";
+    function row(name, w, e) {
+      rows += "<tr><td>" + name + "</td><td>" + (w ? fmt(w) : "—") + "</td><td>" + (e ? fmt(e) : "—") + "</td><td>" + fmt(w + e) + "</td></tr>";
+    }
+    row("국민연금 4.75%", pension, pension);
+    row("건강보험 3.595%", health, health);
+    row("장기요양 13.14%", care, care);
+    row("고용보험 실업급여 0.9%", employ, employ);
+    row("고용안정·직능 " + stableName, 0, stable);
+    row("산재보험 " + (Math.round(sanRate * 10000) / 100) + "%", 0, industrial);
+    rows += "</tbody><tfoot><tr><td>합계</td><td>" + fmt(worker) + "</td><td>" + fmt(employer) + "</td><td>" + fmt(both) + "</td></tr></tfoot></table>";
+
+    var capNote = [];
+    if (pensionBase !== rawBase) capNote.push("국민연금 기준소득월액 " + (pensionBase < rawBase ? "하한" : "상한") + " 적용");
+    if (healthTotal !== healthRaw) capNote.push("건강보험료 " + (healthTotal < healthRaw ? "하한" : "상한") + " 적용");
+
+    var note = "근로자 부담은 급여명세서에서 빠지는 금액입니다. 사업주 부담에는 근로자와 같은 국민연금·건강보험·장기요양·실업급여에 고용안정·직능 " + stableName + "과 산재보험 " + (Math.round(sanRate * 10000) / 100) + "%를 더했습니다.";
+    if (capNote.length) note += " " + capNote.join(", ") + ".";
+    note += " 국민연금 기준소득월액은 7월에 1년치가 정해지고, 고용안정 요율은 상시 근로자 수와 우선지원대상기업 해당 여부로 갈립니다.";
+
+    paint(r, {
+      total: fmt(worker),
+      sub: "월 보수 " + won(pay) + " · 노사 합계 " + won(both),
+      employer: won(employer),
+      both: won(both),
+      rate: (Math.round(rate * 100) / 100) + "%",
+      pensionBase: won(pensionBase) + (pensionBase !== rawBase ? " (상·하한 적용)" : ""),
+      annual: won(worker * 12),
+      cap: "국민연금 41만~659만원 · 건강보험료 20,160~9,183,480원",
+      table: { html: rows },
+      note: note
+    });
+  }
+
   var CALCS = {
     severance: calcSeverance,
     unemployment: calcUnemployment,
@@ -631,7 +955,11 @@
     withholding: calcWithholding,
     salary: calcSalary,
     weeklyholiday: calcWeeklyHoliday,
-    loan: calcLoan
+    loan: calcLoan,
+    deposit: calcDeposit,
+    renttax: calcRentTax,
+    insuredep: calcInsureDep,
+    insurance4: calcInsurance4
   };
 
   function bind() {
