@@ -926,7 +926,7 @@
 
     var note = "근로자 부담은 급여명세서에서 빠지는 금액입니다. 사업주 부담에는 근로자와 같은 국민연금·건강보험·장기요양·실업급여에 고용안정·직능 " + stableName + "과 산재보험 " + (Math.round(sanRate * 10000) / 100) + "%를 더했습니다.";
     if (capNote.length) note += " " + capNote.join(", ") + ".";
-    note += " 국민연금 기준소득월액은 7월에 1년치가 정해지고, 고용안정 요율은 상시 근로자 수와 우선지원대상기업 해당 여부로 갈립니다.";
+    note += " 국민연금은 기준소득월액 41만~659만원, 건강보험료는 노사 합산 20,160~9,183,480원 범위에서 계산합니다. 기준소득월액은 7월에 1년치가 정해지고, 고용안정 요율은 상시 근로자 수와 우선지원대상기업 해당 여부로 갈립니다.";
 
     paint(r, {
       total: fmt(worker),
@@ -936,7 +936,6 @@
       rate: (Math.round(rate * 100) / 100) + "%",
       pensionBase: won(pensionBase) + (pensionBase !== rawBase ? " (상·하한 적용)" : ""),
       annual: won(worker * 12),
-      cap: "국민연금 41만~659만원 · 건강보험료 20,160~9,183,480원",
       table: { html: rows },
       note: note
     });
