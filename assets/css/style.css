@@ -301,6 +301,12 @@ html:not(.js) .tab-panel { display: block; }
 .result-rows dd { margin: 0; font-size: 13.5px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
 .result-note { margin-top: 16px; padding-top: 14px; border-top: 1px dashed rgba(255,255,255,.16); font-size: 11.5px; line-height: 1.65; color: #a9cbbb; word-break: keep-all; }
 .month-hint { margin-top: 6px; font-size: 10.5px; color: #9dc3b1; }
+.result-table { margin-top: 16px; overflow-x: auto; }
+.result-table table { width: 100%; border-collapse: collapse; font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.result-table th, .result-table td { padding: 7px 5px; text-align: right; border-top: 1px solid rgba(255,255,255,.1); white-space: nowrap; }
+.result-table th:first-child, .result-table td:first-child { text-align: left; }
+.result-table thead th { color: #bfe0d0; font-weight: 700; font-size: 11px; border-top: 0; }
+.result-table tbody td { color: #f3f8f4; }
 .result.is-error .result-big { color: #ffd9a8; }
 .result.is-error .result-note { color: #f0cfa4; }
 .result-msg { margin-top: 16px; }
@@ -405,7 +411,8 @@ table.data tfoot td { background: #f7f9f4; font-weight: 700; }
 }
 .band h2 { font-size: 1.3rem; font-weight: 800; }
 .band p { color: #b9d8c9; font-size: 13.5px; margin-top: 4px; }
-.band .btn { background: #fff; color: var(--emerald-800); flex: none; }
+.band .btn { background: #fff; color: var(--emerald-800); flex: none; white-space: nowrap; }
+.band .btn svg { width: 15px; height: 15px; flex: none; }
 .band .btn:hover { background: var(--mint); }
 
 /* ---------- principles ---------- */
@@ -417,7 +424,7 @@ table.data tfoot td { background: #f7f9f4; font-weight: 700; }
 
 /* ---------- footer ---------- */
 .site-footer { margin-top: 60px; background: var(--emerald-900); color: #b8d3c5; padding: 46px 0 26px; }
-.footer-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 30px; }
+.footer-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr 1fr; gap: 26px; }
 .footer-brand .brand { color: #fff; }
 .footer-brand .brand-text span { color: #7fa899; }
 .footer-brand p { margin-top: 14px; font-size: 12.5px; line-height: 1.75; color: #93b3a5; max-width: 26em; word-break: keep-all; }
@@ -442,7 +449,7 @@ table.data tfoot td { background: #f7f9f4; font-weight: 700; }
   .calc-layout { grid-template-columns: minmax(0, 1fr) minmax(280px, .8fr); }
   .grid-cards { grid-template-columns: repeat(2, 1fr); }
   .related-grid { grid-template-columns: repeat(2, 1fr); }
-  .footer-grid { grid-template-columns: 1.4fr 1fr 1fr; }
+  .footer-grid { grid-template-columns: 1.4fr 1fr 1fr; gap: 24px; }
   .footer-col:last-child { display: none; }
 }
 @media (max-width: 760px) {

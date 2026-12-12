@@ -51,6 +51,7 @@
     var el = f.elements[name];
     return !!(el && el.checked);
   }
+  function floor10(n) { return Math.floor(n / 10 + 1e-7) * 10; }
   function pad(n) { return n < 10 ? "0" + n : "" + n; }
   function hhmm(mins) {
     mins = Math.round(mins);
@@ -398,6 +399,216 @@
     });
   }
 
+  /* ---------------- 10. 연봉 실수령액 ---------------- */
+  var GANI_ROWS = null;
+  function ganiRows() {
+    if (GANI_ROWS) return GANI_ROWS;
+    var d = window.HARUSEM_GANI;
+    if (!d) return null;
+    GANI_ROWS = d.split(";").map(function (row) {
+      return row.split("|").map(Number);
+    });
+    return GANI_ROWS;
+  }
+
+  /* 2026년 근로소득 간이세액표(소득세법 시행령 별표 2)에서 월 소득세를 찾습니다. */
+  function ganiLookup(monthly, family) {
+    var rows = ganiRows();
+    if (!rows) return { tax: 0, source: "표 없음" };
+    var fam = Math.max(1, Math.min(11, Math.round(family) || 1));
+    var col = fam + 1; /* 행 배열: [하한, 상한, 가족1 ... 가족11] */
+    if (monthly < 770000) return { tax: 0, source: "과세액 77만원 미만" };
+    var lastRow = rows[rows.length - 1];
+    if (monthly > 10000000) {
+      var base = lastRow[col];
+      var over = monthly - 10000000;
+      var add;
+      if (monthly <= 14000000) add = over * 0.98 * 0.35 + 25000;
+      else if (monthly <= 28000000) add = 1397000 + over * 0.98 * 0.38;
+      else if (monthly <= 30000000) add = 6610600 + over * 0.98 * 0.40;
+      else if (monthly <= 45000000) add = 7394600 + over * 0.40;
+      else if (monthly <= 87000000) add = 13394600 + over * 0.42;
+      else add = 31034600 + over * 0.45;
+      return { tax: floor10(base + add), source: "1,000만원 초과 계산식" };
+    }
+    var k = monthly / 1000; /* 표의 구간 단위는 천원 */
+    var lo = 0, hi = rows.length - 1;
+    while (lo <= hi) {
+      var mid = (lo + hi) >> 1;
+      if (k < rows[mid][0]) hi = mid - 1;
+      else if (mid < rows.length - 1 && k >= rows[mid + 1][0]) lo = mid + 1;
+      else return { tax: rows[mid][col], source: "간이세액표" };
+    }
+    return { tax: 0, source: "간이세액표" };
+  }
+
+  function calcSalary(f, r) {
+    var amount = num(f, "amount");
+    if (amount <= 0) return showError(r, "연봉 또는 월급을 입력해 주세요.");
+    var monthlyGross = val(f, "mode") === "monthly" ? amount : amount / 12;
+    var nontax = Math.min(Math.max(0, num(f, "nontax")), 200000);
+    var taxable = Math.max(0, monthlyGross - nontax);
+    if (taxable <= 0) return showError(r, "비과세액이 급여보다 클 수 없습니다.");
+    ok(r);
+
+    var family = Math.max(1, Math.min(11, Math.round(num(f, "family")) || 1));
+    var child = Math.max(0, Math.round(num(f, "child")) || 0);
+
+    /* 국민연금: 기준소득월액(천원 미만 절사, 41만~659만) × 4.75% */
+    var pensionBase = Math.min(Math.max(Math.floor(taxable / 1000) * 1000, 410000), 6590000);
+    var pension = floor10(pensionBase * 0.0475);
+
+    /* 건강보험: 보수월액 × 7.19%의 절반(근로자), 보험료액 상·하한 적용 */
+    var healthTotal = Math.min(Math.max(Math.floor(taxable * 0.0719), 20160), 9183480);
+    var health = Math.floor(healthTotal / 2);
+    /* 장기요양: 건강보험료(근로자분) × 0.9448 ÷ 7.19 */
+    var care = floor10(health * 0.9448 / 7.19);
+
+    /* 고용보험(실업급여): 보수월액 × 0.9% */
+    var employ = floor10(taxable * 0.009);
+
+    /* 소득세: 간이세액표 − 8~20세 자녀 공제 */
+    var found = ganiLookup(taxable, family);
+    var tax = found.tax;
+    var childCut = 0;
+    if (child === 1) childCut = 20830;
+    else if (child === 2) childCut = 45830;
+    else if (child >= 3) childCut = 45830 + (child - 2) * 33330;
+    tax = Math.max(0, tax - childCut);
+    var localTax = Math.floor(tax * 0.1);
+
+    var insurance = pension + health + care + employ;
+    var deduction = insurance + tax + localTax;
+    var net = monthlyGross - deduction;
+    var rate = deduction / monthlyGross * 100;
+
+    paint(r, {
+      total: fmt(net),
+      sub: "세전 " + won(monthlyGross) + " · 공제 " + won(deduction) + " (" + pct1(rate) + ")",
+      gross: won(monthlyGross),
+      nontax: nontax ? won(nontax) : "없음",
+      pension: won(pension),
+      health: won(health),
+      care: won(care),
+      employ: won(employ),
+      insurance: won(insurance),
+      tax: tax ? won(tax) : "0원",
+      local: localTax ? won(localTax) : "0원",
+      deduction: won(deduction),
+      net: won(net),
+      annual: won(net * 12),
+      annualDeduction: won(deduction * 12),
+      note: "2026년 4대보험 요율과 " + found.source + "로 계산했습니다. 부양가족 " + family + "명" + (childCut ? ", 8~20세 자녀 " + child + "명 공제 " + won(childCut) + " 반영" : "") + ". 실제 급여명세서는 상여·수당 구성과 연말정산에 따라 달라질 수 있습니다."
+    });
+  }
+
+  /* ---------------- 11. 주휴수당 ---------------- */
+  function calcWeeklyHoliday(f, r) {
+    var pay = num(f, "pay"), hours = num(f, "hours"), days = Math.max(1, Math.round(num(f, "days")) || 5);
+    if (pay <= 0) return showError(r, "시급을 입력해 주세요.");
+    if (hours <= 0) return showError(r, "주 소정근로시간을 입력해 주세요.");
+    ok(r);
+    var eligible = hours >= 15;
+    var holidayHours = Math.min(hours, 40) / 40 * 8;
+    var holidayPay = eligible ? Math.floor(holidayHours * pay) : 0;
+    var weekPay = Math.floor(hours * pay) + holidayPay;
+    var converted = weekPay / hours;
+    var monthly = Math.floor(weekPay * 4.345);
+    /* 근무일수가 5일 미만이면 1일 소정근로시간을 근무일수로 나눈 값(대법원 2022다291153)도 참고로 보여 줍니다. */
+    var byDays = days < 5 ? Math.floor((hours / days) * pay) : null;
+    var minimum = 10320;
+    var note = eligible
+      ? "주 소정근로시간이 15시간 이상이고 그 주의 소정근로일을 개근하면 주휴수당이 발생합니다. 4주 평균이 15시간 미만이면 적용되지 않습니다."
+      : "4주 평균 주 소정근로시간이 15시간 미만이면 근로기준법 제55조의 유급주휴일이 적용되지 않아 주휴수당이 없습니다.";
+    if (pay < minimum) note += " 입력한 시급 " + fmt(pay) + "원은 2026년 최저임금 " + fmt(minimum) + "원보다 낮습니다.";
+
+    paint(r, {
+      total: fmt(holidayPay),
+      sub: eligible ? "주휴 " + (Math.round(holidayHours * 100) / 100) + "시간 × 시급 " + won(pay) : "주 15시간 미만 · 주휴수당 없음",
+      status: eligible ? "주휴수당 대상" : "주휴수당 대상 아님",
+      statusCls: "status-pill " + (eligible ? "is-ok" : "is-no"),
+      holidayHours: (Math.round(holidayHours * 100) / 100) + "시간",
+      weekPay: won(weekPay),
+      converted: won(converted),
+      monthly: won(monthly),
+      minwage: pay >= minimum ? "최저임금 이상" : "최저임금 미달",
+      byDays: byDays === null ? "해당 없음 (주 5일 이상)" : won(byDays) + " (" + (Math.round(hours / days * 100) / 100) + "시간 기준)",
+      note: note
+    });
+  }
+
+  /* ---------------- 12. 대출 이자·월 상환금 ---------------- */
+  function loanSchedule(P, monthlyRate, n, method) {
+    var rows = [], bal = P, i, pay, principalPart, interest;
+    for (i = 1; i <= n; i++) {
+      if (method === "equalPrincipal") {
+        principalPart = P / n;
+        interest = bal * monthlyRate;
+        pay = principalPart + interest;
+        bal -= principalPart;
+      } else if (method === "bullet") {
+        interest = P * monthlyRate;
+        principalPart = i === n ? P : 0;
+        pay = interest + principalPart;
+        bal = i === n ? 0 : P;
+      } else {
+        pay = monthlyRate > 0 ? P * monthlyRate / (1 - Math.pow(1 + monthlyRate, -n)) : P / n;
+        interest = bal * monthlyRate;
+        principalPart = pay - interest;
+        bal -= principalPart;
+      }
+      rows.push({ n: i, pay: pay, interest: interest, principal: principalPart, balance: Math.max(0, bal) });
+    }
+    return rows;
+  }
+
+  function calcLoan(f, r) {
+    var P = num(f, "principal"), rate = num(f, "rate");
+    var n = Math.round(num(f, "term"));
+    if (val(f, "unit") === "years") n = n * 12;
+    if (P <= 0) return showError(r, "대출금액을 입력해 주세요.");
+    if (n <= 0) return showError(r, "대출기간을 입력해 주세요.");
+    if (n > 600) n = 600;
+    ok(r);
+    var method = val(f, "method");
+    var mr = rate / 100 / 12;
+    var sched = loanSchedule(P, mr, n, method);
+    var first = sched[0].pay, lastPay = sched[sched.length - 1].pay;
+    var total = sched.reduce(function (a, x) { return a + x.pay; }, 0);
+    var interestSum = sched.reduce(function (a, x) { return a + x.interest; }, 0);
+    var name = method === "equalPrincipal" ? "원금균등분할상환" : method === "bullet" ? "만기일시상환" : "원리금균등분할상환";
+
+    var html = "<table><thead><tr><th>회차</th><th>상환금</th><th>이자</th><th>남은 원금</th></tr></thead><tbody>";
+    var marks = [];
+    for (var k = 0; k < sched.length; k++) {
+      if (k === 0 || (k + 1) % 12 === 0 || k === sched.length - 1) marks.push(k);
+    }
+    if (marks.length > 8) {
+      marks = marks.filter(function (k) { return k === 0 || k === sched.length - 1 || ((k + 1) % 24 === 0); });
+    }
+    marks.forEach(function (k) {
+      var x = sched[k];
+      html += "<tr><td>" + x.n + "회</td><td>" + fmt(x.pay) + "원</td><td>" + fmt(x.interest) + "원</td><td>" + fmt(x.balance) + "원</td></tr>";
+    });
+    html += "</tbody></table>";
+
+    paint(r, {
+      total: fmt(first),
+      sub: name + " · " + n + "개월 · 연 " + rate + "%",
+      first: won(first),
+      last: method === "equalPrincipal" ? won(lastPay) : (method === "bullet" ? won(P + lastPay) : won(lastPay)),
+      monthly: method === "equalPrincipal" ? won(lastPay) + " ~ " + won(first) : (method === "bullet" ? won(first) + " (이자만)" : won(first)),
+      interest: won(interestSum),
+      totalPay: won(total),
+      principal: won(P),
+      avgInterest: won(interestSum / n),
+      table: { html: html },
+      note: method === "bullet"
+        ? "만기일시상환은 매달 이자만 내다가 마지막 달에 원금 " + won(P) + "을 함께 갚습니다. 마지막 달 상환액은 " + won(P + lastPay) + "입니다."
+        : "중도상환수수료, 변동금리, 거치기간은 반영하지 않았습니다. 실제 상환액은 금융기관 약정과 다를 수 있습니다."
+    });
+  }
+
   var CALCS = {
     severance: calcSeverance,
     unemployment: calcUnemployment,
@@ -408,7 +619,10 @@
     delivery: calcDelivery,
     vat: calcVat,
     simplevat: calcSimpleVat,
-    withholding: calcWithholding
+    withholding: calcWithholding,
+    salary: calcSalary,
+    weeklyholiday: calcWeeklyHoliday,
+    loan: calcLoan
   };
 
   function bind() {
