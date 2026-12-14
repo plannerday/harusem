@@ -941,6 +941,229 @@
     });
   }
 
+  /* ---------------- 17. 신용카드·체크카드 소득공제 ---------------- */
+  function calcCardTax(f, r) {
+    var gross = num(f, "gross");
+    if (gross <= 0) return showError(r, "총급여를 입력해 주세요.");
+    ok(r);
+
+    var credit = Math.max(0, num(f, "credit"));
+    var debit = Math.max(0, num(f, "debit"));
+    var market = Math.max(0, num(f, "market"));
+    var transit = Math.max(0, num(f, "transit"));
+    var cultureInput = Math.max(0, num(f, "culture"));
+    var kids = Math.min(2, Math.max(0, Math.round(num(f, "children"))));
+
+    /* 문화체육사용분은 총급여 7천만원 이하만 인정합니다(조특법 제126조의2 제2항). */
+    var under70 = gross <= 70000000;
+    var culture = under70 ? cultureInput : 0;
+
+    var threshold = Math.floor(gross * 0.25);
+    var total = credit + debit + market + transit + culture;
+
+    /* 공제율을 적용한 금액에서 최저사용금액을 신용카드 → 직불·현금 → 전통시장·대중교통 순으로 차감합니다. */
+    var applied = credit * 0.15 + debit * 0.30 + culture * 0.30 + market * 0.40 + transit * 0.40;
+    var cut = 0.15 * Math.min(threshold, credit);
+    var left = Math.max(0, threshold - credit);
+    cut += 0.30 * Math.min(left, debit + culture);
+    left = Math.max(0, left - debit - culture);
+    cut += 0.40 * Math.min(left, market + transit);
+    var raw = Math.max(0, applied - cut);
+
+    /* 기본한도: 2026년 사용분부터 자녀등 1명 350·275만원, 2명 이상 400·300만원 */
+    var capBase = under70
+      ? (kids === 0 ? 3000000 : kids === 1 ? 3500000 : 4000000)
+      : (kids === 0 ? 2500000 : kids === 1 ? 2750000 : 3000000);
+    var capExtra = under70 ? 3000000 : 2000000;
+    var extraAvail = market * 0.40 + transit * 0.40 + culture * 0.30;
+    var extra = Math.min(Math.max(raw - capBase, 0), Math.min(capExtra, extraAvail));
+    var deduction = Math.floor(Math.min(raw, capBase) + extra);
+
+    var over = Math.max(0, total - threshold);
+    var sub, note;
+    if (total <= threshold) {
+      sub = "최저사용금액 " + won(threshold) + "에 " + won(threshold - total) + " 모자랍니다";
+      note = "신용카드 등 사용액이 총급여의 25%를 넘어야 소득공제가 시작됩니다. 지금은 " + won(total) + "이라 공제액이 0원입니다. 남은 기간에 체크카드나 현금영수증으로 " + won(threshold - total) + "을 더 쓰면 그때부터 공제가 생깁니다.";
+    } else {
+      sub = "총 사용액 " + won(total) + " · 최저사용금액 " + won(threshold) + " 차감 후";
+      note = "총급여의 25%(" + won(threshold) + ")를 넘는 사용액부터 공제합니다. 최저사용금액은 공제율이 낮은 신용카드 사용분에서 먼저 채운 것으로 계산합니다. 소득공제는 세금을 바로 깎는 세액공제와 달라서, 실제로 줄어드는 세금은 과세표준 구간에 따라 다릅니다. 이 공제를 받으면 표준세액공제(13만원)와는 함께 받을 수 없습니다.";
+      if (raw > capBase) {
+        note += " 한도 " + won(capBase) + "을 넘는 " + won(Math.min(raw - capBase, extraAvail)) + "은 전통시장·대중교통" + (under70 ? "·문화체육" : "") + " 추가한도에서 " + won(extra) + "만큼 더 공제했습니다.";
+      }
+      if (cultureInput > 0 && !under70) {
+        note += " 총급여가 7,000만원을 넘어 문화체육사용분 " + won(cultureInput) + "은 공제에서 빠졌습니다.";
+      }
+    }
+
+    paint(r, {
+      total: fmt(deduction),
+      sub: sub,
+      usage: won(total),
+      threshold: won(threshold),
+      over: won(over),
+      applied: won(raw) + (raw > capBase ? " (한도 초과)" : ""),
+      baseCap: won(capBase) + (kids ? " (자녀등 " + kids + "명)" : ""),
+      extra: extra > 0 ? won(extra) + " (추가한도 " + won(capExtra) + ")" : "없음 (추가한도 " + won(capExtra) + ")",
+      saving: "6% " + fmt(deduction * 0.06) + " · 15% " + fmt(deduction * 0.15) + " · 24% " + fmt(deduction * 0.24) + "원",
+      note: note
+    });
+  }
+
+  /* ---------------- 18. 연금저축·IRP 세액공제 ---------------- */
+  function calcIrpTax(f, r) {
+    var gross = num(f, "gross");
+    var totalIncome = num(f, "totalIncome");
+    if (gross <= 0 && totalIncome <= 0) return showError(r, "총급여를 입력해 주세요.");
+    ok(r);
+
+    var pension = Math.max(0, num(f, "pension"));
+    var irp = Math.max(0, num(f, "irp"));
+    var isa = Math.max(0, num(f, "isa"));
+
+    var pensionOk = Math.min(pension, 6000000);
+    var isaExtra = Math.min(Math.floor(isa * 0.1), 3000000);
+    var cap = 9000000 + isaExtra;
+    var irpOk = Math.min(irp, Math.max(0, cap - pensionOk));
+    var eligible = pensionOk + irpOk;
+
+    var low = totalIncome > 0 ? totalIncome <= 45000000 : gross <= 55000000;
+    var rate = low ? 0.15 : 0.12;
+    var tax = Math.floor(eligible * rate);
+    var local = Math.floor(tax * 0.1);
+    var sum = tax + local;
+    var room = Math.max(0, cap - eligible);
+    var lost = Math.max(0, pension - 6000000) + Math.max(0, pensionOk + irp - cap);
+    var maxCredit = Math.floor(cap * rate * 1.1);
+
+    var rows = "<table><thead><tr><th>계좌</th><th>납입액</th><th>공제 대상</th></tr></thead><tbody>";
+    rows += "<tr><td>연금저축</td><td>" + fmt(pension) + "</td><td>" + fmt(pensionOk) + "</td></tr>";
+    rows += "<tr><td>IRP·퇴직연금</td><td>" + fmt(irp) + "</td><td>" + fmt(irpOk) + "</td></tr>";
+    if (isa > 0) rows += "<tr><td>ISA 전환 추가한도</td><td>" + fmt(isa) + "</td><td>" + fmt(isaExtra) + "</td></tr>";
+    rows += "</tbody><tfoot><tr><td>합계</td><td>" + fmt(pension + irp) + "</td><td>" + fmt(eligible) + "</td></tr></tfoot></table>";
+
+    var note = "공제율은 소득세 15%·12%에 지방소득세 10%를 더한 " + (low ? "16.5%" : "13.2%") + "입니다. 세액공제는 다른 공제를 적용하고 남은 결정세액 안에서만 받을 수 있어, 낼 세금이 적으면 이 금액이 모두 돌아오지 않습니다. 2026년 귀속분은 2026년 12월 31일까지 입금한 금액이 대상이고, 900만원을 넘겨 넣은 돈은 그해 공제에서 빠집니다(납입연도 전환 신청으로 다음 해에 쓸 수는 있습니다).";
+    if (low && totalIncome > 0) note += " 종합소득금액이 4,500만원을 넘으면 공제율이 12%로 내려갑니다.";
+    if (lost > 0) note += " 한도 밖으로 밀린 납입액은 " + won(lost) + "입니다.";
+
+    paint(r, {
+      total: fmt(sum),
+      sub: (low ? "16.5%" : "13.2%") + " (지방소득세 포함) · 공제 대상 " + won(eligible),
+      eligible: won(eligible),
+      rate: (low ? "16.5" : "13.2") + "% (소득세 " + (low ? "15" : "12") + "% + 지방 10%)",
+      tax: won(tax),
+      local: won(local),
+      room: won(room) + (isaExtra ? " (ISA 전환 " + won(isaExtra) + " 포함)" : ""),
+      max: won(maxCredit),
+      table: { html: rows },
+      note: note
+    });
+  }
+
+  /* ---------------- 19. 고향사랑기부제 ---------------- */
+  function calcHometown(f, r) {
+    var input = num(f, "amount");
+    if (input <= 0) return showError(r, "기부한 금액을 입력해 주세요.");
+    ok(r);
+
+    var limit = 20000000;
+    var amount = Math.min(input, limit);
+    var disaster = checked(f, "disaster");
+    var t1 = Math.min(amount, 100000);
+    var t2 = Math.min(Math.max(amount - 100000, 0), 100000);
+    var t3 = Math.max(amount - 200000, 0);
+    var r3 = disaster ? 0.33 : 0.165;
+    var credit = Math.floor(t1 + t2 * 0.44 + t3 * r3);
+    var gift = Math.floor(amount * 0.3);
+    var benefit = credit + gift;
+    var net = amount - benefit;
+    var incomeTax = Math.round(credit / 1.1);
+    var localTax = credit - incomeTax;
+
+    var rows = "<table><thead><tr><th>구간</th><th>기부금</th><th>공제율</th><th>공제액</th></tr></thead><tbody>";
+    rows += "<tr><td>10만원 이하</td><td>" + fmt(t1) + "</td><td>100%</td><td>" + fmt(t1) + "</td></tr>";
+    if (t2 > 0) rows += "<tr><td>10만~20만원</td><td>" + fmt(t2) + "</td><td>44%</td><td>" + fmt(Math.floor(t2 * 0.44)) + "</td></tr>";
+    if (t3 > 0) rows += "<tr><td>20만원 초과</td><td>" + fmt(t3) + "</td><td>" + (disaster ? "33%" : "16.5%") + "</td><td>" + fmt(Math.floor(t3 * r3)) + "</td></tr>";
+    rows += "</tbody><tfoot><tr><td>합계</td><td>" + fmt(amount) + "</td><td>—</td><td>" + fmt(credit) + "</td></tr></tfoot></table>";
+
+    var note = "세액공제는 산출세액에서 바로 빼는 방식이라 낼 세금이 모자라면 그만큼만 돌아옵니다. 공제받지 못한 금액은 다음 해로 넘어가지 않습니다. 답례품은 지자체가 기부금의 30% 이내에서 정하므로, 실제 고를 수 있는 금액은 지역마다 다를 수 있습니다.";
+    if (input > limit) note += " 1인당 연간 한도가 2,000만원이라 " + won(input - limit) + "은 계산에서 뺐습니다.";
+
+    paint(r, {
+      total: fmt(benefit),
+      sub: "세액공제 " + won(credit) + " + 답례품 최대 " + won(gift),
+      amount: won(amount),
+      credit: won(credit) + " (소득세 " + fmt(incomeTax) + " + 지방세 " + fmt(localTax) + ")",
+      gift: won(gift) + " (기부금의 30%)",
+      net: won(net) + (net <= 0 ? " · 기부금보다 혜택이 큽니다" : ""),
+      applyRate: (Math.round(credit / amount * 1000) / 10) + "%",
+      table: { html: rows },
+      note: note
+    });
+  }
+
+  /* ---------------- 20. 의료비·교육비 세액공제 ---------------- */
+  function calcMedicalTax(f, r) {
+    var gross = num(f, "gross");
+    if (gross <= 0) return showError(r, "총급여를 입력해 주세요.");
+    ok(r);
+
+    var genPeople = Math.max(1, Math.round(num(f, "genPeople")) || 1);
+    var glassPeople = Math.max(1, Math.round(num(f, "glassPeople")) || 1);
+    var schoolPeople = Math.max(1, Math.round(num(f, "schoolPeople")) || 1);
+    var univPeople = Math.max(1, Math.round(num(f, "univPeople")) || 1);
+
+    /* 한도 적용 */
+    var gen = Math.min(Math.max(0, num(f, "genMed")), 7000000 * genPeople);
+    var glass = Math.min(Math.max(0, num(f, "glasses")), 500000 * glassPeople);
+    var post = Math.min(Math.max(0, num(f, "postpartum")), 2000000);
+    var self = Math.max(0, num(f, "selfMed"));
+    var premature = Math.max(0, num(f, "premature"));
+    var infertility = Math.max(0, num(f, "infertility"));
+
+    /* 총급여 3% 문턱은 공제율이 낮은 15% 구분에서 먼저 뺍니다. */
+    var floorAmt = Math.floor(gross * 0.03);
+    var group15 = gen + glass + post;
+    var cut = Math.min(floorAmt, group15);
+    var left = floorAmt - cut;
+    var selfCut = Math.min(left, self);
+    left -= selfCut;
+    var premCut = Math.min(left, premature);
+    left -= premCut;
+    var infCut = Math.min(left, infertility);
+
+    var medBase = (group15 - cut) + (self - selfCut) + (premature - premCut) + (infertility - infCut);
+    var medCredit = Math.floor((group15 - cut) * 0.15 + (self - selfCut) * 0.15 + (premature - premCut) * 0.20 + (infertility - infCut) * 0.30);
+
+    /* 교육비 */
+    var eduSelf = Math.max(0, num(f, "eduSelf"));
+    var eduSchool = Math.min(Math.max(0, num(f, "eduSchool")), 3000000 * schoolPeople);
+    var eduUniv = Math.min(Math.max(0, num(f, "eduUniv")), 9000000 * univPeople);
+    var eduSpecial = Math.max(0, num(f, "eduSpecial"));
+    var eduBase = eduSelf + eduSchool + eduUniv + eduSpecial;
+    var eduCredit = Math.floor(eduBase * 0.15);
+
+    var tax = medCredit + eduCredit;
+    var local = Math.floor(tax * 0.1);
+    var sum = tax + local;
+
+    var note = "의료비는 1년 지출액에서 총급여의 3%(" + won(floorAmt) + ")를 뺀 금액에 공제율을 곱합니다. 한도가 있는 일반 부양가족 의료비에서 문턱을 먼저 빼고, 모자라면 본인·6세 이하·65세 이상·장애인 의료비에서 뺐습니다. 실손보험금으로 돌려받은 금액은 빼고 넣어야 합니다.";
+    if (medBase === 0) note += " 지금 입력값으로는 의료비가 3% 문턱을 넘지 못해 의료비 공제가 0원입니다.";
+    if (eduSchool > 0 || eduUniv > 0) note += " 2026년 귀속분부터 자녀의 소득이 있어도(대학생 자녀 소득요건 폐지) 교육비 공제를 받을 수 있고, 9세 미만·초등 2학년 이하 자녀의 예체능 학원비와 체육시설 이용료도 300만원 한도에 들어갑니다.";
+
+    paint(r, {
+      total: fmt(tax),
+      sub: "지방소득세 포함 " + won(sum) + " · 의료비 " + won(medCredit) + " + 교육비 " + won(eduCredit),
+      floor: won(floorAmt),
+      medBase: won(medBase),
+      medCredit: won(medCredit),
+      eduBase: won(eduBase),
+      eduCredit: won(eduCredit),
+      local: won(local),
+      sum: won(sum),
+      note: note
+    });
+  }
+
   var CALCS = {
     severance: calcSeverance,
     unemployment: calcUnemployment,
@@ -958,7 +1181,11 @@
     deposit: calcDeposit,
     renttax: calcRentTax,
     insuredep: calcInsureDep,
-    insurance4: calcInsurance4
+    insurance4: calcInsurance4,
+    cardtax: calcCardTax,
+    irptax: calcIrpTax,
+    hometown: calcHometown,
+    medicaltax: calcMedicalTax
   };
 
   function bind() {
