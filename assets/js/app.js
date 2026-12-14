@@ -105,6 +105,20 @@
   }
   function ok(result) { if (result) result.classList.remove("is-error"); }
 
+  /* data-when 값을 가진 입력칸이나 결과 줄은, 지금 선택값에 해당할 때만 보입니다. */
+  function showWhen(root, active) {
+    if (!root || !active) return;
+    var els = root.querySelectorAll("[data-when]");
+    for (var i = 0; i < els.length; i++) {
+      var want = els[i].getAttribute("data-when").split(/\s+/);
+      var on = false;
+      for (var j = 0; j < want.length; j++) {
+        if (active.indexOf(want[j]) >= 0) { on = true; break; }
+      }
+      els[i].style.display = on ? "" : "none";
+    }
+  }
+
   /* ---------------- 1. 퇴직금 ---------------- */
   function calcSeverance(f, r) {
     var hire = D(val(f, "hire")), quit = D(val(f, "quit"));
@@ -1164,6 +1178,321 @@
     });
   }
 
+  /* ---------------- 21. 자동차 취득세(취등록세) ---------------- */
+  var AQ_RATE = { passenger: 0.07, passenger7: 0.07, compact: 0.04, van: 0.05, truck: 0.05 };
+  var AQ_NAME = { passenger: "승용(6인승 이하)", passenger7: "승용(7~10인승)", compact: "경차", van: "승합(11~15인승)", truck: "화물(1톤 이하)" };
+
+  function calcCarAcqTax(f, r) {
+    var buy = val(f, "buy");
+    showWhen(f, [buy]);
+    var used = buy === "used";
+    var kind = val(f, "kind"), fuel = val(f, "fuel"), use = val(f, "use");
+    var price = num(f, "price"), stdPrice = num(f, "stdPrice");
+    var children = Math.round(num(f, "children"));
+    if (price <= 0) return showError(r, "차량 가격을 입력해 주세요.");
+    var base = Math.round(used ? Math.max(price, stdPrice) : (checked(f, "vat") ? price / 1.1 : price));
+    if (base <= 0) return showError(r, "차량 가격을 확인해 주세요.");
+    ok(r);
+
+    var business = use === "business";
+    var rate = business ? 0.04 : AQ_RATE[kind];
+    var tax0 = floor10(base * rate);
+    var six = kind === "passenger" || kind === "compact";
+    var cands = [];
+    if (kind === "compact" && !business) cands.push({ name: "경차 75만원 감면", amt: Math.min(tax0, 750000) });
+    if (fuel === "ev") cands.push({ name: "전기차 140만원 감면", amt: Math.min(tax0, 1400000) });
+    if (fuel === "hydrogen") {
+      cands.push(kind === "truck"
+        ? { name: "수소 화물차 50% 경감", amt: floor10(tax0 * 0.5) }
+        : { name: "수소차 140만원 감면", amt: Math.min(tax0, 1400000) });
+    }
+    if (children >= 2) {
+      var amt;
+      if (children === 3) amt = six ? Math.min(tax0, 1400000) : (tax0 <= 2000000 ? tax0 : floor10(tax0 * 0.85));
+      else amt = six ? (tax0 <= 1400000 ? floor10(tax0 * 0.5) : 700000) : floor10(tax0 * 0.5);
+      cands.push({ name: children === 3 ? "다자녀 3자녀 이상 면제" : "다자녀 2자녀 50% 경감", amt: amt });
+    }
+    var best = null;
+    cands.forEach(function (c) { if (c.amt > 0 && (!best || c.amt > best.amt)) best = c; });
+    var relief = best ? Math.min(best.amt, tax0) : 0;
+    var tax = tax0 - relief;
+
+    var bondRate = num(f, "bondRate"), discRate = num(f, "discRate");
+    var bondAmt = kind === "compact" ? 0 : floor10(base * bondRate / 100);
+    var bondCost = floor10(bondAmt * discRate / 100);
+
+    var rows = '<table><thead><tr><th>감면</th><th>감면액</th><th>납부 취득세</th></tr></thead><tbody>';
+    var list = [{ name: "감면 없음", amt: 0 }].concat(cands);
+    list.forEach(function (c) {
+      var a = Math.min(c.amt, tax0);
+      var on = best ? c.name === best.name : c.amt === 0;
+      rows += "<tr" + (on ? ' style="background:rgba(255,255,255,.07)"' : "") + "><td>" + c.name + "</td><td>" + fmt(a) + "원</td><td>" + fmt(tax0 - a) + "원</td></tr>";
+    });
+    rows += "</tbody></table>";
+
+    var note = "";
+    if (used && stdPrice > price) note += "시가표준액(" + won(stdPrice) + ")이 매매가보다 높아 시가표준액으로 과세했습니다. ";
+    if (fuel === "hybrid") note += "하이브리드 40만원 감면은 2024년 12월 31일 취득분으로 종료되어 감면이 없습니다. ";
+    if (fuel === "ev") note += "전기차 감면은 2026년 12월 31일 취득분까지입니다. ";
+    if (best) note += "감면은 ‘" + best.name + "’을 적용했습니다. 감면이 겹치면 감면액이 큰 것 하나만 적용합니다. ";
+    if (kind === "compact") note += "경차는 공채 매입 대상이 아니어서 공채 부담을 0원으로 계산했습니다. ";
+    note += "취득세는 취득일부터 60일 안에 신고·납부해야 하고, 번호판·인지대 같은 실비는 포함하지 않았습니다.";
+
+    paint(r, {
+      total: fmt(tax + bondCost),
+      sub: AQ_NAME[kind] + " · " + (used ? "중고차" : "신차") + " · " + (business ? "영업용" : "자가용") + (used ? " · 시가표준액 비교" : (checked(f, "vat") ? " · 부가세 제외 과세표준" : " · 부가세 별도 입력")),
+      base: won(base),
+      rate: (Math.round(rate * 1000) / 10) + "%" + (business ? " (영업용)" : ""),
+      grossTax: won(tax0),
+      relief: relief > 0 ? "-" + won(relief) + " (" + best.name + ")" : "없음",
+      tax: won(tax),
+      bond: bondAmt > 0 ? won(bondAmt) : "해당 없음",
+      bondCost: bondCost > 0 ? won(bondCost) : "—",
+      table: { html: rows },
+      note: note
+    });
+  }
+
+  /* ---------------- 22. 자동차세·연납 ---------------- */
+  function calcCarTax(f, r) {
+    var kind = val(f, "kind");
+    showWhen(f, [kind]);
+    var business = val(f, "use") === "business";
+    var cc = num(f, "cc"), age = num(f, "age");
+    if (kind === "cc" && cc <= 0) return showError(r, "배기량을 입력해 주세요.");
+    if (age < 0) age = 0;
+    ok(r);
+
+    var base, rateText;
+    if (kind === "ev") {
+      base = business ? 20000 : 100000;
+      rateText = "1대당 " + fmt(base) + "원 정액";
+    } else {
+      var perCc = business ? (cc <= 1600 ? 18 : (cc <= 2500 ? 19 : 24)) : (cc <= 1000 ? 80 : (cc <= 1600 ? 140 : 200));
+      base = Math.round(cc) * perCc;
+      rateText = "cc당 " + fmt(perCc) + "원";
+    }
+    var years = Math.min(12, Math.floor(age));
+    var reliefRate = (!business && kind === "cc" && years >= 3) ? Math.min(0.5, (years - 2) * 0.05) : 0;
+    var relief = floor10(base * reliefRate);
+    var main = base - relief;
+    var edu = business ? 0 : floor10(main * 0.3);
+    var annual = main + edu;
+    var first, second;
+    if (annual <= 100000) { first = annual; second = 0; }
+    else { first = Math.floor(annual / 2); second = annual - first; }
+
+    var today = new Date(), year = today.getFullYear();
+    var leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+    var daysInYear = leap ? 366 : 365;
+    var dedMap = {};
+    [["jan", 1], ["mar", 3], ["jun", 6], ["sep", 9]].forEach(function (k) {
+      var s = new Date(year, k[1], 1);
+      var e = new Date(year + 1, 0, 1);
+      var remain = Math.round((e.getTime() - s.getTime()) / 86400000);
+      dedMap[k[0]] = floor10(annual * remain / daysInYear * 0.05);
+    });
+    var prepay = val(f, "prepay");
+    var deduct = prepay === "none" ? 0 : dedMap[prepay];
+
+    var labels = { jan: "1월 연납", mar: "3월 연납", jun: "6월 연납", sep: "9월 연납" };
+    var rows = '<table><thead><tr><th>연납 시기</th><th>공제액</th><th>1년 합계</th></tr></thead><tbody>';
+    rows += "<tr" + (prepay === "none" ? ' style="background:rgba(255,255,255,.07)"' : "") + "><td>연납 안 함</td><td>—</td><td>" + fmt(annual) + "원</td></tr>";
+    ["jan", "mar", "jun", "sep"].forEach(function (k) {
+      rows += "<tr" + (prepay === k ? ' style="background:rgba(255,255,255,.07)"' : "") + "><td>" + labels[k] + "</td><td>" + fmt(dedMap[k]) + "원</td><td>" + fmt(annual - dedMap[k]) + "원</td></tr>";
+    });
+    rows += "</tbody></table>";
+
+    var note = "";
+    if (annual <= 100000) note += "연세액이 10만원 이하라 6월에 전액이 부과됩니다. 12월 고지서가 없는 것이 정상입니다. ";
+    if (!business && kind === "cc" && years < 3) note += "차령이 3년 미만이라 경감이 없습니다. ";
+    if (kind === "ev") note += "전기·수소 승용차는 배기량이 없어 1대당 정액으로 매기고, 차령 경감은 적용되지 않습니다. ";
+    if (business) note += "영업용에는 차령 경감과 지방교육세 30%가 적용되지 않습니다. ";
+    if (prepay !== "none" && annual > 0) note += "선택한 " + labels[prepay] + "으로 연세액의 " + (Math.round(deduct / annual * 10000) / 100) + "%를 아낍니다. ";
+    else note += "1월에 연납하면 " + fmt(dedMap.jan) + "원을 아낄 수 있습니다. ";
+    note += "연납 공제율은 5%이고, 납부기한 다음 날부터 연말까지 남은 일수에 비례합니다. 6월·9월 연납은 제2기분만 미리 내는 것이라 신청할 때 내는 돈은 연세액보다 적고 1기분은 따로 냅니다. 연납은 자동이체가 되지 않아 직접 신청해야 합니다.";
+
+    paint(r, {
+      total: fmt(annual),
+      sub: (kind === "ev" ? "전기·수소 승용" : fmt(cc) + "cc") + " · " + years + "년차 · " + (business ? "영업용" : "비영업용"),
+      main: won(main),
+      edu: edu > 0 ? won(edu) : "없음",
+      rate: rateText,
+      relief: relief > 0 ? "-" + won(relief) + " (" + Math.round(reliefRate * 100) + "%)" : "없음",
+      first: first === 0 ? "—" : won(first),
+      second: second === 0 ? "6월에 전액 부과" : won(second),
+      deduct: deduct > 0 ? "-" + won(deduct) : "—",
+      prepay: prepay === "none" ? won(annual) : won(annual - deduct),
+      table: { html: rows },
+      note: note
+    });
+  }
+
+  /* ---------------- 23. 전월세 전환율 ---------------- */
+  function calcJeonseRent(f, r) {
+    var dir = val(f, "dir"), mode = val(f, "mode");
+    showWhen(f, [dir, mode]);
+    showWhen(r, [dir]);
+    var baseRate = num(f, "baseRate");
+    var legal = Math.min(10, baseRate + 2);
+    var rate = mode === "manual" ? num(f, "manualRate") : legal;
+    var jeonse = num(f, "jeonse"), deposit = num(f, "deposit"), monthly = num(f, "monthly"), offered = num(f, "offered");
+    if (mode === "legal" && baseRate <= 0) return showError(r, "한국은행 기준금리를 입력해 주세요.");
+    if (rate <= 0) return showError(r, "전환율을 확인해 주세요.");
+    var toM = dir === "toMonthly";
+    if (toM) {
+      if (jeonse <= 0) return showError(r, "지금 전세보증금을 입력해 주세요.");
+      if (jeonse <= deposit) return showError(r, "바꿀 보증금은 전세보증금보다 작아야 합니다.");
+    } else if (monthly <= 0) {
+      return showError(r, "월세를 입력해 주세요.");
+    }
+    ok(r);
+
+    var diff = 0, calcMonthly = 0, capMonthly = 0, annual = 0, annualRent = 0, jeonseEq = 0, increase = 0, total, eyebrow, sub;
+    if (toM) {
+      diff = jeonse - deposit;
+      calcMonthly = Math.floor(diff * rate / 1200 + 1e-6);
+      capMonthly = Math.floor(diff * legal / 1200 + 1e-6);
+      annual = calcMonthly * 12;
+      total = calcMonthly;
+      eyebrow = "적정 월세";
+      sub = "보증금 " + manwon(deposit) + " + 월세 · 전환금액 " + manwon(diff);
+    } else {
+      annualRent = monthly * 12;
+      jeonseEq = deposit + Math.round(annualRent / (rate / 100));
+      increase = jeonseEq - deposit;
+      capMonthly = Math.floor(increase * legal / 1200 + 1e-6);
+      total = jeonseEq;
+      eyebrow = "전세 환산액";
+      sub = "보증금 " + manwon(deposit) + " + 월세 " + won(monthly) + " · 연 " + manwon(annualRent);
+    }
+    var check = "제시 월세 미입력";
+    if (offered > 0 && diff > 0) {
+      var offRate = Math.round(offered * 12 / diff * 100 * 100) / 100;
+      var over = offered - capMonthly;
+      check = over > 0 ? "상한 초과 " + won(over) + " (" + offRate + "%)" : "상한 이내 (" + offRate + "%)";
+    }
+
+    var sameRate = Math.abs(rate - legal) < 1e-9;
+    var rows = sameRate
+      ? '<table><thead><tr><th>바꾸는 금액</th><th>월세 (법정 상한)</th></tr></thead><tbody>'
+      : '<table><thead><tr><th>바꾸는 금액</th><th>이 전환율</th><th>법정 상한</th></tr></thead><tbody>';
+    [50000000, 100000000, 200000000, 300000000, 500000000].forEach(function (amt) {
+      var m = fmt(Math.floor(amt * rate / 1200 + 1e-6)) + "원";
+      rows += sameRate
+        ? "<tr><td>" + manwon(amt) + "</td><td>" + m + "</td></tr>"
+        : "<tr><td>" + manwon(amt) + "</td><td>" + m + "</td><td>" + fmt(Math.floor(amt * legal / 1200 + 1e-6)) + "원</td></tr>";
+    });
+    rows += "</tbody></table>";
+
+    var note = "";
+    if (mode === "legal") note += "법정 상한은 ‘연 10%’와 ‘한국은행 기준금리 + 연 2%’ 중 낮은 비율입니다(주택임대차보호법 제7조의2·시행령 제9조). ";
+    if (toM && offered > 0 && offered - capMonthly > 0) note += "제시 월세가 법정 상한을 넘습니다. 넘는 부분은 임차인에게 불리한 약정이라 효력이 없고, 이미 낸 초과분은 반환을 청구할 수 있습니다(같은 법 제10조의2). ";
+    if (!toM) note += "월세를 전세로 되돌리는 방향에는 법정 상한이 직접 적용되지 않습니다. 같은 전환율을 가정한 참고값입니다. ";
+    note += "기준금리는 계약을 체결한 날의 금리를 적용하고, 갱신계약이면 갱신계약 체결일이 기준입니다.";
+
+    paint(r, {
+      total: fmt(total),
+      eyebrow: eyebrow,
+      sub: sub,
+      rate: (Math.round(rate * 100) / 100) + "%" + (mode === "legal" ? " (기준금리 + 2%p)" : " (직접 입력)"),
+      legalRate: (Math.round(legal * 100) / 100) + "%",
+      diff: won(diff),
+      capMonthly: won(capMonthly),
+      annual: won(annual),
+      check: check,
+      annualRent: won(annualRent),
+      increase: won(increase),
+      table: { html: rows },
+      note: note
+    });
+  }
+
+  /* ---------------- 24. 부동산 중개수수료 ---------------- */
+  var BK_SALE = [[50000000, 0.006, 250000], [200000000, 0.005, 800000], [900000000, 0.004, 0], [1200000000, 0.005, 0], [1500000000, 0.006, 0], [Infinity, 0.007, 0]];
+  var BK_RENT = [[50000000, 0.005, 200000], [100000000, 0.004, 300000], [600000000, 0.003, 0], [1200000000, 0.004, 0], [1500000000, 0.005, 0], [Infinity, 0.006, 0]];
+  var BK_SALE_LABEL = ["5,000만원 미만", "5,000만~2억원 미만", "2억~9억원 미만", "9억~12억원 미만", "12억~15억원 미만", "15억원 이상"];
+  var BK_RENT_LABEL = ["5,000만원 미만", "5,000만~1억원 미만", "1억~6억원 미만", "6억~12억원 미만", "12억~15억원 미만", "15억원 이상"];
+
+  function bkBand(amount, table) {
+    for (var i = 0; i < table.length; i++) { if (amount < table[i][0]) return i; }
+    return table.length - 1;
+  }
+
+  function calcBrokerage(f, r) {
+    var deal = val(f, "deal"), target = val(f, "target");
+    showWhen(f, [deal]);
+    var amount = num(f, "amount"), deposit = num(f, "deposit"), monthly = num(f, "monthly");
+    var dealAmount = 0, basis = "";
+    if (deal === "monthly") {
+      if (monthly <= 0) return showError(r, "월세를 입력해 주세요.");
+      dealAmount = deposit + monthly * 100;
+      basis = "보증금 + 월세×100";
+      if (dealAmount < 50000000) { dealAmount = deposit + monthly * 70; basis = "보증금 + 월세×70"; }
+    } else {
+      if (amount <= 0) return showError(r, "거래 금액을 입력해 주세요.");
+      dealAmount = amount;
+      basis = deal === "sale" ? "매매가 기준" : "전세보증금 기준";
+    }
+    ok(r);
+
+    var rate, limit = 0, labels = null, tb = null, band = -1;
+    if (target === "house") {
+      tb = deal === "sale" ? BK_SALE : BK_RENT;
+      labels = deal === "sale" ? BK_SALE_LABEL : BK_RENT_LABEL;
+      band = bkBand(dealAmount, tb);
+      rate = tb[band][1];
+      limit = tb[band][2];
+    } else if (target === "office") {
+      rate = deal === "sale" ? 0.005 : 0.004;
+    } else {
+      rate = 0.009;
+    }
+    var cap = Math.floor((limit > 0 ? Math.min(dealAmount * rate, limit) : dealAmount * rate) + 1e-6);
+    var agreed = num(f, "agreed");
+    var fee = agreed > 0 ? Math.floor(Math.min(dealAmount * agreed / 100, cap) + 1e-6) : cap;
+    var vatRate = num(f, "vat") / 100;
+    var vat = Math.floor(fee * vatRate);
+    var total = fee + vat;
+
+    var rows = "";
+    if (labels) {
+      rows = '<table><thead><tr><th>거래금액</th><th>요율</th><th>한도</th></tr></thead><tbody>';
+      for (var i = 0; i < labels.length; i++) {
+        rows += "<tr" + (i === band ? ' style="background:rgba(255,255,255,.07)"' : "") + "><td>" + labels[i] + "</td><td>" + (Math.round(tb[i][1] * 1000) / 10) + "%</td><td>" + (tb[i][2] > 0 ? fmt(tb[i][2]) + "원" : "—") + "</td></tr>";
+      }
+      rows += "</tbody></table>";
+    }
+
+    var note = "";
+    if (target === "house") {
+      note += "주택 중개보수는 공인중개사법 시행규칙 별표 1의 상한요율과 시·도 조례를 따릅니다. 요율은 협의의 출발점이고 최대치입니다. ";
+      if (limit > 0) note += "이 구간은 한도액 " + won(limit) + "이 있어 " + won(cap) + "이 상한입니다. ";
+    } else if (target === "office") {
+      note += "전용 85㎡ 이하 주거용 오피스텔은 매매 0.5%, 임대차 0.4%가 상한입니다. 요건을 갖추지 못하면 상가 요율(0.9% 이내 협의)이 적용됩니다. ";
+    } else {
+      note += "상가·토지는 거래금액의 0.9% 이내에서 중개사와 협의해 정합니다. 사무소에 게시된 요율표를 확인하세요. ";
+    }
+    if (agreed > 0 && dealAmount * agreed / 100 > cap) note += "입력한 " + agreed + "%가 상한을 넘어 상한 금액으로 계산했습니다. ";
+    note += vatRate > 0
+      ? "부가세는 중개사무소 과세유형에 따른 금액입니다. "
+      : "부가세를 받을 근거가 없는 사무소(직전 연도 공급대가 4,800만원 미만 등)는 중개보수만 청구합니다. ";
+    note += "매매는 매도인·매수인, 임대차는 임대인·임차인이 각각 같은 기준으로 냅니다.";
+
+    paint(r, {
+      total: fmt(total),
+      sub: (deal === "sale" ? "매매" : deal === "jeonse" ? "전세" : "월세") + " · " + (target === "house" ? "주택" : target === "office" ? "오피스텔" : "상가·토지") + " · " + basis,
+      dealAmount: won(dealAmount),
+      rate: (Math.round(rate * 10000) / 100) + "%" + (limit > 0 ? " (한도 " + fmt(limit) + "원)" : ""),
+      cap: won(cap),
+      fee: won(fee),
+      vat: vat > 0 ? won(vat) + " (" + (vatRate * 100) + "%)" : "없음",
+      both: won(total * 2),
+      table: { html: rows },
+      note: note
+    });
+  }
+
   var CALCS = {
     severance: calcSeverance,
     unemployment: calcUnemployment,
@@ -1185,7 +1514,11 @@
     cardtax: calcCardTax,
     irptax: calcIrpTax,
     hometown: calcHometown,
-    medicaltax: calcMedicalTax
+    medicaltax: calcMedicalTax,
+    "car-acqtax": calcCarAcqTax,
+    cartax: calcCarTax,
+    "jeonse-rent": calcJeonseRent,
+    brokerage: calcBrokerage
   };
 
   function bind() {
