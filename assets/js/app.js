@@ -1493,6 +1493,348 @@
     });
   }
 
+  /* ---------------- 25. 주택 취득세 ---------------- */
+  function haRateText(rate) {
+    var p = Math.round(rate * 1000000) / 10000;
+    return (p % 1 === 0 ? String(p) : p.toFixed(4).replace(/0+$/, "").replace(/\.$/, "")) + "%";
+  }
+  function haStdRate(price) {
+    if (price <= 600000000) return 0.01;
+    if (price <= 900000000) {
+      var pct = Math.round((price / 100000000 * 2 / 3 - 3) * 10000) / 10000;
+      return pct / 100;
+    }
+    return 0.03;
+  }
+  function calcHouseAcqTax(f, r) {
+    var count = val(f, "count");
+    showWhen(f, [count]);
+    var price = num(f, "price");
+    if (price <= 0) return showError(r, "취득가액을 입력해 주세요.");
+    ok(r);
+
+    var adj = val(f, "region") === "adj";
+    var area = val(f, "area");
+    var first = val(f, "first");
+    var tempo = count === "2" && checked(f, "temp2");
+    var corp = count === "corp";
+    var n = corp ? 4 : Math.round(num(f, "count"));
+    var std = haStdRate(price);
+    var firstOk = first !== "none" && price <= 1200000000;
+    var rate, why, key, heavy = false;
+
+    if (firstOk) { rate = std; why = "생애최초 · 1주택 표준세율"; key = "c1"; }
+    else if (corp) { rate = 0.12; why = "법인 12%"; key = "corp"; heavy = true; }
+    else if (n >= 4) { rate = 0.12; why = "4주택 이상 12%"; key = "c4"; heavy = true; }
+    else if (n === 3) {
+      rate = adj ? 0.12 : 0.08; heavy = true;
+      why = adj ? "조정대상지역 3주택 12%" : "3주택 8%";
+      key = adj ? "c3a" : "c3n";
+    } else if (n === 2) {
+      if (tempo) { rate = std; why = "일시적 2주택 · 1주택 표준세율"; key = "c1"; }
+      else if (adj) { rate = 0.08; heavy = true; why = "조정대상지역 2주택 8%"; key = "c2a"; }
+      else { rate = std; why = "2주택 · 중과 없음"; key = "c2n"; }
+    } else { rate = std; why = "1주택"; key = "c1"; }
+
+    var tax0 = floor10(price * rate);
+    var relief = 0, relName = "";
+    if (firstOk) {
+      var cap = first === "small" ? 3000000 : 2000000;
+      relief = Math.min(tax0, cap);
+      relName = first === "small" ? "생애최초 300만원 한도" : "생애최초 200만원 한도";
+    }
+    var tax = tax0 - relief;
+    var edu = heavy ? floor10(price * 0.004) : floor10(tax * 0.1);
+    var agri = 0;
+    if (heavy) agri = floor10(price * (rate >= 0.1199 ? 0.01 : 0.006));
+    else if (area === "big") agri = floor10(price * 0.002);
+    if (relief > 0 && agri > 0) agri += floor10(relief * 0.2);
+    var total = tax + edu + agri;
+
+    var cases = [
+      { k: "c1", name: "1주택", r: std },
+      { k: "c2a", name: "2주택 · 조정대상지역", r: 0.08 },
+      { k: "c2n", name: "2주택 · 그 밖의 지역", r: std },
+      { k: "c3a", name: "3주택 · 조정대상지역", r: 0.12 },
+      { k: "c3n", name: "3주택 · 그 밖의 지역", r: 0.08 },
+      { k: "c4", name: "4주택 이상", r: 0.12 },
+      { k: "corp", name: "법인", r: 0.12 }
+    ];
+    var rows = '<table><thead><tr><th>조건</th><th>세율</th><th>취득세</th></tr></thead><tbody>';
+    cases.forEach(function (c) {
+      var on = c.k === key;
+      rows += "<tr" + (on ? ' style="background:rgba(255,255,255,.07)"' : "") + "><td>" + c.name + "</td><td>" + haRateText(c.r) + "</td><td>" + fmt(floor10(price * c.r)) + "원</td></tr>";
+    });
+    rows += "</tbody></table>";
+
+    var cntName = corp ? "법인" : (n >= 4 ? "4주택 이상" : n + "주택");
+    var sub = cntName + " · " + (adj ? "조정대상지역" : "그 밖의 지역") + " · " +
+      (area === "big" ? "85㎡ 초과" : area === "rural" ? "읍·면 100㎡ 이하" : "85㎡ 이하");
+
+    var note = "";
+    if (tempo) note += "일시적 2주택 특례로 1주택 세율을 적용했습니다. 기한 안에 종전 주택을 처분하지 않으면 중과세율과의 차액을 추징합니다. ";
+    if (firstOk) {
+      note += relName + "을 적용했습니다. ";
+      if (tax === 0) note += "산출세액이 한도 이하라 취득세가 0원입니다. ";
+      note += "취득일부터 3년 안에 팔거나 임대하면 감면액을 추징합니다. ";
+    }
+    if (first !== "none" && !firstOk) note += "취득가액이 12억원을 넘어 생애최초 감면을 적용하지 않았습니다. ";
+    if (heavy) note += "중과 주택은 지방교육세가 0.4%로 고정되고, 농어촌특별세가 면적과 무관하게 붙습니다. ";
+    else if (area === "big") note += "85㎡ 초과 농어촌특별세 0.2%를 반영했습니다. ";
+    else if (area === "rural") note += "수도권 밖 읍·면 100㎡ 이하라 농어촌특별세가 없습니다. ";
+    note += "취득세는 취득일부터 60일 안에 신고·납부해야 합니다.";
+
+    paint(r, {
+      total: fmt(total),
+      sub: sub,
+      rate: haRateText(rate) + " (" + why + ")",
+      gross: won(tax0),
+      relief: relief > 0 ? "-" + won(relief) : "없음",
+      tax: won(tax),
+      edu: won(edu) + (heavy ? " · 0.4%" : " · " + haRateText(rate / 10)),
+      agri: agri > 0 ? won(agri) : "해당 없음",
+      ratio: pct1(total / price * 100),
+      table: { html: rows },
+      note: note
+    });
+  }
+
+  /* ---------------- 26. 증여세 ---------------- */
+  var GT_TABLE = [
+    { max: 100000000, rate: 0.10, ded: 0, label: "10%" },
+    { max: 500000000, rate: 0.20, ded: 10000000, label: "20%" },
+    { max: 1000000000, rate: 0.30, ded: 60000000, label: "30%" },
+    { max: 3000000000, rate: 0.40, ded: 160000000, label: "40%" },
+    { max: Infinity, rate: 0.50, ded: 460000000, label: "50%" }
+  ];
+  function gtBr(base) {
+    for (var i = 0; i < GT_TABLE.length; i++) { if (base <= GT_TABLE[i].max) return GT_TABLE[i]; }
+    return GT_TABLE[4];
+  }
+  function gtTax(base) {
+    if (base < 500000) return 0;
+    var br = gtBr(base);
+    return Math.max(0, Math.round(base * br.rate - br.ded));
+  }
+  function calcGiftTax(f, r) {
+    var rel = val(f, "rel");
+    showWhen(f, [rel]);
+    var minor = checked(f, "minor");
+    var amount = num(f, "amount");
+    var prior = Math.max(0, num(f, "prior"));
+    if (amount <= 0) return showError(r, "증여재산 가액을 입력해 주세요.");
+    ok(r);
+
+    var baseLimit = rel === "spouse" ? 600000000
+      : rel === "ancestor" ? (minor ? 20000000 : 50000000)
+        : rel === "descendant" ? 50000000
+          : rel === "other" ? 10000000 : 0;
+    var add = rel === "ancestor" && checked(f, "marriage") ? 100000000 : 0;
+    var limit = baseLimit + add;
+    var combined = amount + prior;
+    var ded = Math.min(combined, limit);
+    var base = combined - ded;
+    var tax0 = gtTax(base);
+    var br = gtBr(base);
+
+    var skipOn = rel === "descendant" && checked(f, "skip");
+    var skipAmt = skipOn ? Math.round(tax0 * (minor && amount > 2000000000 ? 0.4 : 0.3)) : 0;
+    var priorTax = 0;
+    if (prior > 0) priorTax = gtTax(Math.max(0, prior - Math.min(prior, limit)));
+    var beforeCredit = Math.max(0, tax0 + skipAmt - priorTax);
+    var credit = Math.round(beforeCredit * 0.03);
+    var payable = beforeCredit - credit;
+
+    var rows = '<table><thead><tr><th>과세표준</th><th>세율</th><th>누진공제</th></tr></thead><tbody>';
+    var caps = ["1억 이하", "1억~5억", "5억~10억", "10억~30억", "30억 초과"];
+    GT_TABLE.forEach(function (b, i) {
+      var on = br === b;
+      rows += "<tr" + (on ? ' style="background:rgba(255,255,255,.07)"' : "") + "><td>" + caps[i] + "</td><td>" + b.label + "</td><td>" + (b.ded ? fmt(b.ded) + "원" : "없음") + "</td></tr>";
+    });
+    rows += "</tbody></table>";
+
+    var relName = rel === "spouse" ? "배우자" : rel === "ancestor" ? "직계존속" : rel === "descendant" ? "직계비속" : rel === "other" ? "기타 친족" : "그 외";
+    var note = "";
+    if (base < 500000) note += "과세표준이 50만원 미만이라 세금을 매기지 않습니다. ";
+    if (ded === 0) note += "공제 한도가 없는 관계라 공제 없이 계산했습니다. ";
+    if (prior > 0) note += "10년 안에 받은 증여 " + won(prior) + "을 합산하고, 그때 낸 세액을 빼서 계산했습니다. ";
+    if (add > 0) note += "혼인·출산 증여재산공제 1억원을 더했습니다. ";
+    if (skipOn) note += "세대생략 할증 " + (minor && amount > 2000000000 ? "40%" : "30%") + "를 반영했습니다. ";
+    note += "증여일이 속한 달의 말일부터 3개월 안에 신고하면 산출세액의 3%를 공제받습니다.";
+
+    paint(r, {
+      total: fmt(payable),
+      sub: relName + (minor ? " · 미성년" : "") + "에게 " + manwon(amount) + " 증여",
+      combined: won(combined),
+      ded: "-" + won(ded) + (limit > 0 ? " (한도 " + manwon(limit) + ")" : ""),
+      base: won(base),
+      rate: br.label + (br.ded ? " · 누진공제 " + fmt(br.ded) + "원" : ""),
+      tax0: won(tax0),
+      skip: skipOn ? "+" + won(skipAmt) : "없음",
+      paid: priorTax > 0 ? "-" + won(priorTax) : "없음",
+      credit: "-" + won(credit),
+      eff: amount > 0 ? pct1(payable / amount * 100) : "—",
+      table: { html: rows },
+      note: note
+    });
+  }
+
+  /* ---------------- 27. 청약가점 ---------------- */
+  function hpUntaxed(m) {
+    if (m <= 0) return 0;
+    if (m < 12) return 2;
+    return Math.min(32, 2 * (Math.floor(m / 12) + 1));
+  }
+  function hpFamily(n) { return Math.min(35, 5 * (n + 1)); }
+  function hpAccount(m) {
+    if (m < 6) return 1;
+    if (m < 12) return 2;
+    return Math.min(17, 2 + Math.floor(m / 12));
+  }
+  function calcHousingPoint(f, r) {
+    var since = D(val(f, "since")), on = D(val(f, "on")), acc = D(val(f, "account"));
+    if (!since || !on || !acc) return showError(r, "날짜를 모두 입력해 주세요.");
+    if (on < since) return showError(r, "기준일이 무주택 기산일보다 빠릅니다. 날짜를 확인해 주세요.");
+    if (on < acc) return showError(r, "기준일이 청약통장 가입일보다 빠릅니다. 날짜를 확인해 주세요.");
+    ok(r);
+
+    var uM = fullMonths(since, on), aM = fullMonths(acc, on);
+    var fam = Math.round(num(f, "family"));
+    var p1 = hpUntaxed(uM), p2 = hpFamily(fam), p3 = hpAccount(aM);
+    var total = p1 + p2 + p3;
+
+    function span(m) {
+      var y = Math.floor(m / 12), mm = m % 12;
+      if (y > 0) return y + "년" + (mm ? " " + mm + "개월" : "");
+      return mm + "개월";
+    }
+    function nextSpan(m, step) {
+      var left = step - m;
+      if (left <= 0) return "만점";
+      return span(left) + " 뒤";
+    }
+    var uNext, aNext;
+    if (p1 >= 32) uNext = "만점";
+    else uNext = nextSpan(uM, (Math.floor(uM / 12) + 1) * 12) + " +2점";
+    if (p3 >= 17) aNext = "만점";
+    else if (aM < 6) aNext = nextSpan(aM, 6) + " +1점";
+    else if (aM < 12) aNext = nextSpan(aM, 12) + " +1점";
+    else aNext = nextSpan(aM, (Math.floor(aM / 12) + 1) * 12) + " +1점";
+
+    var rows = '<table><thead><tr><th>항목</th><th>지금</th><th>다음 점수</th></tr></thead><tbody>';
+    rows += "<tr><td>무주택기간</td><td>" + p1 + "점</td><td>" + uNext + "</td></tr>";
+    rows += "<tr><td>부양가족</td><td>" + p2 + "점</td><td>" + (p2 >= 35 ? "만점" : "1명 늘리면 +5점") + "</td></tr>";
+    rows += "<tr><td>청약통장</td><td>" + p3 + "점</td><td>" + aNext + "</td></tr>";
+    rows += "</tbody></table>";
+
+    var note = "";
+    if (uM < 12) note += "무주택기간이 1년 미만이라 2점입니다. 1년을 채우면 4점이 됩니다. ";
+    if (uM >= 180) note += "무주택기간 15년 이상으로 만점(32점)입니다. ";
+    if (aM >= 180) note += "통장 15년 이상으로 만점(17점)입니다. ";
+    note += "배우자 통장은 가입기간의 50%를 최대 3점까지 더할 수 있고, 본인과 합쳐 17점을 넘을 수 없습니다. ";
+    note += "최종 점수는 입주자모집공고일 기준으로 청약홈에서 자동 계산됩니다.";
+
+    paint(r, {
+      total: String(total),
+      sub: "무주택 " + p1 + "점 + 부양가족 " + p2 + "점 + 통장 " + p3 + "점",
+      untaxed: span(uM),
+      p1: p1 + "점",
+      family: fam >= 6 ? "6명 이상" : fam + "명",
+      p2: p2 + "점",
+      account: span(aM),
+      p3: p3 + "점",
+      left: (84 - total) + "점",
+      table: { html: rows },
+      note: note
+    });
+  }
+
+  /* ---------------- 28. 국민연금 예상수령액 ---------------- */
+  var NP_A = 3193511;
+  function npBase(b, months) {
+    var n = Math.max(0, months - 240);
+    return 1.29 * (NP_A + b) * (1 + 0.05 * n / 12);
+  }
+  function npRate(months) {
+    if (months < 120) return 0;
+    return Math.min(1, 0.5 + (months - 120) * (0.05 / 12));
+  }
+  function calcNationalPension(f, r) {
+    var mode = val(f, "mode");
+    showWhen(f, [mode]);
+    var income = num(f, "income"), premium = num(f, "premium");
+    var months = Math.round(num(f, "years")) * 12 + Math.round(num(f, "mon"));
+    var b = mode === "premium" ? premium / 0.0475 : income;
+    if (b <= 0) return showError(r, "월 소득이나 월 보험료를 입력해 주세요.");
+    if (months <= 0) return showError(r, "가입기간을 입력해 주세요.");
+    ok(r);
+
+    var baseY = npBase(b, months);
+    var rate = npRate(months);
+    var normal = baseY / 12 * rate;
+    var fam = checked(f, "spouse") ? 306630 / 12 : 0;
+
+    var when = val(f, "when");
+    var m = 0, factor = 1, wname = "정상 수령";
+    if (when.indexOf("early") === 0) {
+      m = parseInt(when.replace("early", ""), 10) * 12;
+      factor = 1 - 0.005 * m;
+      wname = (m / 12) + "년 앞당김";
+    } else if (when.indexOf("late") === 0) {
+      m = parseInt(when.replace("late", ""), 10) * 12;
+      factor = 1 + 0.006 * m;
+      wname = (m / 12) + "년 미룸";
+    }
+    var monthly = normal * factor + fam;
+
+    var rows = '<table><thead><tr><th>수령 시기</th><th>조정</th><th>월 수령액</th></tr></thead><tbody>';
+    var opts = [
+      { v: "early5", n: "5년 앞당김", f: 0.7 },
+      { v: "early4", n: "4년 앞당김", f: 0.76 },
+      { v: "early3", n: "3년 앞당김", f: 0.82 },
+      { v: "early2", n: "2년 앞당김", f: 0.88 },
+      { v: "early1", n: "1년 앞당김", f: 0.94 },
+      { v: "normal", n: "정상 수령", f: 1 },
+      { v: "late1", n: "1년 미룸", f: 1.072 },
+      { v: "late2", n: "2년 미룸", f: 1.144 },
+      { v: "late3", n: "3년 미룸", f: 1.216 },
+      { v: "late4", n: "4년 미룸", f: 1.288 },
+      { v: "late5", n: "5년 미룸", f: 1.36 }
+    ];
+    opts.forEach(function (o) {
+      var on = o.v === when;
+      var pctX = Math.round((o.f - 1) * 1000) / 10;
+      rows += "<tr" + (on ? ' style="background:rgba(255,255,255,.07)"' : "") + "><td>" + o.n + "</td><td>" + (pctX > 0 ? "+" : "") + pctX + "%</td><td>" + fmt(normal * o.f + fam) + "원</td></tr>";
+    });
+    rows += "</tbody></table>";
+
+    var note = "";
+    if (rate === 0) note += "가입기간이 10년(120개월) 미만이라 노령연금이 아니라 반환일시금으로 돌려받습니다. 반환일시금은 납입 보험료와 이자를 더해 정해지므로 이 계산기에서 산정하지 않았습니다. ";
+    else {
+      if (m > 0 && when.indexOf("early") === 0) note += "조기수령 감액은 평생 이어집니다. 받는 동안 소득이 A값(2026년 3,193,511원)을 넘으면 그 기간 지급이 정지됩니다. ";
+      if (when.indexOf("late") === 0) note += "연기 기간에는 연금이 지급되지 않습니다. 60세 이상 65세 미만 노령연금 수급자가 전부 또는 50~90%를 일부만 미룰 수 있습니다. ";
+      if (months < 240) note += "가입기간이 20년에 못 미쳐 지급률이 " + pct1(rate * 100) + "입니다. 20년을 채우면 100%가 됩니다. ";
+      if (months >= 240) note += "20년을 넘긴 " + Math.floor((months - 240) / 12) + "년분에 기본연금액 가산(연 5%)이 붙었습니다. ";
+    }
+    note += "실제 금액은 국민연금공단 ‘내 연금 알아보기’에서 조회하세요.";
+
+    paint(r, {
+      total: rate === 0 ? "—" : fmt(monthly),
+      sub: wname + " · 가입 " + (Math.floor(months / 12) ? Math.floor(months / 12) + "년 " : "") + (months % 12) + "개월",
+      normal: rate === 0 ? "가입 10년 미만" : won(normal),
+      when: wname,
+      factor: rate === 0 ? "—" : (factor > 1 ? "+" : "") + (Math.round((factor - 1) * 1000) / 10) + "%",
+      family: fam > 0 ? won(fam) : "없음",
+      b: won(b),
+      rate: pct1(rate * 100),
+      baseY: won(baseY),
+      premium: won(b * 0.0475),
+      yearly: rate === 0 ? "—" : won(monthly * 12),
+      table: { html: rows },
+      note: note
+    });
+  }
+
   var CALCS = {
     severance: calcSeverance,
     unemployment: calcUnemployment,
@@ -1518,7 +1860,11 @@
     "car-acqtax": calcCarAcqTax,
     cartax: calcCarTax,
     "jeonse-rent": calcJeonseRent,
-    brokerage: calcBrokerage
+    brokerage: calcBrokerage,
+    "house-acqtax": calcHouseAcqTax,
+    gifttax: calcGiftTax,
+    "housing-point": calcHousingPoint,
+    "national-pension": calcNationalPension
   };
 
   function bind() {
