@@ -2322,6 +2322,331 @@
     });
   }
 
+  /* ---------------- 33. 스트레스 DSR 대출 한도 ---------------- */
+  function dsrFactor(rate, n, method) {
+    /* 원금 1원당 연 원리금 상환액(첫 1년) */
+    var mr = rate / 100 / 12;
+    if (method === "equalPrincipal") return 12 / n + mr;
+    if (method === "bullet") return mr;
+    if (mr <= 0) return 12 / n;
+    return mr / (1 - Math.pow(1 + mr, -n)) * 12;
+  }
+
+  function calcDsr(f, r) {
+    var income = num(f, "income");
+    if (income <= 0) return showError(r, "연소득을 입력해 주세요.");
+    var existing = Math.max(0, num(f, "existing"));
+    var rate = num(f, "rate");
+    var years = Math.max(1, Math.round(num(f, "term")) || 30);
+    var n = years * 12;
+    var method = val(f, "method") || "equal";
+    var region = val(f, "region") || "metro";
+    var lender = val(f, "lender") || "bank";
+    ok(r);
+
+    var stress = region === "metro" ? 3.0 : region === "local" ? 0.75 : 1.5;
+    var dsrCap = lender === "nonbank" ? 50 : 40;
+    var applyRate = rate + stress;
+    var capAmount = income * dsrCap / 100;
+    var capacity = capAmount - existing;
+
+    var limit = capacity > 0 ? capacity / dsrFactor(applyRate, n, method) : 0;
+    var limitNoStress = capacity > 0 ? capacity / dsrFactor(rate, n, method) : 0;
+    var cutAmount = Math.max(0, limitNoStress - limit);
+
+    var rows = loanSchedule(limit, rate / 100 / 12, n, method);
+    var interest = 0;
+    for (var i = 0; i < rows.length; i++) interest += rows[i].interest;
+    var monthly = rows.length ? rows[0].pay : 0;
+    var stressMonthly = limit * dsrFactor(applyRate, n, method) / 12;
+
+    var usedAnnual = limit * dsrFactor(rate, n, method) + existing;
+    var usedDsr = income > 0 ? usedAnnual / income * 100 : 0;
+
+    var table = '<table><thead><tr><th>금리</th><th>산정금리</th><th>월 상환금</th><th>한도</th></tr></thead><tbody>';
+    [rate - 0.5, rate, rate + 0.5, rate + 1].forEach(function (rt) {
+      if (rt <= 0) return;
+      var ar = rt + stress;
+      var lim = capacity > 0 ? capacity / dsrFactor(ar, n, method) : 0;
+      var sched = loanSchedule(lim, rt / 100 / 12, n, method);
+      table += "<tr><td>" + (Math.round(rt * 100) / 100) + "%</td><td>" + (Math.round(ar * 100) / 100) + "%</td><td>" + fmt(sched.length ? sched[0].pay : 0) + "원</td><td>" + manwon(lim) + "</td></tr>";
+    });
+    table += "</tbody></table>";
+
+    var note = "연소득 " + won(income) + "의 " + dsrCap + "%인 " + won(capAmount) + "에서 기존 대출 연 원리금 " + won(existing) + "을 빼 " + won(Math.max(0, capacity)) + "을 상환 여력으로 잡았습니다. ";
+    note += "스트레스 가산금리 " + (Math.round(stress * 100) / 100) + "%p를 더한 " + (Math.round(applyRate * 100) / 100) + "%로 " + years + "년 " + (method === "equal" ? "원리금균등" : method === "equalPrincipal" ? "원금균등" : "만기일시") + " 상환을 가정했습니다. ";
+    if (capacity <= 0) note += "기존 대출 원리금이 DSR 한도를 이미 넘어 신규 대출 여력이 없습니다. ";
+    if (region === "local") note += "비수도권 주담대 0.75%p는 2026년 12월 31일까지 유예 적용입니다. ";
+    if (region === "other") note += "신용대출은 총 잔액이 1억원을 넘을 때만 스트레스 금리가 붙습니다. 잔액이 1억원 이하면 실제 한도가 이보다 클 수 있습니다. ";
+    note += "실제 한도는 LTV, 주담대 한도 상한(수도권·규제지역 6억·4억·2억원), 신용등급에 따라 더 낮아집니다.";
+
+    paint(r, {
+      total: fmt(limit),
+      sub: "DSR " + dsrCap + "% · 산정금리 " + (Math.round(applyRate * 100) / 100) + "% · " + years + "년",
+      stress: "+" + (Math.round(stress * 100) / 100) + "%p",
+      applyRate: (Math.round(applyRate * 100) / 100) + "%",
+      dsrCap: dsrCap + "% · " + won(capAmount),
+      capacity: won(Math.max(0, capacity)),
+      monthly: won(monthly),
+      stressMonthly: won(stressMonthly),
+      interest: won(interest),
+      noStress: manwon(limitNoStress),
+      cut: manwon(cutAmount) + " (" + pct1(limitNoStress > 0 ? cutAmount / limitNoStress * 100 : 0) + ")",
+      usedDsr: pct1(usedDsr),
+      table: { html: table },
+      note: note
+    });
+  }
+
+  /* ---------------- 34. 상속세 ---------------- */
+  function calcInheritanceTax(f, r) {
+    var total = num(f, "total");
+    if (total <= 0) return showError(r, "총상속재산을 입력해 주세요.");
+    var debt = Math.max(0, num(f, "debt"));
+    var spouse = val(f, "spouse") || "yes";
+    var spouseAmount = Math.max(0, num(f, "spouseAmount"));
+    var children = Math.max(0, Math.round(num(f, "children")) || 0);
+    var elderly = Math.max(0, Math.round(num(f, "elderly")) || 0);
+    var minor = Math.max(0, Math.round(num(f, "minor")) || 0);
+    var minorAge = Math.max(0, Math.round(num(f, "minorAge")) || 0);
+    var financial = Math.max(0, num(f, "financial"));
+    showWhen(f, [spouse, String(minor)]);
+    ok(r);
+
+    var base = Math.max(0, total - debt);
+    var minorYears = Math.max(0, 19 - minorAge);
+    var personal = children * 50000000 + elderly * 50000000 + minor * 10000000 * minorYears;
+    var basicSum = 200000000 + personal;
+    var basic = Math.max(500000000, basicSum);
+    var useBasic = basicSum >= 500000000;
+    var basicLabel = useBasic ? "기초 2억 + 인적 " + manwon(personal) : "일괄공제 5억원";
+
+    var spouseDed = 0;
+    if (spouse === "yes") {
+      spouseDed = spouseAmount >= 500000000 ? Math.min(spouseAmount, 3000000000) : 500000000;
+      spouseDed = Math.min(spouseDed, base);
+    }
+    var finDed = 0;
+    if (financial > 20000000) finDed = Math.min(200000000, Math.max(financial * 0.2, 20000000));
+    else finDed = financial;
+
+    var dedTotal = Math.min(base, basic + spouseDed + finDed);
+    var taxBase = Math.max(0, base - dedTotal);
+    var brackets = [
+      [100000000, 0.10, 0],
+      [500000000, 0.20, 10000000],
+      [1000000000, 0.30, 60000000],
+      [3000000000, 0.40, 160000000],
+      [Infinity, 0.50, 460000000],
+    ];
+    var tax = 0, ratePct = 0, progressive = 0;
+    for (var i = 0; i < brackets.length; i++) {
+      if (taxBase <= brackets[i][0]) {
+        ratePct = brackets[i][1] * 100;
+        progressive = brackets[i][2];
+        tax = taxBase * brackets[i][1] - progressive;
+        break;
+      }
+    }
+    if (taxBase <= 500000) tax = 0;
+    tax = Math.max(0, Math.floor(tax));
+    var credit = Math.floor(tax * 0.03);
+    var payable = tax - credit;
+    var eff = total > 0 ? payable / total * 100 : 0;
+
+    var rows = '<table><thead><tr><th>구분</th><th>금액</th></tr></thead><tbody>';
+    rows += "<tr><td>총상속재산</td><td>" + fmt(total) + "원</td></tr>";
+    rows += "<tr><td>채무·공과금·장례비</td><td>−" + fmt(debt) + "원</td></tr>";
+    rows += "<tr><td>과세가액</td><td>" + fmt(base) + "원</td></tr>";
+    rows += "<tr><td>" + basicLabel + "</td><td>−" + fmt(basic) + "원</td></tr>";
+    if (spouseDed) rows += "<tr><td>배우자상속공제</td><td>−" + fmt(spouseDed) + "원</td></tr>";
+    if (finDed) rows += "<tr><td>금융재산 상속공제</td><td>−" + fmt(finDed) + "원</td></tr>";
+    rows += "<tr><td>과세표준</td><td>" + fmt(taxBase) + "원</td></tr>";
+    if (taxBase > 0) rows += "<tr><td>산출세액 (" + ratePct + "% − 누진 " + fmt(progressive) + ")</td><td>" + fmt(tax) + "원</td></tr>";
+    rows += "<tr><td>신고세액공제 3%</td><td>−" + fmt(credit) + "원</td></tr>";
+    rows += "</tbody><tfoot><tr><td>납부할 상속세</td><td>" + fmt(payable) + "원</td></tr></tfoot></table>";
+
+    var note = "과세가액 " + won(base) + "에서 공제 " + won(dedTotal) + "을 빼 과세표준 " + won(taxBase) + "으로 계산했습니다. ";
+    note += "자녀 " + children + "명·65세 이상 " + elderly + "명" + (minor ? "·미성년 " + minor + "명(19세까지 " + minorYears + "년)" : "") + "으로 인적공제 " + manwon(personal) + "을 계산했고, 기초공제 2억과 합친 금액과 일괄공제 5억 중 큰 쪽을 택했습니다. ";
+    if (spouse === "yes") {
+      if (spouseAmount >= 500000000) note += "배우자상속공제는 실제 상속액 " + manwon(spouseAmount) + "을 기준으로 30억 한도 안에서 계산했습니다. ";
+      else note += "배우자가 실제로 받은 금액이 5억원 미만이어서 5억원을 공제했습니다. ";
+      if (spouseDed >= base && base > 0) note += "공제가 과세가액을 넘어 과세표준이 0원이 되었습니다. ";
+    }
+    note += "9개월 안에 재산을 분할·신고해야 배우자공제를 받을 수 있고, 신고기한(6개월)을 넘기면 3% 공제가 사라지고 가산세가 붙습니다. 세대생략 할증(30%·미성년 40%)과 가업상속공제는 반영하지 않았습니다.";
+
+    paint(r, {
+      total: fmt(payable),
+      sub: "과세표준 " + manwon(taxBase) + " · 총재산 대비 " + pct1(eff),
+      base: won(base),
+      deduction: won(dedTotal),
+      basic: useBasic ? basicLabel + " = " + manwon(basic) : basicLabel,
+      spouse: spouseDed ? won(spouseDed) : "해당 없음",
+      financial: finDed ? won(finDed) : "없음",
+      taxBase: won(taxBase),
+      tax: won(tax),
+      credit: tax ? "−" + won(credit) : "0원",
+      rate: taxBase > 0 ? ratePct + "% (누진 " + manwon(progressive) + ")" : "과세표준 0원",
+      eff: pct1(eff),
+      table: { html: rows },
+      note: note
+    });
+  }
+
+  /* ---------------- 35. 지역가입자 건강보험료 ---------------- */
+  var NHIS_GRADE = [
+    [450, 22], [900, 44], [1350, 66], [1800, 97], [2250, 122], [2700, 146], [3150, 171], [3600, 195],
+    [4050, 219], [4500, 244], [5020, 268], [5590, 294], [6220, 320], [6930, 344], [7710, 365], [8590, 386],
+    [9570, 412], [10700, 439], [11900, 465], [13300, 490], [14800, 516], [16400, 535], [18300, 559], [20400, 586],
+    [22700, 611], [25300, 637], [28100, 659], [31300, 681], [34900, 706], [38800, 731], [43200, 757], [48100, 785],
+    [53600, 812], [59700, 841], [66500, 881], [74000, 921], [82400, 961], [91800, 1001], [103000, 1041], [114000, 1091],
+    [127000, 1141], [142000, 1191], [158000, 1241], [176000, 1291], [196000, 1341], [218000, 1391], [242000, 1451], [270000, 1511],
+    [300000, 1571], [330000, 1641], [363000, 1711], [399300, 1781], [439230, 1851], [483153, 1921], [531468, 1991], [584615, 2061],
+    [643077, 2131], [707385, 2201], [778124, 2271], [Infinity, 2341]
+  ];
+
+  function nhisGrade(manwonValue) {
+    for (var i = 0; i < NHIS_GRADE.length; i++) {
+      if (manwonValue <= NHIS_GRADE[i][0]) return { grade: i + 1, score: NHIS_GRADE[i][1] };
+    }
+    return { grade: 60, score: 2341 };
+  }
+
+  function calcNhisLocal(f, r) {
+    var income = Math.max(0, num(f, "income"));
+    var property = Math.max(0, num(f, "property"));
+    var deposit = Math.max(0, num(f, "deposit"));
+    var rent = Math.max(0, num(f, "rent"));
+    if (income <= 0 && property <= 0 && deposit <= 0 && rent <= 0) {
+      return showError(r, "소득이나 재산을 하나 이상 입력해 주세요. 둘 다 없으면 최저보험료가 적용됩니다.");
+    }
+    ok(r);
+    var kind = val(f, "kind") || "business";
+    var reflect = kind === "wage" ? 0.5 : 1;
+
+    var incomeMonth = income * reflect / 12;
+    var incomePremium = Math.floor(incomeMonth * 0.0719 / 10) * 10;
+    var propertyBase = Math.max(0, property + (deposit + rent * 40) * 0.3 - 100000000);
+    var g = propertyBase > 0 ? nhisGrade(propertyBase / 10000) : { grade: 0, score: 0 };
+    var propertyPremium = Math.floor(g.score * 211.5 / 10) * 10;
+    var rawHealth = incomePremium + propertyPremium;
+    var health = Math.min(Math.max(rawHealth, 20160), 4591740);
+    var care = Math.floor(health * 0.9448 / 7.19 / 10) * 10;
+    var total = health + care;
+
+    var applied = [];
+    if (rawHealth < 20160) applied.push("최저보험료 적용");
+    if (rawHealth > 4591740) applied.push("상한 적용");
+    if (kind === "wage") applied.push("근로·연금소득 50% 반영");
+
+    var compareText = incomeMonth > 0
+      ? won(Math.floor(incomeMonth * 0.040674 / 10) * 10) + " (같은 소득 기준)"
+      : "소득 없음 · 비교 불가";
+
+    var note = "2026년 건강보험료율 7.19%, 장기요양보험료율 0.9448%, 재산 부과점수당 211.5원으로 계산했습니다. ";
+    note += "소득월액 " + won(incomeMonth) + "의 7.19%인 " + won(incomePremium) + "과 재산 " + (g.score ? g.grade + "등급 " + fmt(g.score) + "점 × 211.5원인 " + won(propertyPremium) : "공제 후 0원(재산 보험료 없음)") + "을 더했습니다. ";
+    note += "재산세 과세표준과 전월세 평가액에서 1억원을 공제한 뒤 등급을 매기고, 건강보험료는 월 20,160원에서 4,591,740원 사이로 맞춥니다. 장기요양보험료는 건강보험료의 13.14%입니다. ";
+    note += "경감(노인·장애인·한부모·농어촌 22% 등)은 반영하지 않았으니 실제 고지액과 다를 수 있습니다.";
+
+    paint(r, {
+      total: fmt(total),
+      sub: "건강보험료 " + won(health) + " + 장기요양 " + won(care) + " · 연 " + manwon(total * 12),
+      incomeMonth: won(incomeMonth) + (kind === "wage" ? " (50% 반영)" : " (100% 반영)"),
+      incomePremium: won(incomePremium),
+      score: g.score ? fmt(g.score) + "점 (" + g.grade + "등급)" : "0점 (공제 후 재산 없음)",
+      propertyPremium: g.score ? won(propertyPremium) : "0원",
+      health: won(health),
+      care: won(care),
+      monthly: won(total),
+      annual: won(total * 12),
+      compare: compareText,
+      applied: applied.length ? applied.join(" · ") : "기본 계산",
+      note: note
+    });
+  }
+
+  /* ---------------- 36. 사장님 인건비·4대보험 총액 ---------------- */
+  function calcEmployerCost(f, r) {
+    var type = val(f, "type") || "monthly";
+    showWhen(f, [type]);
+    var wage = 0, holidayPay = 0, holidayHours = 0;
+    if (type === "hourly") {
+      var pay = num(f, "pay"), hours = num(f, "hours");
+      if (pay <= 0 || hours <= 0) return showError(r, "시급과 주 소정근로시간을 입력해 주세요.");
+      holidayHours = Math.min(hours, 40) / 40 * 8;
+      wage = Math.floor((hours + holidayHours) * pay * 4.345);
+      holidayPay = Math.floor(holidayHours * pay * 4.345);
+    } else {
+      wage = num(f, "monthly");
+      if (wage <= 0) return showError(r, "월급을 입력해 주세요.");
+    }
+    ok(r);
+
+    var family = Math.max(1, Math.min(11, Math.round(num(f, "family")) || 1));
+    var size = val(f, "size");
+    var stableRate = size === "priority" ? 0.0045 : size === "mid" ? 0.0065 : size === "large" ? 0.0085 : 0.0025;
+    var sanRate = num(f, "industry");
+    var withSeverance = checked(f, "severance");
+
+    /* 국민연금 4.75% (기준소득월액 41만~659만) */
+    var rawBase = Math.floor(wage / 1000) * 1000;
+    var pensionBase = Math.min(Math.max(rawBase, 410000), 6590000);
+    var pension = floor10(pensionBase * 0.0475);
+    /* 건강보험 3.595% (보험료액 상·하한) */
+    var healthRaw = Math.floor(wage * 0.0719);
+    var healthTotal = Math.min(Math.max(healthRaw, 20160), 9183480);
+    var health = Math.floor(healthTotal / 2);
+    var care = floor10(health * 0.9448 / 7.19);
+    var employ = floor10(wage * 0.009);
+    var stable = floor10(wage * stableRate);
+    var industrial = floor10(wage * sanRate);
+
+    var insurance = pension + health + care + employ + stable + industrial;
+    var severance = withSeverance ? Math.floor(wage / 12) : 0;
+    var totalCost = wage + insurance + severance;
+
+    var workerParts = salaryParts(wage, 0, family, 0);
+    var extraRate = wage > 0 ? (insurance + severance) / wage * 100 : 0;
+
+    var rows = '<table><thead><tr><th>사업주 부담</th><th>요율</th><th>금액</th></tr></thead><tbody>';
+    rows += "<tr><td>국민연금</td><td>4.75%</td><td>" + fmt(pension) + "원</td></tr>";
+    rows += "<tr><td>건강보험</td><td>3.595%</td><td>" + fmt(health) + "원</td></tr>";
+    rows += "<tr><td>장기요양</td><td>건보료의 13.14%</td><td>" + fmt(care) + "원</td></tr>";
+    rows += "<tr><td>고용보험 실업급여</td><td>0.9%</td><td>" + fmt(employ) + "원</td></tr>";
+    rows += "<tr><td>고용안정·직능</td><td>" + (Math.round(stableRate * 10000) / 100) + "%</td><td>" + fmt(stable) + "원</td></tr>";
+    rows += "<tr><td>산재보험</td><td>" + (Math.round(sanRate * 10000) / 100) + "%</td><td>" + fmt(industrial) + "원</td></tr>";
+    rows += "</tbody><tfoot><tr><td>사업주 4대보험 합계</td><td>" + pct1(wage > 0 ? insurance / wage * 100 : 0) + "</td><td>" + fmt(insurance) + "원</td></tr>";
+    rows += "<tr><td>퇴직금 월 적립</td><td>8.33%</td><td>" + fmt(severance) + "원</td></tr></tfoot></table>";
+
+    var caps = [];
+    if (pensionBase !== rawBase) caps.push("국민연금 기준소득월액 " + (pensionBase < rawBase ? "상한(659만원)" : "하한(41만원)") + " 적용");
+    if (healthTotal !== healthRaw) caps.push("건강보험료 " + (healthTotal < healthRaw ? "상한" : "하한") + " 적용");
+
+    var note = "월 임금 " + won(wage) + " 기준으로 사업주 4대보험 " + won(insurance) + "과 " + (withSeverance ? "퇴직금 적립 " + won(severance) + "을 더해 " : "퇴직금 적립을 빼고 ") + "월 총 인건비 " + manwon(totalCost) + "을 계산했습니다. ";
+    if (type === "hourly") note += "시급제로 주휴 " + (Math.round(holidayHours * 100) / 100) + "시간을 포함해 월 임금을 계산했고, 그중 주휴수당은 " + won(holidayPay) + "입니다. ";
+    else note += "월급제는 주휴수당이 월급에 포함된 것으로 봤습니다. ";
+    note += "근로자 실수령액은 같은 급여에서 4대보험 근로자 몫과 간이세액표 소득세를 뺀 금액(부양가족 " + family + "명)이라 회사가 추가로 내는 돈과는 다릅니다. ";
+    if (caps.length) note += caps.join(", ") + ". ";
+    note += "연차수당·상여·임금채권부담금·두루누리 지원은 반영하지 않았습니다.";
+
+    paint(r, {
+      total: fmt(totalCost),
+      sub: "월급 " + won(wage) + " + 사업주 부담 " + won(insurance + severance) + " (" + pct1(extraRate) + ")",
+      wage: won(wage),
+      holiday: type === "hourly" ? won(holidayPay) + " (" + (Math.round(holidayHours * 100) / 100) + "시간)" : "월급에 포함",
+      insurance: won(insurance),
+      severance: withSeverance ? won(severance) : "적립 안 함",
+      extra: pct1(extraRate) + " · " + won(insurance + severance),
+      net: won(workerParts.net),
+      deduction: won(workerParts.deduction),
+      annual: won(totalCost * 12),
+      annualInsurance: won(insurance * 12),
+      annualSeverance: won(severance * 12),
+      table: { html: rows },
+      note: note
+    });
+  }
+
   var CALCS = {
     severance: calcSeverance,
     unemployment: calcUnemployment,
@@ -2355,7 +2680,11 @@
     "capital-gain": calcCapitalGain,
     overtime: calcOvertime,
     "reverse-salary": calcReverseSalary,
-    "dividend-tax": calcDividendTax
+    "dividend-tax": calcDividendTax,
+    dsr: calcDsr,
+    "inheritance-tax": calcInheritanceTax,
+    "nhis-local": calcNhisLocal,
+    "employer-cost": calcEmployerCost
   };
 
   function bind() {

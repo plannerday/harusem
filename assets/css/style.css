@@ -128,6 +128,10 @@ ul, ol { margin: 0; padding: 0; }
   content: ""; position: absolute; left: 26px; right: 26px; top: 0; height: 3px; border-radius: 0 0 4px 4px;
   background: linear-gradient(90deg, var(--emerald-600), var(--mint-3));
 }
+.fact-card dl { max-height: 600px; overflow-y: auto; padding-right: 4px; scrollbar-width: thin; scrollbar-color: var(--mint-2) transparent;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent); }
+.fact-card dl::-webkit-scrollbar { width: 6px; }
+.fact-card dl::-webkit-scrollbar-thumb { background: var(--mint-2); border-radius: 999px; }
 .fact-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
 .fact-head strong { font-size: 15px; font-weight: 800; letter-spacing: -0.02em; }
 .fact-head span { font-size: 11.5px; color: var(--muted-2); font-weight: 600; }
@@ -506,6 +510,7 @@ table.data tfoot td { background: #f7f9f4; font-weight: 700; }
 @media (max-width: 420px) {
   .hero h1 { font-size: 1.95rem; }
   .fact-card { padding: 22px 18px 16px; }
+  .fact-card dl { max-height: 460px; }
   .result { padding: 22px; }
   .result-big { font-size: 1.95rem; }
   .tab .count { display: none; }
