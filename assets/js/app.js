@@ -469,6 +469,31 @@
     return { tax: 0, source: "간이세액표" };
   }
 
+  /* 월 세전 급여에서 4대보험·간이세액표 공제를 계산합니다(연봉 실수령액·역산·초과근무 공용). */
+  function salaryParts(monthlyGross, nontax, family, child) {
+    var taxable = Math.max(0, monthlyGross - nontax);
+    if (taxable <= 0) {
+      return { taxable: 0, pension: 0, health: 0, care: 0, employ: 0, insurance: 0, tax: 0, localTax: 0, childCut: 0, deduction: 0, net: monthlyGross, source: "과세 대상 없음" };
+    }
+    var pensionBase = Math.min(Math.max(Math.floor(taxable / 1000) * 1000, 410000), 6590000);
+    var pension = floor10(pensionBase * 0.0475);
+    var healthTotal = Math.min(Math.max(Math.floor(taxable * 0.0719), 20160), 9183480);
+    var health = Math.floor(healthTotal / 2);
+    var care = floor10(health * 0.9448 / 7.19);
+    var employ = floor10(taxable * 0.009);
+    var found = ganiLookup(taxable, family);
+    var tax = found.tax;
+    var childCut = 0;
+    if (child === 1) childCut = 20830;
+    else if (child === 2) childCut = 45830;
+    else if (child >= 3) childCut = 45830 + (child - 2) * 33330;
+    tax = Math.max(0, tax - childCut);
+    var localTax = Math.floor(tax * 0.1);
+    var insurance = pension + health + care + employ;
+    var deduction = insurance + tax + localTax;
+    return { taxable: taxable, pension: pension, health: health, care: care, employ: employ, insurance: insurance, tax: tax, localTax: localTax, childCut: childCut, deduction: deduction, net: monthlyGross - deduction, source: found.source };
+  }
+
   function calcSalary(f, r) {
     var amount = num(f, "amount");
     if (amount <= 0) return showError(r, "연봉 또는 월급을 입력해 주세요.");
@@ -1836,6 +1861,467 @@
     });
   }
 
+  /* ---------------- 29. 양도소득세 ---------------- */
+  var CG_TABLE = [
+    { max: 14000000, rate: 0.06, ded: 0, label: "6%" },
+    { max: 50000000, rate: 0.15, ded: 1260000, label: "15%" },
+    { max: 88000000, rate: 0.24, ded: 5760000, label: "24%" },
+    { max: 150000000, rate: 0.35, ded: 15440000, label: "35%" },
+    { max: 300000000, rate: 0.38, ded: 19940000, label: "38%" },
+    { max: 500000000, rate: 0.40, ded: 25940000, label: "40%" },
+    { max: 1000000000, rate: 0.42, ded: 35940000, label: "42%" },
+    { max: Infinity, rate: 0.45, ded: 65940000, label: "45%" }
+  ];
+  function cgBracket(base) {
+    for (var i = 0; i < CG_TABLE.length; i++) { if (base <= CG_TABLE[i].max) return CG_TABLE[i]; }
+    return CG_TABLE[7];
+  }
+  function cgTax(base) {
+    if (base <= 0) return 0;
+    var b = cgBracket(base);
+    return Math.max(0, floor10(base * b.rate - b.ded));
+  }
+  function cgHouseTable(base) {
+    var br = base > 0 ? cgBracket(base) : null;
+    var caps = ["1,400만원 이하", "1,400만~5,000만원", "5,000만~8,800만원", "8,800만~1억 5,000만원", "1억 5,000만~3억원", "3억~5억원", "5억~10억원", "10억원 초과"];
+    var html = '<table><thead><tr><th>과세표준</th><th>세율</th><th>누진공제</th></tr></thead><tbody>';
+    CG_TABLE.forEach(function (b, i) {
+      var on = br === b;
+      html += "<tr" + (on ? ' style="background:rgba(255,255,255,.07)"' : "") + "><td>" + caps[i] + "</td><td>" + b.label + "</td><td>" + (b.ded ? fmt(b.ded) + "원" : "없음") + "</td></tr>";
+    });
+    html += "</tbody></table>";
+    return html;
+  }
+  function cgStockTable(activeKey) {
+    var defs = [
+      { k: "minor", n: "국내 상장 · 소액주주 장내", r: "비과세" },
+      { k: "listed", n: "국내 상장 · 대주주 (3억 이하 / 초과)", r: "20% / 25%" },
+      { k: "short", n: "대주주 · 1년 미만 (중소기업 제외)", r: "30%" },
+      { k: "overseas", n: "해외주식", r: "20%" },
+      { k: "small", n: "비상장 · 중소기업", r: "10%" },
+      { k: "unlisted", n: "비상장 · 그 밖의 기업", r: "20%" }
+    ];
+    var html = '<table><thead><tr><th>구분</th><th>세율</th></tr></thead><tbody>';
+    defs.forEach(function (d) {
+      var on = d.k === activeKey;
+      html += "<tr" + (on ? ' style="background:rgba(255,255,255,.07)"' : "") + "><td>" + d.n + "</td><td>" + d.r + "</td></tr>";
+    });
+    html += "</tbody></table>";
+    return html;
+  }
+  function calcCapitalGain(f, r) {
+    var asset = val(f, "asset");
+    var kind = val(f, "houseKind");
+    var active = [asset];
+    if (asset === "house") {
+      active.push("house-dates");
+      active.push(kind === "house" ? "house-only" : "land-only");
+    }
+    showWhen(f, active);
+
+    var sale = num(f, "sale"), acq = num(f, "acq"), expense = Math.max(0, num(f, "expense"));
+    if (sale <= 0 || acq <= 0) return showError(r, "양도가액과 취득가액을 입력해 주세요.");
+    ok(r);
+
+    var assetName = asset === "house" ? "주택·부동산"
+      : asset === "stock-listed" ? "국내 상장주식 (대주주·장외)"
+        : asset === "stock-overseas" ? "해외주식"
+          : asset === "stock-unlisted" ? "국내 비상장주식" : "국내 상장주식 (소액주주·장내)";
+    var gain = sale - acq - expense;
+
+    if (gain <= 0) {
+      paint(r, {
+        total: "0",
+        status: { text: "양도차익 없음", cls: "status-pill is-ok" },
+        sub: assetName + " · 양도차익이 없어 세금이 0원입니다",
+        asset: assetName,
+        gain: won(gain),
+        taxGain: "—", ltd: "—", income: "—", basic: "—", base: "—",
+        rate: "과세 없음", tax: "0원", local: "0원", eff: "0%",
+        table: { html: asset === "house" ? cgHouseTable(0) : cgStockTable(asset === "stock-minor" ? "minor" : "listed") },
+        note: "양도가액이 취득가액과 필요경비를 넘지 않아 양도차익이 없습니다. 양도차손은 같은 해 같은 소득 구분(부동산 또는 주식)의 양도소득에서만 공제되고 다음 해로 넘어가지 않습니다."
+      });
+      return;
+    }
+
+    if (asset !== "house") {
+      if (asset === "stock-minor") {
+        paint(r, {
+          total: "0",
+          status: { text: "양도소득세 비과세", cls: "status-pill is-ok" },
+          sub: "국내 상장주식 소액주주 · 거래소 장내 양도",
+          asset: assetName,
+          gain: won(gain),
+          taxGain: "—", ltd: "주식은 장기보유특별공제 없음", income: "—", basic: "—", base: "—",
+          rate: "비과세", tax: "0원", local: "0원", eff: "0%",
+          table: { html: cgStockTable("minor") },
+          note: "국내 상장주식 소액주주가 거래소 장내에서 양도한 차익은 양도소득세 과세 대상이 아닙니다. 매도할 때 증권거래세(코스피·코스닥 0.20%, 코넥스 0.10%)만 부담합니다. 대주주이거나 장외거래라면 위에서 ‘국내 상장주식 — 대주주·장외 양도’를 골라 계산하세요."
+        });
+        return;
+      }
+      var sBase = Math.max(0, gain - 2500000);
+      var sBasic = Math.min(2500000, gain);
+      var sTax = 0, sRate = "", sKey = "listed";
+      if (asset === "stock-overseas") {
+        sTax = floor10(sBase * 0.20);
+        sRate = "20% (지방소득세 포함 22%)";
+        sKey = "overseas";
+      } else if (asset === "stock-listed") {
+        if (checked(f, "smallBiz")) { sTax = floor10(sBase * 0.10); sRate = "10% (중소기업)"; sKey = "small"; }
+        else if (checked(f, "short")) { sTax = floor10(sBase * 0.30); sRate = "30% (대주주 · 1년 미만)"; sKey = "short"; }
+        else if (sBase <= 300000000) { sTax = floor10(sBase * 0.20); sRate = "20% (과세표준 3억원 이하)"; sKey = "listed"; }
+        else { sTax = floor10(300000000 * 0.20 + (sBase - 300000000) * 0.25); sRate = "20% + 3억원 초과분 25%"; sKey = "listed"; }
+      } else {
+        if (checked(f, "smallBiz")) { sTax = floor10(sBase * 0.10); sRate = "10% (중소기업)"; sKey = "small"; }
+        else if (checked(f, "short")) { sTax = floor10(sBase * 0.30); sRate = "30% (대주주 · 1년 미만)"; sKey = "short"; }
+        else { sTax = floor10(sBase * 0.20); sRate = "20% (그 밖의 기업)"; sKey = "unlisted"; }
+      }
+      var sLocal = floor10(sTax * 0.1);
+      var sTotal = sTax + sLocal;
+      var sNote = "주식 양도소득은 장기보유특별공제 대상이 아닙니다. 부동산과 별도로 연 250만원 기본공제를 적용했습니다. ";
+      if (sBase === 0) sNote = "양도차익이 기본공제 250만원을 넘지 않아 세금이 0원입니다. ";
+      if (asset === "stock-listed") sNote += "대주주 요건은 직전 사업연도 말 기준 지분율(코스피 1%·코스닥 2%·코넥스 4% 이상) 또는 보유 시가총액 50억원 이상입니다. ";
+      if (asset === "stock-unlisted") sNote += "비상장주식은 대주주의 과세표준 3억원 초과분에 25%가 적용됩니다(이 계산기는 20% 단일세율로 계산). ";
+      if (asset === "stock-overseas") sNote += "해외주식은 국내 과세대상 주식과 손익을 통산해 250만원을 한 번만 공제하고, 다음 해 5월 종합소득세 신고 때 원화 환산 금액으로 신고합니다. 해외 중소기업 주식은 10%가 적용될 수 있습니다. ";
+      sNote += "지방소득세 10%를 더했고, 실제 세액은 손익통산·외국납부세액공제·감면에 따라 달라질 수 있습니다.";
+
+      paint(r, {
+        total: fmt(sTotal),
+        status: { text: sBase === 0 ? "공제로 세금 없음" : "과세", cls: "status-pill " + (sBase === 0 ? "is-ok" : "is-ready") },
+        sub: assetName + " · 양도차익 " + manwon(gain),
+        asset: assetName,
+        gain: won(gain),
+        taxGain: won(gain),
+        ltd: "주식은 장기보유특별공제 없음",
+        income: won(gain),
+        basic: "-" + won(sBasic),
+        base: won(sBase),
+        rate: sRate,
+        tax: won(sTax),
+        local: won(sLocal),
+        eff: pct1(sTotal / gain * 100),
+        table: { html: cgStockTable(sKey) },
+        note: sNote
+      });
+      return;
+    }
+
+    /* --- 부동산 --- */
+    var acqD = D(val(f, "acqDate")), saleD = D(val(f, "saleDate"));
+    if (!acqD || !saleD) return showError(r, "취득일과 양도일을 입력해 주세요.");
+    if (saleD <= acqD) return showError(r, "양도일이 취득일보다 앞설 수 없습니다.");
+    var isHouse = kind === "house";
+    var count = val(f, "count");
+    var adj = val(f, "region") === "adj";
+    var years = fullYears(acqD, saleD);
+    var resYears = Math.max(0, Math.floor(num(f, "resYears")));
+    var saleStr = saleD.getFullYear() + "-" + pad(saleD.getMonth() + 1) + "-" + pad(saleD.getDate());
+    var afterMay10 = saleStr >= "2026-05-10";
+
+    if (isHouse && count === "1" && years >= 2 && sale <= 1200000000) {
+      paint(r, {
+        total: "0",
+        status: { text: "1세대 1주택 비과세", cls: "status-pill is-ok" },
+        sub: "양도가액 " + manwon(sale) + " (12억원 이하) · 보유 " + years + "년",
+        asset: assetName,
+        gain: won(gain),
+        taxGain: "— (비과세)",
+        ltd: "—",
+        income: "—",
+        basic: "—",
+        base: "—",
+        rate: "비과세",
+        tax: "0원",
+        local: "0원",
+        eff: "0%",
+        table: { html: cgHouseTable(0) },
+        note: "1세대 1주택 비과세 요건(2년 이상 보유, 2017년 8월 3일 이후 조정대상지역에서 취득했다면 2년 이상 거주 추가)을 충족하고 양도가액이 12억원 이하라 양도소득세가 없습니다. 비과세 요건은 세대 주택 수, 취득 당시 조정대상지역 여부, 일시적 2주택·상속 등 특례에 따라 달라질 수 있으니 신고 전 관할 세무서나 세무사에게 확인하세요."
+      });
+      return;
+    }
+
+    var ratio = 1;
+    if (isHouse && count === "1" && years >= 2 && sale > 1200000000) {
+      ratio = (sale - 1200000000) / sale;
+    }
+    var taxGain = gain * ratio;
+
+    var heavyPossible = isHouse && adj && afterMay10 && (count === "2" || count === "3");
+    var shortRate = null;
+    if (years < 2) shortRate = isHouse ? (years < 1 ? 0.70 : 0.60) : (years < 1 ? 0.50 : 0.40);
+    var heavy = heavyPossible && years >= 2;
+    var isOne = isHouse && (count === "1" || count === "1fail");
+
+    var ltd = 0, ltdLabel = "없음";
+    if (shortRate !== null) {
+      ltdLabel = "보유 2년 미만 · 적용 없음";
+    } else if (heavy) {
+      ltdLabel = "다주택 중과 · 배제";
+    } else if (isOne && years >= 3 && resYears >= 2) {
+      var holdRate = Math.min(40, 4 * years);
+      var resRate = Math.min(40, 4 * resYears);
+      ltd = Math.floor(taxGain * (holdRate + resRate) / 100);
+      ltdLabel = "표2 " + pct1(holdRate + resRate) + " (보유 " + pct1(holdRate) + " + 거주 " + pct1(resRate) + ")";
+    } else if (years >= 3) {
+      var ltdRate = Math.min(30, 6 + (years - 3) * 2);
+      ltd = Math.floor(taxGain * ltdRate / 100);
+      ltdLabel = "표1 " + pct1(ltdRate);
+    }
+
+    var incomeAmt = taxGain - ltd;
+    var basicAmt = Math.min(2500000, Math.max(0, incomeAmt));
+    var base = Math.max(0, incomeAmt - basicAmt);
+    var bracket = base > 0 ? cgBracket(base) : null;
+    var tax0 = 0, local = 0, total = 0, rateText = "";
+    var sur = count === "2" ? 0.20 : 0.30;
+
+    if (base <= 0) {
+      rateText = "과세표준 없음";
+    } else if (shortRate !== null) {
+      var shortTax = floor10(base * shortRate);
+      var heavyTax = 0;
+      if (heavyPossible) heavyTax = floor10(base * bracket.rate - bracket.ded + base * sur);
+      if (heavyTax > shortTax) {
+        tax0 = heavyTax;
+        rateText = "기본세율 " + bracket.label + " + 중과 " + Math.round(sur * 100) + "%p (단기 " + Math.round(shortRate * 100) + "%보다 큼)";
+      } else {
+        tax0 = shortTax;
+        rateText = "단기 " + Math.round(shortRate * 100) + "% (" + (years < 1 ? "1년 미만" : "1~2년") + ")";
+      }
+    } else if (heavy) {
+      tax0 = floor10(base * bracket.rate - bracket.ded + base * sur);
+      rateText = "기본세율 " + bracket.label + " + 중과 " + Math.round(sur * 100) + "%p = " + Math.round((bracket.rate + sur) * 100) + "%";
+    } else {
+      tax0 = cgTax(base);
+      rateText = bracket ? bracket.label + (bracket.ded ? " (누진공제 " + fmt(bracket.ded) + "원)" : "") : "과세표준 없음";
+    }
+    local = floor10(tax0 * 0.1);
+    total = tax0 + local;
+
+    var sub = assetName;
+    if (isHouse) sub += " · " + (isOne ? "1주택" : count === "2" ? "2주택" : count === "3" ? "3주택 이상" : "1주택") + " · " + (adj ? "조정대상지역" : "그 밖의 지역");
+    sub += " · 보유 " + years + "년";
+    if (isHouse && isOne) sub += " · 거주 " + resYears + "년";
+
+    var note = "";
+    if (ratio < 1) note += "1세대 1주택 고가주택이라 전체 양도차익의 " + pct1(ratio * 100) + "만 과세했습니다(양도가액 12억원 초과 비율). ";
+    if (isHouse && count === "1" && years < 2) note += "보유기간이 2년 미만이라 1세대 1주택 비과세를 받지 못하고 단기세율을 적용했습니다. ";
+    if (isHouse && count === "1" && years >= 2 && sale > 1200000000 && resYears < 2) note += "거주기간이 2년 미만이라 1세대 1주택 장기보유특별공제(표2) 대신 일반 공제율(표1)을 적용했습니다. ";
+    if (isHouse && count === "1fail") note += "1주택이지만 비과세 요건을 충족하지 못한 것으로 보고 과세했습니다. ";
+    if (heavy) note += "조정대상지역 " + (count === "2" ? "2주택" : "3주택 이상") + " 중과로 기본세율에 " + Math.round(sur * 100) + "%p를 더하고 장기보유특별공제를 배제했습니다. ";
+    if (isHouse && adj && !afterMay10 && (count === "2" || count === "3")) note += "양도일이 2026년 5월 9일 이전이라 다주택 중과 유예가 적용되어 기본세율로 계산했습니다. ";
+    if (!isHouse) note += "토지·상가·건물은 1세대 1주택 비과세와 표2 공제가 적용되지 않습니다. ";
+    note += "양도일이 속한 달의 말일부터 2개월 안에 예정신고해야 하고, 같은 해 다른 양도가 있으면 다음 해 5월 확정신고로 정산합니다. 2027~2028년 다주택 중과 한시 완화와 2028년 장기거주 소득공제 전환은 2026년 12월 2일 국회를 통과했지만 아직 공포 전이라 이 계산기에는 2026년 현행 법률만 반영했습니다.";
+
+    paint(r, {
+      total: fmt(total),
+      status: { text: total === 0 ? "과세표준 없음" : heavy ? "다주택 중과" : shortRate !== null ? "단기 과세" : "과세", cls: "status-pill " + (total === 0 ? "is-ok" : "is-ready") },
+      sub: sub,
+      asset: assetName,
+      gain: won(gain),
+      taxGain: won(taxGain) + (ratio < 1 ? " (" + pct1(ratio * 100) + ")" : ""),
+      ltd: ltd > 0 ? "-" + won(ltd) + " (" + ltdLabel + ")" : ltdLabel,
+      income: won(incomeAmt),
+      basic: "-" + won(basicAmt),
+      base: won(base),
+      rate: rateText,
+      tax: won(tax0),
+      local: won(local),
+      eff: pct1(total / gain * 100),
+      table: { html: cgHouseTable(base) },
+      note: note
+    });
+  }
+
+  /* ---------------- 30. 초과근무·야간·휴일수당 ---------------- */
+  function calcOvertime(f, r) {
+    var hourly = num(f, "hourly");
+    if (hourly <= 0) return showError(r, "통상시급을 입력해 주세요.");
+    ok(r);
+    var otH = Math.max(0, num(f, "overtime"));
+    var nightH = Math.max(0, num(f, "night"));
+    var hdayH = Math.max(0, num(f, "holidayHours"));
+    var hdayD = Math.max(0, Math.round(num(f, "holidayDays")));
+    var otPay = hourly * 1.5 * otH;
+    var nightPay = hourly * 0.5 * nightH;
+    var hdayIn = hourly * 1.5 * Math.min(hdayH, 8) * hdayD;
+    var hdayOver = hourly * 2.0 * Math.max(0, hdayH - 8) * hdayD;
+    var extra = otPay + nightPay + hdayIn + hdayOver;
+
+    var weekHours = Math.max(0, num(f, "weekHours"));
+    var attend = checked(f, "attend");
+    var holidayEligible = weekHours >= 15 && attend;
+    var holidayHours = Math.min(weekHours, 40) / 40 * 8;
+    var weeklyHoliday = holidayEligible ? Math.floor(hourly * holidayHours) : 0;
+    var monthBase = Math.floor((hourly * weekHours + weeklyHoliday) * 4.345);
+    var monthGross = monthBase + Math.floor(extra);
+
+    var nontax = Math.min(Math.max(0, num(f, "nontax")), 200000);
+    var family = Math.max(1, Math.min(11, Math.round(num(f, "family")) || 1));
+    var p = salaryParts(monthGross, nontax, family, 0);
+    var taxTotal = p.tax + p.localTax;
+
+    var rows = '<table><thead><tr><th>구분</th><th>배율</th><th>시간당</th></tr></thead><tbody>';
+    [
+      { n: "연장근로", m: "1.5배", v: hourly * 1.5 },
+      { n: "연장 + 야간", m: "2.0배", v: hourly * 2.0 },
+      { n: "야간 가산만 (소정근로 중)", m: "0.5배", v: hourly * 0.5 },
+      { n: "휴일 8시간 이내", m: "1.5배", v: hourly * 1.5 },
+      { n: "휴일 8시간 초과", m: "2.0배", v: hourly * 2.0 },
+      { n: "휴일 8시간 초과 + 야간", m: "2.5배", v: hourly * 2.5 }
+    ].forEach(function (o) {
+      rows += "<tr><td>" + o.n + "</td><td>" + o.m + "</td><td>" + fmt(o.v) + "원</td></tr>";
+    });
+    rows += "</tbody></table>";
+
+    function hoursTxt(h) { return (Math.round(h * 100) / 100) + "시간"; }
+    var note = "";
+    if (weekHours < 15) note += "주 소정근로시간이 15시간 미만이라 주휴수당은 없습니다. ";
+    else if (!attend) note += "소정근로일을 개근하지 않아 주휴수당을 빼고 계산했습니다. ";
+    if (otH > 52) note += "연장근로가 월 52시간(주 12시간)을 넘었습니다. 근로기준법 제53조의 연장 한도를 확인하세요. ";
+    note += "근로기준법 제56조 가산수당은 상시 5인 이상 사업장에 적용됩니다. 5인 미만은 가산 없이 실제 근무시간만큼의 임금이 나옵니다. ";
+    note += "월 기본급은 1개월을 4.345주로 환산했습니다(급여명세서의 209시간 기준과는 몇천 원 차이가 날 수 있음). ";
+    note += "예상 실수령액은 2026년 4대보험 요율과 간이세액표(부양가족 " + family + "명)로 계산한 참고값이며, 상여·연말정산·회사 원천징수 비율에 따라 달라집니다.";
+
+    paint(r, {
+      total: fmt(extra),
+      sub: "연장 " + won(otPay) + " · 야간 가산 " + won(nightPay) + " · 휴일 " + won(hdayIn + hdayOver),
+      hourly: won(hourly),
+      otPay: won(otPay) + " (" + hoursTxt(otH) + ")",
+      nightPay: won(nightPay) + " (" + hoursTxt(nightH) + ")",
+      hdayIn: won(hdayIn),
+      hdayOver: won(hdayOver),
+      weeklyHoliday: holidayEligible ? won(weeklyHoliday) + " (" + (Math.round(holidayHours * 100) / 100) + "시간)" : "없음",
+      monthBase: won(monthBase),
+      monthGross: won(monthGross),
+      insurance: won(p.insurance),
+      taxTotal: won(taxTotal),
+      net: won(p.net),
+      table: { html: rows },
+      note: note
+    });
+  }
+
+  /* ---------------- 31. 실수령 기준 연봉·월급 역산 ---------------- */
+  function calcReverseSalary(f, r) {
+    var target = num(f, "net");
+    if (target <= 0) return showError(r, "원하는 월 실수령액을 입력해 주세요.");
+    ok(r);
+    var nontax = Math.min(Math.max(0, num(f, "nontax")), 200000);
+    var family = Math.max(1, Math.min(11, Math.round(num(f, "family")) || 1));
+    var child = Math.max(0, Math.round(num(f, "child")) || 0);
+
+    var gross = 0, exact = 0, p;
+    if (target <= nontax) {
+      gross = Math.max(10000, Math.ceil(target / 10000) * 10000);
+      exact = target;
+      p = salaryParts(gross, nontax, family, child);
+    } else {
+      var hiMax = 100000000;
+      if (salaryParts(hiMax, nontax, family, child).net < target) return showError(r, "희망 실수령액이 너무 커서 계산할 수 없습니다.");
+      var lo = 0, hi = hiMax;
+      while (lo < hi) {
+        var mid = Math.floor((lo + hi) / 2);
+        if (salaryParts(mid, nontax, family, child).net >= target) hi = mid;
+        else lo = mid + 1;
+      }
+      exact = lo;
+      gross = Math.ceil(exact / 10000) * 10000;
+      if (gross < 10000) gross = 10000;
+      p = salaryParts(gross, nontax, family, child);
+    }
+    var diff = p.net - target;
+
+    var html = '<table><thead><tr><th>세전 월급</th><th>연봉</th><th>예상 실수령</th><th>차이</th></tr></thead><tbody>';
+    [-200000, -100000, 0, 100000, 200000].forEach(function (d) {
+      var g = Math.max(10000, gross + d);
+      var pp = salaryParts(g, nontax, family, child);
+      var on = d === 0;
+      html += "<tr" + (on ? ' style="background:rgba(255,255,255,.07)"' : "") + "><td>" + fmt(g) + "원</td><td>" + fmt(g * 12) + "원</td><td>" + fmt(pp.net) + "원</td><td>" + (pp.net - target >= 0 ? "+" : "") + fmt(pp.net - target) + "원</td></tr>";
+    });
+    html += "</tbody></table>";
+
+    var note = "희망 실수령액 " + won(target) + "을 맞추는 최소 세전 월급은 " + won(exact) + "이고, 만원 단위로 올린 금액을 보여 드립니다. ";
+    note += "2026년 4대보험 요율과 근로소득 간이세액표(부양가족 " + family + "명" + (child ? ", 8~20세 자녀 " + child + "명" : "") + ")를 적용했습니다. ";
+    if (p.childCut > 0) note += "자녀 세액 조정 " + won(p.childCut) + "을 반영했습니다. ";
+    note += "상여·성과급, 비과세 항목 구성, 연말정산, 회사 원천징수 비율에 따라 실제 실수령액은 달라질 수 있습니다.";
+    if (p.taxable <= 0) note = "희망 실수령액이 비과세 식대보다 작아 과세 대상 월급이 없는 것으로 계산했습니다.";
+
+    paint(r, {
+      total: fmt(gross),
+      sub: "연봉 " + won(gross * 12) + " · 예상 월 실수령 " + won(p.net),
+      target: won(target),
+      gross: won(gross),
+      annual: won(gross * 12),
+      nontax: nontax ? won(nontax) : "없음",
+      taxable: won(p.taxable),
+      pension: won(p.pension),
+      health: won(p.health),
+      care: won(p.care),
+      employ: won(p.employ),
+      insurance: won(p.insurance),
+      tax: p.tax ? won(p.tax) : "0원",
+      local: p.localTax ? won(p.localTax) : "0원",
+      deduction: won(p.deduction),
+      net: won(p.net),
+      diff: (diff >= 0 ? "+" : "") + fmt(diff) + "원",
+      table: { html: html },
+      note: note
+    });
+  }
+
+  /* ---------------- 32. 배당·이자 금융소득세 ---------------- */
+  function calcDividendTax(f, r) {
+    var interest = Math.max(0, num(f, "interest"));
+    var dividend = Math.max(0, num(f, "dividend"));
+    var total = interest + dividend;
+    if (total <= 0) return showError(r, "이자소득이나 배당소득을 입력해 주세요.");
+    ok(r);
+    var incomeTax = floor10(total * 0.14);
+    var localTax = floor10(incomeTax * 0.1);
+    var tax = incomeTax + localTax;
+    var net = total - tax;
+    var isOver = total > 20000000;
+    var over = Math.max(0, total - 20000000);
+    var remain = Math.max(0, 20000000 - total);
+    var netInterest = interest > 0 ? interest - Math.round(tax * interest / total) : 0;
+    var netDividend = net - netInterest;
+
+    var rows = '<table><thead><tr><th>연간 금융소득</th><th>원천징수 15.4%</th><th>실수령</th><th>종합과세</th></tr></thead><tbody>';
+    [10000000, 20000000, 30000000, 50000000, 100000000].forEach(function (amt) {
+      var t = floor10(amt * 0.14);
+      t += floor10(t * 0.1);
+      rows += "<tr><td>" + fmt(amt) + "원</td><td>" + fmt(t) + "원</td><td>" + fmt(amt - t) + "원</td><td>" + (amt > 20000000 ? "신고 대상" : "이하 · 종결") + "</td></tr>";
+    });
+    rows += "</tbody></table>";
+
+    var note = "일반과세 이자·배당은 소득세 14%와 지방소득세 1.4%를 합한 15.4%를 원천징수합니다. ";
+    if (isOver) {
+      note += "연간 금융소득이 2,000만원을 넘어 금융소득종합과세 대상입니다(초과 " + won(over) + "). 2,000만원까지는 14%로 끝나지만, 2,000만원을 넘는 금액은 다른 종합소득과 합산해 6~45% 기본세율로 정산합니다. 다음 해 5월 1~31일 종합소득세 신고 대상이고, 이미 뗀 15.4%는 기납부세액으로 차감합니다. 다른 소득이 적으면 추가로 낼 세금이 없을 수도 있습니다. ";
+    } else {
+      note += "연간 금융소득이 2,000만원 이하이고 원천징수된 소득이면 15.4% 원천징수로 과세가 종결됩니다. 2,000만원까지 남은 한도는 " + won(remain) + "입니다. 한도를 넘으면 그해 금융소득 전체가 종합소득에 합산 대상이 됩니다. ";
+    }
+    note += "원천징수되지 않은 소득(개인 간 차입 이자 등)과 출자공동사업자 배당은 2,000만원 이하여도 종합과세 대상입니다. ISA·비과세종합저축 같은 비과세·분리과세 소득과 배우자 소득은 합산하지 않습니다. 국내 배당은 종합과세 시 배당가산(2026년 배당 10%)과 배당세액공제가 적용됩니다.";
+
+    paint(r, {
+      total: fmt(net),
+      status: isOver ? { text: "종합과세 대상", cls: "status-pill is-ready" } : { text: "2,000만원 이하", cls: "status-pill is-ok" },
+      sub: "세전 " + won(total) + " · 원천징수 " + won(tax) + " (15.4%)",
+      interest: won(interest),
+      dividend: won(dividend),
+      sum: won(total),
+      incomeTax: won(incomeTax),
+      localTax: won(localTax),
+      tax: won(tax),
+      netInterest: won(netInterest),
+      netDividend: won(netDividend),
+      limit: isOver ? "초과 " + won(over) : "남은 한도 " + won(remain),
+      eff: pct1(total > 0 ? tax / total * 100 : 0),
+      table: { html: rows },
+      note: note
+    });
+  }
+
   var CALCS = {
     severance: calcSeverance,
     unemployment: calcUnemployment,
@@ -1865,7 +2351,11 @@
     "house-acqtax": calcHouseAcqTax,
     gifttax: calcGiftTax,
     "housing-point": calcHousingPoint,
-    "national-pension": calcNationalPension
+    "national-pension": calcNationalPension,
+    "capital-gain": calcCapitalGain,
+    overtime: calcOvertime,
+    "reverse-salary": calcReverseSalary,
+    "dividend-tax": calcDividendTax
   };
 
   function bind() {

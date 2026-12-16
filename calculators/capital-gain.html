@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>양도소득세 계산기 2026 — 부동산·주식 양도차익, 장기보유특별공제·다주택 중과 | 하루셈</title>
+<meta name="description" content="2026년 기준 부동산·주식 양도소득세를 계산합니다. 양도차익에서 필요경비와 장기보유특별공제, 기본공제 250만원을 빼고 6~45% 누진세율(단기 70·60%, 다주택 중과 +20·30%p)과 지방소득세 10%까지 반영합니다.">
+<link rel="canonical" href="https://plannerday.github.io/harusem/calculators/capital-gain.html">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="author" content="하루셈">
+<meta name="theme-color" content="#0a352b">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="하루셈">
+<meta property="og:title" content="양도소득세 계산기 2026 — 부동산·주식 양도차익, 장기보유특별공제·다주택 중과 | 하루셈">
+<meta property="og:description" content="2026년 기준 부동산·주식 양도소득세를 계산합니다. 양도차익에서 필요경비와 장기보유특별공제, 기본공제 250만원을 빼고 6~45% 누진세율(단기 70·60%, 다주택 중과 +20·30%p)과 지방소득세 10%까지 반영합니다.">
+<meta property="og:url" content="https://plannerday.github.io/harusem/calculators/capital-gain.html">
+<meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="양도소득세 계산기 2026 — 부동산·주식 양도차익, 장기보유특별공제·다주택 중과 | 하루셈">
+<meta name="twitter:description" content="2026년 기준 부동산·주식 양도소득세를 계산합니다. 양도차익에서 필요경비와 장기보유특별공제, 기본공제 250만원을 빼고 6~45% 누진세율(단기 70·60%, 다주택 중과 +20·30%p)과 지방소득세 10%까지 반영합니다.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../favicon.svg">
+<link rel="stylesheet" href="../assets/css/style.css">
+<script>document.documentElement.classList.add('js');</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "WebApplication", "name": "양도소득세 계산기", "url": "https://plannerday.github.io/harusem/calculators/capital-gain.html", "applicationCategory": "FinanceApplication", "operatingSystem": "All", "inLanguage": "ko-KR", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "KRW"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "홈", "item": "https://plannerday.github.io/harusem/"}, {"@type": "ListItem", "position": 2, "name": "생활·금융", "item": "https://plannerday.github.io/harusem/#calculators"}, {"@type": "ListItem", "position": 3, "name": "양도소득세 계산기", "item": "https://plannerday.github.io/harusem/calculators/capital-gain.html"}]}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "1세대 1주택인데 12억원을 넘으면 12억원을 빼고 세금을 매기나요?", "acceptedAnswer": {"@type": "Answer", "text": "아니요. 양도가액에서 12억원을 단순히 빼는 것이 아니라, 전체 양도차익에 (양도가액 − 12억원) ÷ 양도가액을 곱한 비율만 과세합니다. 예를 들어 15억원에 팔면 15억 − 12억 = 3억을 차익에서 빼는 게 아니라, 전체 차익의 3억 ÷ 15억 = 20%만 과세 대상이 됩니다. 장기보유특별공제액도 같은 비율을 곱합니다."}}, {"@type": "Question", "name": "오래 보유하면 세금이 많이 줄어드나요?", "acceptedAnswer": {"@type": "Answer", "text": "줄어듭니다. 일반 부동산은 3년 이상 보유 시 표1(연 2%, 최대 30%), 1세대 1주택은 보유·거주 각 연 4%씩 표2(최대 80%)를 적용합니다. 다만 표2는 보유기간 중 실제 거주가 2년 이상이어야 하고, 보유 3년 이상부터 적용됩니다. 조정대상지역 다주택 중과 대상은 장기보유특별공제를 받지 못합니다."}}, {"@type": "Question", "name": "조정대상지역 다주택 중과는 지금도 있나요?", "acceptedAnswer": {"@type": "Answer", "text": "있습니다. 2022년 5월부터 유예됐던 중과가 2026년 5월 9일로 끝나 5월 10일 양도분부터 2주택 +20%p, 3주택 이상 +30%p가 다시 적용됩니다. 다만 2026년 12월 2일 국회 본회의가 2027년 +5%p·+10%p, 2028년 +10%p·+15%p로 낮추는 개정안을 통과시켰습니다. 아직 공포 전이어서 이 계산기에는 2026년 현행 법률만 반영했습니다."}}, {"@type": "Question", "name": "국내 상장주식은 세금이 없나요?", "acceptedAnswer": {"@type": "Answer", "text": "소액주주가 거래소 장내에서 파는 경우에는 양도소득세가 없습니다. 대신 매도할 때 증권거래세(코스피·코스닥 0.20%, 코넥스 0.10%)를 냅니다. 대주주에 해당하거나 장외거래로 팔면 양도소득세 대상입니다."}}, {"@type": "Question", "name": "해외주식은 어떻게 신고하나요?", "acceptedAnswer": {"@type": "Answer", "text": "한 해 동안 판 해외주식의 양도차익을 원화로 환산해 국내 과세대상 주식과 손익을 통산하고, 연 250만원을 뺀 금액에 20%(지방소득세 포함 22%)를 적용합니다. 증권사가 원천징수하지 않으므로 다음 해 5월 종합소득세 확정신고 때 직접 신고·납부해야 합니다. 외국에서 낸 세금은 외국납부세액공제를 받을 수 있습니다."}}, {"@type": "Question", "name": "기본공제 250만원은 부동산과 주식을 합쳐 한 번인가요?", "acceptedAnswer": {"@type": "Answer", "text": "아니요. 양도소득 기본공제 250만원은 소득 구분별로 각각 적용됩니다. 같은 해에 부동산을 팔고 주식도 팔았다면 부동산에서 250만원, 주식에서 250만원을 따로 공제받습니다. 다만 국내주식과 해외주식은 같은 ‘주식’ 그룹이라 합쳐서 250만원 한 번만 받습니다."}}]}]</script>
+</head>
+<body>
+<a class="skip-link" href="#main">본문으로 바로가기</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="../index.html" aria-label="하루셈 홈">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M7 7.5h10M7 12h10M7 16.5h6"/></svg></span>
+      <span class="brand-text"><strong>하루셈</strong><span>HARUSEM</span></span>
+    </a>
+    <button class="nav-toggle" type="button" data-nav-toggle aria-expanded="false" aria-label="메뉴 열기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="nav" aria-label="주요 메뉴">
+      <a href="../index.html#calculators" class="is-current">계산기</a>
+      <a href="../guide.html">이용안내</a>
+      <a href="../about.html">소개</a>
+      <a href="../privacy.html">개인정보</a>
+      <span class="nav-year">2026년 요율 기준</span>
+    </nav>
+  </div>
+</header>
+<main id="main">
+<section class="page-hero">
+  <div class="wrap">
+    <nav class="crumb" aria-label="위치"><a href="../index.html">홈</a><span class="sep">/</span><a href="../index.html#calculators">생활·금융</a><span class="sep">/</span><span>양도소득세 계산기</span></nav>
+    <h1 class="page-title">양도소득세 계산기</h1>
+    <p class="page-lede">집이나 주식을 팔 때 붙는 양도소득세를 계산합니다. 같은 차익이라도 보유·거주 기간, 주택 수, 조정대상지역 여부, 자산 종류에 따라 세금이 크게 달라집니다.</p>
+    <div class="meta-chips"><span class="chip">근거 「소득세법」 제89조·제95조·제103조·제104조</span><span class="chip">기본공제 연 250만원 · 장기보유특별공제 최대 80%</span><span class="chip">2026년 5월 10일부터 다주택 중과 재적용</span><span class="chip">업데이트 <strong>2026-12-16</strong></span></div>
+  </div>
+</section>
+
+<section class="calc-section">
+  <div class="wrap">
+    <div class="calc-layout">
+      <div class="panel">
+<form class="calc-form" data-calc="capital-gain" novalidate>
+  <div class="field">
+    <label for="cg-asset">자산 종류</label>
+    <select class="select" id="cg-asset" name="asset">
+      <option value="house" selected>주택·부동산 (2026년 현행)</option>
+      <option value="stock-listed">국내 상장주식 — 대주주·장외 양도</option>
+      <option value="stock-overseas">해외주식</option>
+      <option value="stock-unlisted">국내 비상장주식</option>
+      <option value="stock-minor">국내 상장주식 — 소액주주 장내 거래</option>
+    </select>
+    <p class="hint">부동산과 주식은 양도소득을 따로 계산하고 기본공제 250만원도 각각 받습니다. 국내 상장주식 소액주주의 거래소 장내 매도는 양도소득세가 없습니다.</p>
+  </div>
+  <div class="field-grid">
+    <div class="field">
+      <label for="cg-sale">양도가액 <small>파는 금액</small></label>
+      <div class="field-unit"><input class="input" type="text" inputmode="numeric" id="cg-sale" name="sale" value="1500000000"><span class="unit">원</span></div>
+    </div>
+    <div class="field">
+      <label for="cg-acq">취득가액 <small>산 금액</small></label>
+      <div class="field-unit"><input class="input" type="text" inputmode="numeric" id="cg-acq" name="acq" value="800000000"><span class="unit">원</span></div>
+    </div>
+  </div>
+  <div class="field">
+    <label for="cg-expense">필요경비</label>
+    <div class="field-unit"><input class="input" type="text" inputmode="numeric" id="cg-expense" name="expense" value="20000000"><span class="unit">원</span></div>
+    <p class="hint">취득세·법무사비·중개보수, 자본적 지출(발코니 확장 등), 양도비용(중개보수)을 합친 금액입니다. 증빙이 있어야 인정됩니다. 주식은 취득·양도 수수료를 넣으세요.</p>
+  </div>
+  <div class="field-grid" data-when="house-dates">
+    <div class="field">
+      <label for="cg-acqDate">취득일 <small>등기접수일·잔금일 중 빠른 날</small></label>
+      <input class="input" type="date" id="cg-acqDate" name="acqDate" value="2016-01-01">
+    </div>
+    <div class="field">
+      <label for="cg-saleDate">양도일 <small>잔금일·등기접수일 중 빠른 날</small></label>
+      <input class="input" type="date" id="cg-saleDate" name="saleDate" value="2026-12-16">
+    </div>
+  </div>
+  <div class="field-grid" data-when="house-dates">
+    <div class="field">
+      <label for="cg-kind">부동산 종류</label>
+      <select class="select" id="cg-kind" name="houseKind">
+        <option value="house" selected>주택·조합원입주권</option>
+        <option value="land">토지·상가·건물</option>
+      </select>
+    </div>
+    <div class="field" data-when="house-only">
+      <label for="cg-res">보유기간 중 거주기간 <small>년</small></label>
+      <div class="field-unit"><input class="input" type="text" inputmode="numeric" id="cg-res" name="resYears" value="5"><span class="unit">년</span></div>
+      <p class="hint">1세대 1주택 장기보유특별공제(표2)는 거주 2년 이상부터 적용됩니다.</p>
+    </div>
+  </div>
+  <div class="field" data-when="house-only">
+    <label for="cg-count">양도일 현재 세대 주택 수</label>
+    <select class="select" id="cg-count" name="count">
+      <option value="1" selected>1주택 — 1세대 1주택 비과세 요건 충족</option>
+      <option value="1fail">1주택 — 비과세 요건 미충족</option>
+      <option value="2">2주택</option>
+      <option value="3">3주택 이상</option>
+    </select>
+    <p class="hint">비과세 요건은 2년 이상 보유(2017년 8월 3일 이후 조정대상지역에서 취득했다면 2년 이상 거주 추가)와 양도가액 12억원 이하입니다. 요건이 안 되면 ‘1주택 — 비과세 요건 미충족’을 고르세요.</p>
+  </div>
+  <div class="field" data-when="house-only">
+    <span class="label">양도일 현재 조정대상지역</span>
+    <div class="segmented">
+      <label><input type="radio" name="region" value="adj" checked><span>조정대상지역</span></label>
+      <label><input type="radio" name="region" value="non"><span>그 밖의 지역</span></label>
+    </div>
+    <p class="hint">2025년 10월 16일부터 서울 전역과 경기 일부가 다시 조정대상지역입니다. 다주택 중과(2주택 +20%p·3주택 이상 +30%p)는 2026년 5월 10일부터 다시 적용됩니다.</p>
+  </div>
+  <div class="field" data-when="land-only">
+    <p class="hint" style="margin-top:0">토지·상가·건물은 1세대 1주택 비과세와 표2 장기보유특별공제가 적용되지 않습니다. 보유 3년 이상이면 표1 공제율(연 2%, 최대 30%)을 적용합니다.</p>
+  </div>
+  <div class="field" data-when="stock-listed stock-unlisted">
+    <label class="switch"><input type="checkbox" name="smallBiz">중소기업 주식입니다 (세율 10%)</label>
+    <p class="hint">중소기업 주식은 대주주·소액주주 모두 10% 세율입니다.</p>
+  </div>
+  <div class="field" data-when="stock-listed stock-unlisted">
+    <label class="switch"><input type="checkbox" name="short">대주주이며 1년 미만 보유했습니다 (중소기업 제외, 세율 30%)</label>
+    <p class="hint">중소기업이 아닌 법인의 주식을 대주주가 1년 미만 보유해 양도하면 30% 단일세율을 적용합니다.</p>
+  </div>
+  <div class="field" data-when="stock-minor">
+    <p class="hint" style="margin-top:0">국내 상장주식 소액주주가 거래소 장내에서 양도한 차익은 양도소득세 과세 대상이 아닙니다. 증권거래세만 부담합니다. 대주주 기준(직전 사업연도 말 지분율 코스피 1%·코스닥 2%·코넥스 4% 이상 또는 보유 시가총액 50억원 이상)에 해당하거나 장외거래라면 위에서 ‘국내 상장주식 — 대주주·장외 양도’를 고르세요.</p>
+  </div>
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit">양도소득세 계산하기</button>
+    <button class="btn btn-ghost" type="button" data-reset>초기화</button>
+  </div>
+</form>
+</div>
+      
+<aside class="result" data-result-for="capital-gain" aria-live="polite">
+  <div class="result-head"><span class="result-eyebrow">예상 양도소득세</span><span data-out="status" class="status-pill is-ok">계산 중</span></div>
+  <p class="result-big"><span data-out="total">0</span><span class="unit">원</span></p>
+  <p class="result-sub" data-out="sub">계산 중</p>
+  <dl class="result-rows">
+    <div><dt>자산 구분</dt><dd data-out="asset">—</dd></div>
+    <div><dt>양도차익</dt><dd data-out="gain">—</dd></div>
+    <div><dt>과세대상 양도차익</dt><dd data-out="taxGain">—</dd></div>
+    <div><dt>장기보유특별공제</dt><dd data-out="ltd">—</dd></div>
+    <div><dt>양도소득금액</dt><dd data-out="income">—</dd></div>
+    <div><dt>양도소득 기본공제</dt><dd data-out="basic">—</dd></div>
+    <div><dt>과세표준</dt><dd data-out="base">—</dd></div>
+    <div><dt>적용 세율</dt><dd data-out="rate">—</dd></div>
+    <div><dt>양도소득세</dt><dd data-out="tax">—</dd></div>
+    <div><dt>지방소득세 10%</dt><dd data-out="local">—</dd></div>
+    <div><dt>실효세율 (차익 기준)</dt><dd data-out="eff">—</dd></div>
+  </dl>
+  <div class="result-table" data-out="table"></div>
+  <p class="result-note" data-out="note"></p>
+</aside>
+
+    </div>
+  </div>
+</section>
+
+
+<section class="article-section">
+  <div class="wrap">
+    <article class="article">
+      
+<h2>양도소득세는 ‘판 금액’이 아니라 ‘번 금액’에 붙습니다</h2>
+<p>양도소득세는 자산을 판 가격 전체에 매기지 않습니다. 산 값과 파는 값의 차이에서 필요경비를 빼고, 오래 보유한 만큼 공제한 뒤, 남은 금액에 세율을 곱합니다. 순서가 정해져 있어서 어느 단계에서 빠진 항목이 하나만 있어도 세금이 크게 달라집니다.</p>
+<div class="formula">
+  <b>양도차익</b> = 양도가액 − 취득가액 − 필요경비<br>
+  <b>양도소득금액</b> = 양도차익 − 장기보유특별공제<br>
+  <b>과세표준</b> = 양도소득금액 − 양도소득 기본공제 250만원<br>
+  <b>낼 세금</b> = 양도소득세 + 지방소득세(양도소득세의 10%)
+</div>
+<p>부동산 이외의 자산, 예를 들어 상가·토지와 주식은 소득 구분이 달라 서로 합산하지 않습니다. 기본공제 250만원도 부동산에서 한 번, 주식에서 한 번 따로 받습니다. 다만 국내주식과 해외주식은 모두 ‘주식’ 그룹이라 합쳐서 250만원 한 번만 받습니다.</p>
+
+<h3>부동산 — 보유 기간에 따라 공제율이 달라집니다</h3>
+<p>3년 이상 보유한 부동산은 양도차익의 일부를 <strong>장기보유특별공제</strong>로 빼 줍니다. 일반 토지·건물은 표1(연 2%, 최대 30%), 1세대 1주택은 거주 요건을 채우면 표2(보유·거주 각 연 4%, 합계 최대 80%)를 적용합니다.</p>
+<div class="table-wrap">
+<table class="data">
+  <caption>소득세법 제95조 제2항 · 2026년 12월 16일 확인</caption>
+  <thead><tr><th>보유·거주 기간</th><th class="num">표1 (일반)</th><th class="num">표2 (1세대 1주택 · 거주 2년 이상)</th></tr></thead>
+  <tbody>
+    <tr><td>3년</td><td class="num">6%</td><td class="num">보유 12% + 거주 8% = 20% (거주 2년)</td></tr>
+    <tr><td>5년</td><td class="num">10%</td><td class="num">보유 20% + 거주 20% = 40%</td></tr>
+    <tr><td>10년</td><td class="num">20%</td><td class="num">보유 40% + 거주 40% = 80%</td></tr>
+    <tr><td>15년 이상</td><td class="num">30%</td><td class="num">80% (각 연 4%, 최대 40%씩)</td></tr>
+  </tbody>
+</table>
+</div>
+<p>같은 10년 보유라도 실제로 살지 않고 거주기간이 2년이 안 되면 표1(20%)로 떨어집니다. 취득일과 양도일은 등기접수일과 잔금일 중 빠른 날을 기준으로 셉니다.</p>
+
+<h3>1세대 1주택 비과세와 12억원 고가주택</h3>
+<p>1세대가 국내에 주택 한 채만 갖고 2년 이상 보유하면 양도소득세가 비과세됩니다. 2017년 8월 3일 이후 조정대상지역에서 취득했다면 2년 이상 거주도 해야 합니다. 양도가액이 12억원을 넘는 <strong>고가주택</strong>은 전액 과세가 아니라, 전체 양도차익에 <strong>(양도가액 − 12억원) ÷ 양도가액</strong>을 곱한 비율만큼만 과세합니다. 장기보유특별공제액도 같은 비율을 곱합니다.</p>
+<ul>
+  <li>12억원은 양도차익이 아니라 <strong>양도가액</strong> 기준입니다.</li>
+  <li>‘1주택’은 세대 전체 기준입니다. 같이 사는 가족 명의의 주택, 주거용 오피스텔, 분양권·입주권도 주택 수에 들어갈 수 있습니다.</li>
+  <li>일시적 2주택, 상속주택, 혼인·동거봉양 합가 같은 특례는 별도 요건을 갖추면 1주택으로 봅니다.</li>
+</ul>
+
+<h3>다주택 중과 — 2026년 5월 10일부터 다시 적용</h3>
+<p>조정대상지역에 있는 주택을 양도하는 1세대 2주택자는 기본세율에 20%p, 3주택 이상자는 30%p를 더합니다. 중과 대상 주택은 장기보유특별공제도 받지 못합니다. 2022년 5월부터 이어온 중과 유예가 <strong>2026년 5월 9일</strong>에 끝나 5월 10일 양도분부터 다시 적용됩니다. 양도일이 5월 9일 이전이면 유예가 적용되어 기본세율로 계산합니다.</p>
+<div class="table-wrap">
+<table class="data">
+  <caption>소득세법 제104조 제7항 · 2026년 12월 16일 확인</caption>
+  <thead><tr><th>구분</th><th class="num">조정대상지역</th><th class="num">그 밖의 지역</th></tr></thead>
+  <tbody>
+    <tr><td>1세대 1주택</td><td class="num">기본세율 (1~3%)</td><td class="num">기본세율</td></tr>
+    <tr><td>2주택</td><td class="num">기본세율 + 20%p</td><td class="num">기본세율</td></tr>
+    <tr><td>3주택 이상</td><td class="num">기본세율 + 30%p</td><td class="num">기본세율</td></tr>
+  </tbody>
+</table>
+</div>
+<p>2026년 12월 2일 국회 본회의는 2027년 중과 가산율을 2주택 +5%p·3주택 이상 +10%p, 2028년 +10%p·+15%p로 낮추는 소득세법 개정안을 통과시켰습니다. 다만 2026년 12월 16일 현재 공포 전이고 2028년에는 장기보유특별공제가 거주 중심의 ‘장기거주 소득공제’로 바뀔 예정이라, 이 계산기에는 <strong>2026년 현행 법률</strong>만 반영했습니다.</p>
+
+<h3>보유기간과 세율 구간</h3>
+<div class="table-wrap">
+<table class="data">
+  <caption>소득세법 제55조 제1항 · 제104조 · 2026년 12월 16일 확인</caption>
+  <thead><tr><th>과세표준</th><th class="num">세율</th><th class="num">누진공제</th></tr></thead>
+  <tbody>
+    <tr><td>1,400만원 이하</td><td class="num">6%</td><td class="num">없음</td></tr>
+    <tr><td>1,400만원 초과 ~ 5,000만원 이하</td><td class="num">15%</td><td class="num">126만원</td></tr>
+    <tr><td>5,000만원 초과 ~ 8,800만원 이하</td><td class="num">24%</td><td class="num">576만원</td></tr>
+    <tr><td>8,800만원 초과 ~ 1억 5,000만원 이하</td><td class="num">35%</td><td class="num">1,544만원</td></tr>
+    <tr><td>1억 5,000만원 초과 ~ 3억원 이하</td><td class="num">38%</td><td class="num">1,994만원</td></tr>
+    <tr><td>3억원 초과 ~ 5억원 이하</td><td class="num">40%</td><td class="num">2,594만원</td></tr>
+    <tr><td>5억원 초과 ~ 10억원 이하</td><td class="num">42%</td><td class="num">3,594만원</td></tr>
+    <tr><td>10억원 초과</td><td class="num">45%</td><td class="num">6,594만원</td></tr>
+  </tbody>
+</table>
+</div>
+<p>보유기간이 2년이 안 되면 이 누진세율 대신 단기세율이 붙습니다. 주택·조합원입주권은 1년 미만 70%, 1~2년 60%이고, 토지·상가·건물은 1년 미만 50%, 1~2년 40%입니다. 2년 미만이면서 중과 대상이면 단기세율과 중과세율을 각각 계산해 큰 쪽을 적용합니다.</p>
+
+<h3>계산 예시 — 15억원에 판 1세대 1주택</h3>
+<p>2016년에 8억원에 사서 필요경비 2,000만원을 들인 주택을 2026년 12월 15억원에 팔고, 10년 보유·5년 거주했다고 해 보겠습니다. 양도차익은 15억 − 8억 − 2,000만 = <strong>6억 8,000만원</strong>입니다. 양도가액이 12억원을 넘으니 고가주택 안분을 합니다.</p>
+<div class="table-wrap">
+<table class="data">
+  <thead><tr><th>단계</th><th class="num">금액</th><th>계산</th></tr></thead>
+  <tbody>
+    <tr><td>과세대상 양도차익</td><td class="num">1억 3,600만원</td><td>6억 8,000만 × (15억 − 12억) ÷ 15억 = 20%</td></tr>
+    <tr><td>장기보유특별공제 60%</td><td class="num">8,160만원</td><td>표2 보유 10년 40% + 거주 5년 20%</td></tr>
+    <tr><td>양도소득금액</td><td class="num">5,440만원</td><td>1억 3,600만 − 8,160만</td></tr>
+    <tr><td>과세표준</td><td class="num">5,190만원</td><td>기본공제 250만원 차감</td></tr>
+    <tr><td>양도소득세</td><td class="num">669만 6,000원</td><td>5,190만 × 24% − 576만</td></tr>
+    <tr><td>지방소득세</td><td class="num">66만 9,600원</td><td>양도세의 10%</td></tr>
+  </tbody>
+  <tfoot><tr><td>총 납부세액</td><td class="num">736만 5,600원</td><td>차익 6억 8,000만원의 약 1.08%</td></tr></tfoot>
+</table>
+</div>
+
+<h3>주식 — 종류와 주주 지위에 따라 세율이 갈립니다</h3>
+<p>주식 양도소득에는 장기보유특별공제가 없습니다. 대신 양도차익에서 기본공제 250만원을 빼고 종류별 세율을 적용한 뒤 지방소득세 10%를 더합니다.</p>
+<div class="table-wrap">
+<table class="data">
+  <caption>소득세법 제94조·제104조 · 국세청 안내 · 2026년 12월 16일 확인</caption>
+  <thead><tr><th>구분</th><th class="num">과세표준·세율</th></tr></thead>
+  <tbody>
+    <tr><td>국내 상장주식 — 소액주주 거래소 장내</td><td class="num">비과세 (증권거래세만 부담)</td></tr>
+    <tr><td>국내 상장주식 — 대주주</td><td class="num">3억원 이하 20% · 3억원 초과 25% (1년 미만 보유 시 30%)</td></tr>
+    <tr><td>국내 상장주식 — 소액주주 장외 거래</td><td class="num">중소기업 10% · 그 밖 20%</td></tr>
+    <tr><td>국내 비상장주식</td><td class="num">중소기업 10% · 그 밖 20% (대주주 1년 미만 30%)</td></tr>
+    <tr><td>해외주식</td><td class="num">20% (해외 중소기업 주식 등은 10%)</td></tr>
+  </tbody>
+</table>
+</div>
+<p><strong>대주주 기준</strong>은 직전 사업연도 말 기준으로 코스피 1%, 코스닥 2%, 코넥스 4% 이상 지분을 보유했거나, 해당 종목 보유 주식의 시가총액이 50억원 이상인 경우입니다(2024년 1월 1일 이후 양도분부터). 최대주주에 해당하면 친족 등의 보유분을 합산해 판정하기도 합니다. 소액주주라도 거래소 밖에서 직접 사고파는 장외거래라면 과세 대상입니다.</p>
+<p>국내 주식은 양도일이 속한 달의 말일부터 2개월 안에 예정신고·납부하고, 해외주식은 다음 해 5월 종합소득세 확정신고 때 신고합니다. 해외주식은 살 때와 팔 때의 기준환율로 각각 원화 환산하고, 같은 해 국내 과세대상 주식과 손익을 통산할 수 있으며 외국에서 낸 세금은 외국납부세액공제를 받을 수 있습니다.</p>
+
+<h3>계약 전에 확인할 것</h3>
+<ul>
+  <li><strong>필요경비 증빙</strong>: 취득세·중개보수는 세금계산서·영수증으로 증명해야 인정됩니다. 취득가액을 실지거래가액으로 확인할 수 없으면 매매사례가액·감정가액·환산취득가액을 적용합니다.</li>
+  <li><strong>양도일</strong>: 잔금 청산일과 등기접수일 중 빠른 날이 양도일입니다. 2년·3년·10년 요건과 조정대상지역 지정 시점 판정이 하루 차이로 갈릴 수 있습니다.</li>
+  <li><strong>중과 예외</strong>: 장기임대주택, 일시적 2주택, 상속주택 등은 요건을 갖추면 중과에서 빠집니다. 주택 수만으로 단정하지 마세요.</li>
+  <li><strong>미등기 양도</strong>: 미등기 자산은 기본공제 없이 70% 세율이 적용됩니다.</li>
+  <li><strong>신고 기한</strong>: 양도일이 속한 달의 말일부터 2개월 안에 예정신고해야 합니다. 기한을 넘기면 가산세가 붙습니다.</li>
+</ul>
+<div class="callout"><strong>알려 드립니다.</strong> 이 계산기는 2026년 12월 16일 현재 시행 중인 소득세법을 기준으로 한 참고용 간이 계산입니다. 같은 해 여러 건을 양도한 경우의 합산, 감면·세액공제, 필요경비 증빙, 비사업용 토지, 지방소득세 중과 등은 개별 사안에 따라 달라집니다. 실제 신고 전에는 국세청 홈택스 모의계산이나 세무사 상담으로 확인하세요.</div>
+
+      <h2>자주 묻는 질문</h2>
+      <div class="faq"><details><summary>1세대 1주택인데 12억원을 넘으면 12억원을 빼고 세금을 매기나요?</summary><p>아니요. 양도가액에서 12억원을 단순히 빼는 것이 아니라, 전체 양도차익에 (양도가액 − 12억원) ÷ 양도가액을 곱한 비율만 과세합니다. 예를 들어 15억원에 팔면 15억 − 12억 = 3억을 차익에서 빼는 게 아니라, 전체 차익의 3억 ÷ 15억 = 20%만 과세 대상이 됩니다. 장기보유특별공제액도 같은 비율을 곱합니다.</p></details><details><summary>오래 보유하면 세금이 많이 줄어드나요?</summary><p>줄어듭니다. 일반 부동산은 3년 이상 보유 시 표1(연 2%, 최대 30%), 1세대 1주택은 보유·거주 각 연 4%씩 표2(최대 80%)를 적용합니다. 다만 표2는 보유기간 중 실제 거주가 2년 이상이어야 하고, 보유 3년 이상부터 적용됩니다. 조정대상지역 다주택 중과 대상은 장기보유특별공제를 받지 못합니다.</p></details><details><summary>조정대상지역 다주택 중과는 지금도 있나요?</summary><p>있습니다. 2022년 5월부터 유예됐던 중과가 2026년 5월 9일로 끝나 5월 10일 양도분부터 2주택 +20%p, 3주택 이상 +30%p가 다시 적용됩니다. 다만 2026년 12월 2일 국회 본회의가 2027년 +5%p·+10%p, 2028년 +10%p·+15%p로 낮추는 개정안을 통과시켰습니다. 아직 공포 전이어서 이 계산기에는 2026년 현행 법률만 반영했습니다.</p></details><details><summary>국내 상장주식은 세금이 없나요?</summary><p>소액주주가 거래소 장내에서 파는 경우에는 양도소득세가 없습니다. 대신 매도할 때 증권거래세(코스피·코스닥 0.20%, 코넥스 0.10%)를 냅니다. 대주주에 해당하거나 장외거래로 팔면 양도소득세 대상입니다.</p></details><details><summary>해외주식은 어떻게 신고하나요?</summary><p>한 해 동안 판 해외주식의 양도차익을 원화로 환산해 국내 과세대상 주식과 손익을 통산하고, 연 250만원을 뺀 금액에 20%(지방소득세 포함 22%)를 적용합니다. 증권사가 원천징수하지 않으므로 다음 해 5월 종합소득세 확정신고 때 직접 신고·납부해야 합니다. 외국에서 낸 세금은 외국납부세액공제를 받을 수 있습니다.</p></details><details><summary>기본공제 250만원은 부동산과 주식을 합쳐 한 번인가요?</summary><p>아니요. 양도소득 기본공제 250만원은 소득 구분별로 각각 적용됩니다. 같은 해에 부동산을 팔고 주식도 팔았다면 부동산에서 250만원, 주식에서 250만원을 따로 공제받습니다. 다만 국내주식과 해외주식은 같은 ‘주식’ 그룹이라 합쳐서 250만원 한 번만 받습니다.</p></details></div>
+      <p class="source">근거: 「소득세법」 제55조(세율)·제89조(1세대 1주택 비과세)·제94조(양도소득의 범위)·제95조(장기보유 특별공제)·제103조(양도소득 기본공제)·제104조(세율·다주택 중과), 「소득세법 시행령」 제154조(1세대 1주택 비과세 요건)·제159조의4(표2 공제율)·제160조(고가주택 안분)·제167조의8(대주주 요건), 국세청 양도소득세 세액계산 흐름도·주식 양도소득세 안내, 2026년 세제개편안(2026.8.3.) 및 2026.12.2. 국회 본회의 통과 개정안(공포 전) 확인. 2026년 12월 16일 확인.<br>이 계산 결과는 참고용이며 법적 효력이 없습니다. 감면·세액공제, 같은 해 여러 건의 합산, 필요경비 증빙, 비사업용 토지, 미등기 자산, 지방소득세 중과 등은 반영하지 못했거나 개별 사안에 따라 달라질 수 있습니다. 실제 신고 전에는 국세청 홈택스 모의계산 또는 세무사 상담으로 확인하세요.</p>
+    </article>
+  </div>
+</section>
+
+<section class="related">
+  <div class="wrap">
+    <h2>함께 쓰면 좋은 계산기</h2>
+    <div class="related-grid"><a class="related-link" href="house-acqtax.html"><span>주택 취득세 계산기</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="related-link" href="gifttax.html"><span>증여세 계산기</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="related-link" href="dividend-tax.html"><span>배당·이자 금융소득세 계산기</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+  </div>
+</section>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a class="brand" href="../index.html">
+          <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M7 7.5h10M7 12h10M7 16.5h6"/></svg></span>
+          <span class="brand-text"><strong>하루셈</strong><span>HARUSEM</span></span>
+        </a>
+        <p>매일 쓰는 생활·급여·장사 계산을 한곳에 모았습니다. 법령과 공시를 직접 확인해 요율을 반영하고, 계산 과정을 숨기지 않습니다.</p>
+      </div>
+      <div class="footer-col">
+        <h3>직장인·육아</h3>
+        <a href="../calculators/severance.html">퇴직금</a><a href="../calculators/unemployment.html">실업급여</a><a href="../calculators/parental.html">육아휴직 급여</a><a href="../calculators/annual.html">연차·연차수당</a><a href="../calculators/halfday.html">4시간 반차 휴게</a><a href="../calculators/salary.html">연봉 실수령액</a><a href="../calculators/weeklyholiday.html">주휴수당</a><a href="../calculators/insurance4.html">4대보험</a><a href="../calculators/overtime.html">초과근무 수당</a><a href="../calculators/reverse-salary.html">실수령 역산</a>
+      </div>
+      <div class="footer-col">
+        <h3>사장님·N잡러</h3>
+        <a href="../calculators/market.html">마켓 마진</a><a href="../calculators/delivery.html">배달앱 마진</a><a href="../calculators/vat.html">부가세 10%</a><a href="../calculators/withholding.html">3.3% 원천징수</a>
+      </div>
+      <div class="footer-col">
+        <h3>생활·금융</h3>
+        <a href="../calculators/loan.html">대출 이자</a><a href="../calculators/deposit.html">예금·적금</a><a href="../calculators/renttax.html">월세 세액공제</a><a href="../calculators/insuredep.html">피부양자 자격</a><a href="../calculators/cardtax.html">카드 소득공제</a><a href="../calculators/irptax.html">연금저축·IRP</a><a href="../calculators/hometown.html">고향사랑기부</a><a href="../calculators/medicaltax.html">의료비·교육비</a><a href="../calculators/car-acqtax.html">자동차 취득세</a><a href="../calculators/cartax.html">자동차세</a><a href="../calculators/jeonse-rent.html">전월세 전환</a><a href="../calculators/brokerage.html">중개수수료</a><a href="../calculators/house-acqtax.html">주택 취득세</a><a href="../calculators/gifttax.html">증여세</a><a href="../calculators/housing-point.html">청약가점</a><a href="../calculators/national-pension.html">국민연금 예상액</a><a href="../calculators/capital-gain.html">양도소득세</a><a href="../calculators/dividend-tax.html">배당·이자 세금</a>
+      </div>
+      <div class="footer-col">
+        <h3>하루셈</h3>
+        <a href="../guide.html">이용안내</a>
+        <a href="../about.html">소개</a>
+        <a href="../privacy.html">개인정보처리방침</a>
+        <a href="https://github.com/plannerday/harusem/issues" rel="noopener" target="_blank">오류 제보</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>© 2026 하루셈. 이 사이트의 계산 결과는 참고용이며 법적 효력이 없습니다. 실제 급여·세액·수급액은 회사 규정, 개인 상황, 관할 기관의 심사에 따라 달라질 수 있습니다.</p>
+      <p>요율 확인일 2026-12-16</p>
+    </div>
+  </div>
+</footer>
+<script src="../assets/js/app.js"></script>
+</body>
+</html>
