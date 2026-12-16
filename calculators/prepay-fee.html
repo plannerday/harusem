@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>중도상환수수료 계산기 2026 — 3년 부과·잔존일수 계산, 은행별 요율 0.11~0.96% | 하루셈</title>
+<meta name="description" content="중도상환금액 × 수수료율 × 잔존일수 ÷ 부과기간(3년)으로 중도상환수수료를 계산합니다. 2025년 1월 13일 개편으로 절반 수준이 된 시중은행 요율과 3년 경과 면제, 경과 시점별 수수료 감소까지 보여 줍니다.">
+<link rel="canonical" href="https://plannerday.github.io/harusem/calculators/prepay-fee.html">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="author" content="하루셈">
+<meta name="theme-color" content="#0a352b">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="하루셈">
+<meta property="og:title" content="중도상환수수료 계산기 2026 — 3년 부과·잔존일수 계산, 은행별 요율 0.11~0.96% | 하루셈">
+<meta property="og:description" content="중도상환금액 × 수수료율 × 잔존일수 ÷ 부과기간(3년)으로 중도상환수수료를 계산합니다. 2025년 1월 13일 개편으로 절반 수준이 된 시중은행 요율과 3년 경과 면제, 경과 시점별 수수료 감소까지 보여 줍니다.">
+<meta property="og:url" content="https://plannerday.github.io/harusem/calculators/prepay-fee.html">
+<meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="중도상환수수료 계산기 2026 — 3년 부과·잔존일수 계산, 은행별 요율 0.11~0.96% | 하루셈">
+<meta name="twitter:description" content="중도상환금액 × 수수료율 × 잔존일수 ÷ 부과기간(3년)으로 중도상환수수료를 계산합니다. 2025년 1월 13일 개편으로 절반 수준이 된 시중은행 요율과 3년 경과 면제, 경과 시점별 수수료 감소까지 보여 줍니다.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../favicon.svg">
+<link rel="stylesheet" href="../assets/css/style.css">
+<script>document.documentElement.classList.add('js');</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "WebApplication", "name": "대출 중도상환수수료 계산기", "url": "https://plannerday.github.io/harusem/calculators/prepay-fee.html", "applicationCategory": "FinanceApplication", "operatingSystem": "All", "inLanguage": "ko-KR", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "KRW"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "홈", "item": "https://plannerday.github.io/harusem/"}, {"@type": "ListItem", "position": 2, "name": "생활·금융", "item": "https://plannerday.github.io/harusem/#calculators"}, {"@type": "ListItem", "position": 3, "name": "대출 중도상환수수료 계산기", "item": "https://plannerday.github.io/harusem/calculators/prepay-fee.html"}]}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "3년이 지나면 정말 0원인가요?", "acceptedAnswer": {"@type": "Answer", "text": "네. 금융소비자보호법은 대출일부터 3년 이내 상환에만 중도상환수수료를 받을 수 있게 하고, 은행도 부과기간을 3년으로 정합니다. 30년 만기 대출이라도 3년째 되는 날 이후에는 중도상환수수료가 없습니다. 다만 일부 상품은 별도 약정이 있을 수 있으니 약정서의 ‘중도상환수수료’ 조항을 확인하세요."}}, {"@type": "Question", "name": "일부만 갚아도 수수료를 내나요?", "acceptedAnswer": {"@type": "Answer", "text": "냅니다. 수수료는 실제로 갚는 금액에 비례합니다. 1억을 갚으면 1억 기준, 3천만원만 갚으면 3천만원 기준입니다. 상환 금액이 적으면 수수료도 그만큼 적습니다."}}, {"@type": "Question", "name": "기존 대출에도 새 요율이 적용되나요?", "acceptedAnswer": {"@type": "Answer", "text": "아니요. 요율은 신규·대환 약정 시점의 값이 만기까지 유지됩니다. 2025년 1월 13일 이전에 받은 대출은 종전 요율(주택담보 고정 1.4% 등)이, 2025년에 받은 대출은 그해 공시 요율이 적용됩니다. 갈아타기를 하면 새 대출의 요율이 적용됩니다."}}, {"@type": "Question", "name": "대환대출하면 수수료가 두 번 나오나요?", "acceptedAnswer": {"@type": "Answer", "text": "기존 대출을 중도상환하므로 기존 대출의 수수료가 한 번 발생하고, 새 대출은 새 약정의 요율로 다시 시작합니다. 다만 새 대출을 받은 뒤 바로 갚지 않으면 새 대출의 수수료는 발생하지 않습니다. 금리 차이로 아끼는 이자와 기존 대출 수수료를 비교해 판단하세요."}}, {"@type": "Question", "name": "마이너스통장도 수수료가 있나요?", "acceptedAnswer": {"@type": "Answer", "text": "마이너스통장은 신용대출로 분류돼 신용대출 요율이 적용됩니다. 2026년 기준 대부분 은행이 0.01~0.20% 수준이라 실제 부담은 매우 작습니다. 다만 한도 약정을 해지할 때 별도 수수료가 있는지 약정서를 확인하세요."}}]}]</script>
+</head>
+<body>
+<a class="skip-link" href="#main">본문으로 바로가기</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="../index.html" aria-label="하루셈 홈">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M7 7.5h10M7 12h10M7 16.5h6"/></svg></span>
+      <span class="brand-text"><strong>하루셈</strong><span>HARUSEM</span></span>
+    </a>
+    <button class="nav-toggle" type="button" data-nav-toggle aria-expanded="false" aria-label="메뉴 열기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="nav" aria-label="주요 메뉴">
+      <a href="../index.html#calculators" class="is-current">계산기</a>
+      <a href="../guide.html">이용안내</a>
+      <a href="../about.html">소개</a>
+      <a href="../privacy.html">개인정보</a>
+      <span class="nav-year">2026년 요율 기준</span>
+    </nav>
+  </div>
+</header>
+<main id="main">
+<section class="page-hero">
+  <div class="wrap">
+    <nav class="crumb" aria-label="위치"><a href="../index.html">홈</a><span class="sep">/</span><a href="../index.html#calculators">생활·금융</a><span class="sep">/</span><span>대출 중도상환수수료 계산기</span></nav>
+    <h1 class="page-title">대출 중도상환수수료 계산기</h1>
+    <p class="page-lede">대출을 일찍 갚을 때 내는 중도상환수수료가 얼마인지, 지금 갚는 것과 6개월 뒤 갚는 것이 얼마나 다른지 계산합니다. 2026년 공시 요율과 3년 면제 기준을 반영했습니다.</p>
+    <div class="meta-chips"><span class="chip">근거 「금융소비자 보호에 관한 법률」 제20조·감독규정</span><span class="chip">2025.1.13 요율 개편 · 2026.1.1 상호금융 확대</span><span class="chip">부과기간 3년 · 잔존일수 비례</span><span class="chip">업데이트 <strong>2026-12-17</strong></span></div>
+  </div>
+</section>
+
+<section class="calc-section">
+  <div class="wrap">
+    <div class="calc-layout">
+      <div class="panel">
+<form class="calc-form" data-calc="prepay-fee" novalidate>
+  <div class="field">
+    <label for="pf-type">대출 종류 <small>2026년 공시 요율 예시</small></label>
+    <select class="select" id="pf-type" name="type">
+      <option value="mortgage-fixed" selected>주택담보대출 · 고정금리 (0.75%)</option>
+      <option value="mortgage-var">주택담보대출 · 변동금리 (0.55%)</option>
+      <option value="credit-var">신용대출 · 변동금리 (0.11%)</option>
+      <option value="credit-fixed">신용대출 · 고정금리 (0.18%)</option>
+      <option value="guarantee-var">전세자금 등 보증서 대출 (0.54%)</option>
+      <option value="custom">직접 입력</option>
+    </select>
+    <p class="hint">KB국민은행 2026년 1월 1일 이후 신규 취급 기준입니다. 은행마다 다르고, 이미 받은 대출은 약정 당시 요율이 그대로 적용됩니다.</p>
+  </div>
+  <div class="field">
+    <label for="pf-rate">적용 수수료율</label>
+    <div class="field-unit"><input class="input" type="text" inputmode="decimal" id="pf-rate" name="rate" value="0.75"><span class="unit">%</span></div>
+    <p class="hint">약정서에 적힌 중도상환수수료율입니다. 은행은 매년 1월 요율을 다시 공시하고, 그해 신규 대출에만 적용합니다.</p>
+  </div>
+  <div class="field-grid">
+    <div class="field">
+      <label for="pf-principal">대출 원금</label>
+      <div class="field-unit"><input class="input" type="text" inputmode="numeric" id="pf-principal" name="principal" value="300000000"><span class="unit">원</span></div>
+    </div>
+    <div class="field">
+      <label for="pf-amount">중도상환 금액</label>
+      <div class="field-unit"><input class="input" type="text" inputmode="numeric" id="pf-amount" name="amount" value="100000000"><span class="unit">원</span></div>
+    </div>
+  </div>
+  <div class="field-grid">
+    <div class="field">
+      <label for="pf-start">대출 실행일</label>
+      <input class="input" type="date" id="pf-start" name="start" value="2025-06-02">
+    </div>
+    <div class="field">
+      <label for="pf-pay">상환 예정일</label>
+      <input class="input" type="date" id="pf-pay" name="pay" value="2026-12-17">
+    </div>
+  </div>
+  <div class="field">
+    <label for="pf-term">대출 기간</label>
+    <select class="select" id="pf-term" name="term">
+      <option value="10">10년</option>
+      <option value="15">15년</option>
+      <option value="20">20년</option>
+      <option value="30" selected>30년</option>
+      <option value="40">40년</option>
+      <option value="50">50년</option>
+    </select>
+    <p class="hint">대출 기간이 3년을 넘으면 계산의 분모는 실제 만기가 아니라 <strong>대출일부터 3년째 되는 날</strong>까지입니다.</p>
+  </div>
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit">수수료 계산하기</button>
+    <button class="btn btn-ghost" type="button" data-reset>초기화</button>
+  </div>
+</form>
+</div>
+      
+<aside class="result" data-result-for="prepay-fee" aria-live="polite">
+  <div class="result-head"><span class="result-eyebrow">예상 중도상환수수료</span><span class="result-badge">잔존일수 기준</span></div>
+  <p class="result-big"><span data-out="total">0</span><span class="unit">원</span></p>
+  <p class="result-sub" data-out="sub">계산 중</p>
+  <dl class="result-rows">
+    <div><dt>중도상환 금액</dt><dd data-out="amount">—</dd></div>
+    <div><dt>적용 수수료율</dt><dd data-out="rate">—</dd></div>
+    <div><dt>대출 실행 후 경과</dt><dd data-out="elapsed">—</dd></div>
+    <div><dt>부과기간 전체</dt><dd data-out="period">—</dd></div>
+    <div><dt>잔존일수</dt><dd data-out="remain">—</dd></div>
+    <div><dt>수수료 (부과 상한)</dt><dd data-out="cap">—</dd></div>
+    <div><dt>3년 경과 여부</dt><dd data-out="exempt">—</dd></div>
+    <div><dt>면제까지 남은 기간</dt><dd data-out="left">—</dd></div>
+    <div><dt>상환 후 남는 원금</dt><dd data-out="balance">—</dd></div>
+  </dl>
+  <div class="result-table" data-out="table"></div>
+  <p class="result-note" data-out="note"></p>
+</aside>
+
+    </div>
+  </div>
+</section>
+
+
+<section class="article-section">
+  <div class="wrap">
+    <article class="article">
+      
+<h2>중도상환수수료는 어떻게 계산하나요</h2>
+<p>은행은 만기 전에 원금을 갚으면 남은 기간에 받을 이자를 놓칩니다. 그래서 대출을 일찍 갚을 때 그 손실을 메우는 비용을 받는데, 이것이 중도상환수수료입니다. 「금융소비자 보호에 관한 법률」은 원칙적으로 이 수수료 부과를 금지하면서, <strong>대출일부터 3년 이내에 상환하는 경우</strong>만 예외로 허용합니다. 3년이 지나면 법적으로 받을 수 없습니다.</p>
+<div class="formula">
+  <b>중도상환수수료</b> = 중도상환금액 × 수수료율 × (잔존일수 ÷ 대출기간)<br>
+  잔존일수 = 상환일부터 만기일까지 (대출기간이 3년을 넘으면 ‘대출일부터 3년째 되는 날’을 만기로 봄)<br>
+  대출기간 = 대출 실행일부터 그 만기일까지
+</div>
+<p>핵심은 <strong>분모가 실제 만기가 아니라 3년</strong>이라는 점입니다. 30년 만기 주택담보대출이라도 수수료 계산의 대출기간은 3년(1,095일 안팎)이고, 그래서 1년 6개월 뒤에 갚으면 수수료율의 절반가량만 냅니다. 실행 직후 갚으면 수수료율 전액, 3년째 되는 날 갚으면 0원입니다.</p>
+
+<h3>2025년 개편으로 요율이 절반이 됐습니다</h3>
+<p>2025년 1월 13일부터 금융위원회의 <strong>실비용 내 부과 원칙</strong>이 시행됐습니다. 은행은 자금운용 차질에 따른 기회비용과 대출 행정·모집비용만 반영할 수 있고, 그 밖의 항목을 더하면 불공정영업행위가 됩니다. 요율은 매년 1월 각 협회에 공시합니다.</p>
+<div class="table-wrap">
+<table class="data">
+  <caption>은행권 가계대출 중도상환수수료율 평균 · 금융위원회 2025.1.9 보도자료</caption>
+  <thead><tr><th>구분</th><th class="num">개편 전</th><th class="num">개편 후</th></tr></thead>
+  <tbody>
+    <tr><td>주택담보대출 (고정금리)</td><td class="num">1.43%</td><td class="num">0.56%</td></tr>
+    <tr><td>주택담보대출 (변동금리)</td><td class="num">1.25%</td><td class="num">0.55%</td></tr>
+    <tr><td>신용대출 (변동금리)</td><td class="num">0.83%</td><td class="num">0.11%</td></tr>
+    <tr><td>신용대출 (고정금리)</td><td class="num">0.95%</td><td class="num">0.12%</td></tr>
+  </tbody>
+</table>
+</div>
+<p>2026년 1월 1일부터는 요율이 다시 산정됐고, 농협·수협·새마을금고 같은 <strong>상호금융권도 이 방식이 적용</strong>됩니다. 2026년 공시 기준 5대 은행의 주택담보대출 요율은 고정금리 0.63~0.75%, 변동금리 0.55~0.95% 수준이고, 신용대출은 0.01~0.20%로 사실상 사라졌습니다. 카카오뱅크는 주택담보대출 0%, 케이뱅크는 고정금리 0%입니다.</p>
+
+<h3>계산 예시: 3억 대출, 1년 6개월 뒤 1억 상환</h3>
+<p>2025년 6월 2일 실행한 30년 만기 주택담보대출(고정금리 0.75%)에서 2026년 12월 17일에 1억원을 갚는 경우입니다. 부과기간은 실행일부터 2028년 6월 2일까지 1,096일이고, 상환일부터 남은 기간은 533일입니다.</p>
+<div class="table-wrap">
+<table class="data">
+  <thead><tr><th>항목</th><th class="num">값</th></tr></thead>
+  <tbody>
+    <tr><td>중도상환금액</td><td class="num">100,000,000원</td></tr>
+    <tr><td>적용 수수료율</td><td class="num">0.75%</td></tr>
+    <tr><td>잔존일수 ÷ 부과기간</td><td class="num">533 / 1,096 = 48.6%</td></tr>
+    <tr><td>부과 상한 (실행 직후 상환 시)</td><td class="num">750,000원</td></tr>
+  </tbody>
+  <tfoot><tr><td>실제 수수료</td><td class="num">약 364,740원</td></tr></tfoot>
+</table>
+</div>
+<p>실행 직후 갚았다면 75만원이었을 수수료가 36만원대로 줄었습니다. 6개월만 더 기다려 갚으면 잔존일수가 350일 안팎으로 떨어져 24만원 수준이 됩니다. 3년이 지나면 0원입니다.</p>
+
+<h3>수수료를 피하거나 줄이는 방법</h3>
+<ul>
+  <li><strong>3년을 기다립니다.</strong> 부과기간이 지나면 어떤 금액을 갚아도 수수료가 없습니다. 급하지 않다면 상환 시점을 늦추는 것이 가장 확실합니다.</li>
+  <li><strong>일부만 갚습니다.</strong> 수수료는 갚는 금액에 비례합니다. 여윳돈 전부가 아니라 일부만 상환하면 수수료도 그만큼 줄어듭니다.</li>
+  <li><strong>요율이 낮은 은행으로 갈아탑니다.</strong> 대환대출도 기존 대출의 중도상환수수료가 발생합니다. 다만 새 대출 금리 인하 폭이 수수료보다 크면 이득입니다. 2026년 기준 인터넷은행은 요율이 0%에 가깝습니다.</li>
+  <li><strong>보금자리론 등 정책 상품</strong>은 요율 계산이 다릅니다. 한국주택금융공사 상품은 0.5%를 한도로 3년간 부과하고, 사회적 배려층·3자녀 이상 다자녀·전세사기피해자는 면제합니다.</li>
+  <li><strong>약정서를 먼저 확인합니다.</strong> 요율은 신규·대환 약정 시점 기준으로 고정되고, 금리나 담보를 바꿔도 달라지지 않습니다. 지금 가진 대출의 요율은 대출거래약정서에 적혀 있습니다.</li>
+</ul>
+
+      <h2>자주 묻는 질문</h2>
+      <div class="faq"><details><summary>3년이 지나면 정말 0원인가요?</summary><p>네. 금융소비자보호법은 대출일부터 3년 이내 상환에만 중도상환수수료를 받을 수 있게 하고, 은행도 부과기간을 3년으로 정합니다. 30년 만기 대출이라도 3년째 되는 날 이후에는 중도상환수수료가 없습니다. 다만 일부 상품은 별도 약정이 있을 수 있으니 약정서의 ‘중도상환수수료’ 조항을 확인하세요.</p></details><details><summary>일부만 갚아도 수수료를 내나요?</summary><p>냅니다. 수수료는 실제로 갚는 금액에 비례합니다. 1억을 갚으면 1억 기준, 3천만원만 갚으면 3천만원 기준입니다. 상환 금액이 적으면 수수료도 그만큼 적습니다.</p></details><details><summary>기존 대출에도 새 요율이 적용되나요?</summary><p>아니요. 요율은 신규·대환 약정 시점의 값이 만기까지 유지됩니다. 2025년 1월 13일 이전에 받은 대출은 종전 요율(주택담보 고정 1.4% 등)이, 2025년에 받은 대출은 그해 공시 요율이 적용됩니다. 갈아타기를 하면 새 대출의 요율이 적용됩니다.</p></details><details><summary>대환대출하면 수수료가 두 번 나오나요?</summary><p>기존 대출을 중도상환하므로 기존 대출의 수수료가 한 번 발생하고, 새 대출은 새 약정의 요율로 다시 시작합니다. 다만 새 대출을 받은 뒤 바로 갚지 않으면 새 대출의 수수료는 발생하지 않습니다. 금리 차이로 아끼는 이자와 기존 대출 수수료를 비교해 판단하세요.</p></details><details><summary>마이너스통장도 수수료가 있나요?</summary><p>마이너스통장은 신용대출로 분류돼 신용대출 요율이 적용됩니다. 2026년 기준 대부분 은행이 0.01~0.20% 수준이라 실제 부담은 매우 작습니다. 다만 한도 약정을 해지할 때 별도 수수료가 있는지 약정서를 확인하세요.</p></details></div>
+      <p class="source">근거: 「금융소비자 보호에 관한 법률」 제20조 제1항 제4호 나목, 같은 법 감독규정 제14조(중도상환수수료 실비용 내 부과), 금융위원회 「1월 13일 신규 대출부터 중도상환수수료율이 인하됩니다」 보도자료(2025.1.9)·주요 Q&A, KB국민은행 중도상환수수료 공시(2026.1.1 시행)·2026년 가계 중도상환수수료율 안내(2025.12.31), 은행연합회 소비자포털 대출관련 중도상환수수료율 비교공시(2026), 한국주택금융공사 보금자리론 상품안내(중도상환수수료 0.5% 한도·3년). 2026년 12월 17일 확인.<br>이 계산 결과는 참고용입니다. 실제 수수료는 약정서상 요율, 은행의 일수 계산·원 단위 처리, 상품별 특약에 따라 달라지므로 상환 전에 거래 은행에 확인하세요.</p>
+    </article>
+  </div>
+</section>
+
+<section class="related">
+  <div class="wrap">
+    <h2>함께 쓰면 좋은 계산기</h2>
+    <div class="related-grid"><a class="related-link" href="loan.html"><span>대출 이자·월 상환금 계산기</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="related-link" href="bogeumjari.html"><span>보금자리론·정책 주담대 상환액 계산기</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="related-link" href="dsr.html"><span>스트레스 DSR 대출 한도 계산기</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+  </div>
+</section>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a class="brand" href="../index.html">
+          <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M7 7.5h10M7 12h10M7 16.5h6"/></svg></span>
+          <span class="brand-text"><strong>하루셈</strong><span>HARUSEM</span></span>
+        </a>
+        <p>매일 쓰는 생활·급여·장사 계산을 한곳에 모았습니다. 법령과 공시를 직접 확인해 요율을 반영하고, 계산 과정을 숨기지 않습니다.</p>
+      </div>
+      <div class="footer-col">
+        <h3>직장인·육아</h3>
+        <a href="../calculators/severance.html">퇴직금</a><a href="../calculators/unemployment.html">실업급여</a><a href="../calculators/parental.html">육아휴직 급여</a><a href="../calculators/annual.html">연차·연차수당</a><a href="../calculators/halfday.html">4시간 반차 휴게</a><a href="../calculators/salary.html">연봉 실수령액</a><a href="../calculators/weeklyholiday.html">주휴수당</a><a href="../calculators/insurance4.html">4대보험</a><a href="../calculators/overtime.html">초과근무 수당</a><a href="../calculators/reverse-salary.html">실수령 역산</a><a href="../calculators/family-leave.html">경조·가족휴가</a>
+      </div>
+      <div class="footer-col">
+        <h3>사장님·N잡러</h3>
+        <a href="../calculators/market.html">마켓 마진</a><a href="../calculators/delivery.html">배달앱 마진</a><a href="../calculators/vat.html">부가세 10%</a><a href="../calculators/withholding.html">3.3% 원천징수</a><a href="../calculators/employer-cost.html">인건비 총액</a>
+      </div>
+      <div class="footer-col">
+        <h3>생활·금융</h3>
+        <a href="../calculators/loan.html">대출 이자</a><a href="../calculators/deposit.html">예금·적금</a><a href="../calculators/renttax.html">월세 세액공제</a><a href="../calculators/insuredep.html">피부양자 자격</a><a href="../calculators/cardtax.html">카드 소득공제</a><a href="../calculators/irptax.html">연금저축·IRP</a><a href="../calculators/hometown.html">고향사랑기부</a><a href="../calculators/medicaltax.html">의료비·교육비</a><a href="../calculators/car-acqtax.html">자동차 취득세</a><a href="../calculators/cartax.html">자동차세</a><a href="../calculators/jeonse-rent.html">전월세 전환</a><a href="../calculators/brokerage.html">중개수수료</a><a href="../calculators/house-acqtax.html">주택 취득세</a><a href="../calculators/gifttax.html">증여세</a><a href="../calculators/housing-point.html">청약가점</a><a href="../calculators/national-pension.html">국민연금 예상액</a><a href="../calculators/capital-gain.html">양도소득세</a><a href="../calculators/dividend-tax.html">배당·이자 세금</a><a href="../calculators/dsr.html">스트레스 DSR</a><a href="../calculators/inheritance-tax.html">상속세</a><a href="../calculators/nhis-local.html">지역가입자 건보</a><a href="../calculators/prepay-fee.html">중도상환수수료</a><a href="../calculators/bogeumjari.html">보금자리론</a><a href="../calculators/pension-payout.html">퇴직연금 수령</a>
+      </div>
+      <div class="footer-col">
+        <h3>하루셈</h3>
+        <a href="../guide.html">이용안내</a>
+        <a href="../about.html">소개</a>
+        <a href="../privacy.html">개인정보처리방침</a>
+        <a href="https://github.com/plannerday/harusem/issues" rel="noopener" target="_blank">오류 제보</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>© 2026 하루셈. 이 사이트의 계산 결과는 참고용이며 법적 효력이 없습니다. 실제 급여·세액·수급액은 회사 규정, 개인 상황, 관할 기관의 심사에 따라 달라질 수 있습니다.</p>
+      <p>요율 확인일 2026-12-17</p>
+    </div>
+  </div>
+</footer>
+<script src="../assets/js/app.js"></script>
+</body>
+</html>

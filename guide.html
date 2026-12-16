@@ -55,7 +55,7 @@
   <div class="wrap narrow prose">
     <h2>사용법</h2>
     <ol>
-      <li><strong>계산기를 고릅니다.</strong> 홈에서 직장인·육아, 사장님·N잡러, 생활·금융 탭을 누르면 36개 계산기가 나옵니다.</li>
+      <li><strong>계산기를 고릅니다.</strong> 홈에서 직장인·육아, 사장님·N잡러, 생활·금융 탭을 누르면 40개 계산기가 나옵니다.</li>
       <li><strong>값을 입력합니다.</strong> 금액과 날짜를 넣으면 결과가 바로 바뀝니다. 버튼을 따로 누를 필요가 없습니다.</li>
       <li><strong>계산 과정을 확인합니다.</strong> 결과 카드 아래에 평균임금, 상한·하한 적용, 통상임금 환산 같은 중간 값이 함께 표시됩니다.</li>
     </ol>
@@ -115,6 +115,11 @@
           <tr><td>지역가입자 건강보험</td><td>소득월액 7.19% + 재산 점수 × 211.5원 · 재산 공제 1억 · 최저 20,160원·상한 4,591,740원</td><td>국민건강보험법 시행령 별표 4·2026년 보험료율 고시</td></tr>
           <tr><td>장기요양보험</td><td>0.9448% · 건강보험료의 13.14%로 함께 고지</td><td>노인장기요양보험법 시행령 제4조</td></tr>
           <tr><td>사업주 인건비</td><td>4대보험 사업주 몫 약 10.6% + 퇴직금 적립 8.33% → 월급의 약 19% 추가</td><td>국민연금법·고용산재보험료징수법·근로자퇴직급여법</td></tr>
+          <tr><td>중도상환수수료</td><td>3년 이내 상환에만 부과 · 잔존일수 비례 · 2026년 주담대 0.55~0.96%, 신용대출 0.01~0.20%</td><td>금소법 제20조·감독규정, 은행연합회 공시</td></tr>
+          <tr><td>보금자리론</td><td>아낌e 10년 5.00% ~ 50년 5.30%(u·t +0.10%p) · 한도 3.6억(다자녀 4억·생애최초 4.2억) · LTV 70%·DTI 60%</td><td>한국주택금융공사 상품안내·금리안내(2026.12)</td></tr>
+          <tr><td>배우자 출산전후휴가</td><td>20일 전부 유급 · 3회 분할 · 출산예정일 50일 전~출산 후 120일</td><td>남녀고용평등법 제18조의2</td></tr>
+          <tr><td>가족휴가</td><td>배우자 유산·사산 5일(최초 3일 유급) · 난임치료 연 6일(최초 4일 유급) · 가족돌봄 연 10일(무급)</td><td>남녀고용평등법 제18조의3·제18조의4·제22조의2</td></tr>
+          <tr><td>퇴직연금 연금수령</td><td>퇴직소득세 70%(1~10년차)·60%(11~20년차)·50%(21년차~, 2026.1.1~) · 연금소득세 5.5·4.4·3.3%</td><td>소득세법 제129조·시행령 제40조의2</td></tr>
         </tbody>
       </table>
     </div>
@@ -160,6 +165,10 @@
           <tr><td><a href="calculators/inheritance-tax.html">상속세</a></td><td>총재산 − 채무·장례비 → 일괄 5억 or 기초+인적 → 배우자·금융재산공제 → 10~50% 누진 − 신고세액공제 3%</td></tr>
           <tr><td><a href="calculators/nhis-local.html">지역가입자 건보</a></td><td>소득월액 × 7.19% + 재산점수(211.5원) · 재산 1억 공제·전월세 30% 평가 · 장기요양 13.14%</td></tr>
           <tr><td><a href="calculators/employer-cost.html">사장님 인건비</a></td><td>월급 + 사업주 4대보험(연금 4.75%·건강 3.595%·고용 1.15%·산재 업종별) + 퇴직금 1/12 + 주휴수당</td></tr>
+          <tr><td><a href="calculators/prepay-fee.html">중도상환수수료</a></td><td>중도상환금액 × 요율 × 잔존일수 ÷ 3년(부과기간) · 3년 경과 면제 · 은행별 2026년 요율</td></tr>
+          <tr><td><a href="calculators/bogeumjari.html">보금자리론</a></td><td>공시 기본금리 + 규제지역 0.2%p − 우대(최대 1.0%p) · 원리금균등·원금균등·체증식 · 한도 min(3.6억, LTV 70%, DTI 60%)</td></tr>
+          <tr><td><a href="calculators/family-leave.html">경조·가족휴가</a></td><td>max(법정 휴가, 회사 경조휴가) · 배우자 출산 20일·난임 6일·가족돌봄 10일 · 달력일·근무일 기준 선택</td></tr>
+          <tr><td><a href="calculators/pension-payout.html">퇴직연금 수령</a></td><td>일시금 퇴직소득세(근속연수공제·환산급여공제·기본세율 ÷12×근속) vs 연금 수령 70·60·50% + 연금소득세 5.5·4.4·3.3%</td></tr>
         </tbody>
       </table>
     </div>
@@ -193,6 +202,10 @@
       <li><strong>상속세</strong>는 재산 평가액과 공제 요건에서 갈립니다. 부동산 시가, 사전증여 합산, 배우자 분할·신고 여부, 세대생략 할증에 따라 금액이 크게 달라지므로 신고 전에 세무 전문가 확인이 필요합니다.</li>
       <li><strong>지역가입자 건보료</strong>는 공단이 보유한 소득·재산 자료로 확정됩니다. 경감(노인·장애인·한부모·농어촌 22%)과 소득·재산 조정 신청 결과에 따라 고지액이 달라집니다.</li>
       <li><strong>인건비</strong>는 산재보험 고지 요율과 사업장 규모, 임금 구성에 따라 달라집니다. 연차수당·상여·임금채권부담금(0.09%)·두루누리 지원은 계산에 넣지 않았습니다.</li>
+      <li><strong>중도상환수수료</strong>는 약정서상 요율과 은행의 일수 계산에 따라 몇백 원 차이가 날 수 있습니다. 이미 받은 대출은 약정 당시 요율이 그대로 적용되고, 보금자리론 등 주택금융공사 상품은 0.5% 한도로 따로 계산합니다.</li>
+      <li><strong>보금자리론</strong> 금리는 매월 공시되어 신청 시점에 따라 달라지고, 실제 한도는 담보 평가액·신용점수·우대요건에 따라 더 낮아질 수 있습니다. 다자녀 4억·생애최초 4.2억원 한도는 계산기에 넣지 않았습니다.</li>
+      <li><strong>경조휴가</strong>는 법정 휴가가 아니라 취업규칙 사항이라, 같은 사건도 회사마다 일수와 유급 여부가 다릅니다. 가족돌봄휴가는 회사와 합의하면 유급으로 쓸 수 있습니다.</li>
+      <li><strong>퇴직연금 수령 비교</strong>는 운용수익과 중간정산·임원 퇴직금 한도를 반영하지 않습니다. 연금소득이 연 1,500만원을 넘으면 종합과세될 수 있어 실제 세금이 달라집니다.</li>
     </ul>
 
     <h2>자주 묻는 질문</h2>
@@ -216,7 +229,7 @@
       </div>
       <div class="footer-col">
         <h3>직장인·육아</h3>
-        <a href="calculators/severance.html">퇴직금</a><a href="calculators/unemployment.html">실업급여</a><a href="calculators/parental.html">육아휴직 급여</a><a href="calculators/annual.html">연차·연차수당</a><a href="calculators/halfday.html">4시간 반차 휴게</a><a href="calculators/salary.html">연봉 실수령액</a><a href="calculators/weeklyholiday.html">주휴수당</a><a href="calculators/insurance4.html">4대보험</a><a href="calculators/overtime.html">초과근무 수당</a><a href="calculators/reverse-salary.html">실수령 역산</a>
+        <a href="calculators/severance.html">퇴직금</a><a href="calculators/unemployment.html">실업급여</a><a href="calculators/parental.html">육아휴직 급여</a><a href="calculators/annual.html">연차·연차수당</a><a href="calculators/halfday.html">4시간 반차 휴게</a><a href="calculators/salary.html">연봉 실수령액</a><a href="calculators/weeklyholiday.html">주휴수당</a><a href="calculators/insurance4.html">4대보험</a><a href="calculators/overtime.html">초과근무 수당</a><a href="calculators/reverse-salary.html">실수령 역산</a><a href="calculators/family-leave.html">경조·가족휴가</a>
       </div>
       <div class="footer-col">
         <h3>사장님·N잡러</h3>
@@ -224,7 +237,7 @@
       </div>
       <div class="footer-col">
         <h3>생활·금융</h3>
-        <a href="calculators/loan.html">대출 이자</a><a href="calculators/deposit.html">예금·적금</a><a href="calculators/renttax.html">월세 세액공제</a><a href="calculators/insuredep.html">피부양자 자격</a><a href="calculators/cardtax.html">카드 소득공제</a><a href="calculators/irptax.html">연금저축·IRP</a><a href="calculators/hometown.html">고향사랑기부</a><a href="calculators/medicaltax.html">의료비·교육비</a><a href="calculators/car-acqtax.html">자동차 취득세</a><a href="calculators/cartax.html">자동차세</a><a href="calculators/jeonse-rent.html">전월세 전환</a><a href="calculators/brokerage.html">중개수수료</a><a href="calculators/house-acqtax.html">주택 취득세</a><a href="calculators/gifttax.html">증여세</a><a href="calculators/housing-point.html">청약가점</a><a href="calculators/national-pension.html">국민연금 예상액</a><a href="calculators/capital-gain.html">양도소득세</a><a href="calculators/dividend-tax.html">배당·이자 세금</a><a href="calculators/dsr.html">스트레스 DSR</a><a href="calculators/inheritance-tax.html">상속세</a><a href="calculators/nhis-local.html">지역가입자 건보</a>
+        <a href="calculators/loan.html">대출 이자</a><a href="calculators/deposit.html">예금·적금</a><a href="calculators/renttax.html">월세 세액공제</a><a href="calculators/insuredep.html">피부양자 자격</a><a href="calculators/cardtax.html">카드 소득공제</a><a href="calculators/irptax.html">연금저축·IRP</a><a href="calculators/hometown.html">고향사랑기부</a><a href="calculators/medicaltax.html">의료비·교육비</a><a href="calculators/car-acqtax.html">자동차 취득세</a><a href="calculators/cartax.html">자동차세</a><a href="calculators/jeonse-rent.html">전월세 전환</a><a href="calculators/brokerage.html">중개수수료</a><a href="calculators/house-acqtax.html">주택 취득세</a><a href="calculators/gifttax.html">증여세</a><a href="calculators/housing-point.html">청약가점</a><a href="calculators/national-pension.html">국민연금 예상액</a><a href="calculators/capital-gain.html">양도소득세</a><a href="calculators/dividend-tax.html">배당·이자 세금</a><a href="calculators/dsr.html">스트레스 DSR</a><a href="calculators/inheritance-tax.html">상속세</a><a href="calculators/nhis-local.html">지역가입자 건보</a><a href="calculators/prepay-fee.html">중도상환수수료</a><a href="calculators/bogeumjari.html">보금자리론</a><a href="calculators/pension-payout.html">퇴직연금 수령</a>
       </div>
       <div class="footer-col">
         <h3>하루셈</h3>

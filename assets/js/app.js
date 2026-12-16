@@ -2647,6 +2647,423 @@
     });
   }
 
+  /* ---------------- 37. 대출 중도상환수수료 ---------------- */
+  var PF_RATES = { "mortgage-fixed": 0.75, "mortgage-var": 0.55, "credit-var": 0.11, "credit-fixed": 0.18, "guarantee-var": 0.54 };
+
+  function calcPrepayFee(f, r) {
+    var type = val(f, "type") || "mortgage-fixed";
+    if (f.dataset.pfType !== type) {
+      f.dataset.pfType = type;
+      if (PF_RATES[type] !== undefined && f.elements.rate) f.elements.rate.value = PF_RATES[type];
+    }
+    var start = D(val(f, "start")), payDate = D(val(f, "pay"));
+    if (!start || !payDate) return showError(r, "대출 실행일과 상환 예정일을 모두 입력해 주세요.");
+    if (payDate < start) return showError(r, "상환 예정일이 대출 실행일보다 앞설 수 없습니다.");
+    var principal = num(f, "principal");
+    if (principal <= 0) return showError(r, "대출 원금을 입력해 주세요.");
+    var amount = Math.min(Math.max(0, num(f, "amount")), principal);
+    if (amount <= 0) return showError(r, "중도상환 금액을 입력해 주세요.");
+    var rate = Math.max(0, num(f, "rate"));
+    var years = Math.max(1, Math.round(num(f, "term")) || 30);
+    ok(r);
+
+    var threeYears = addMonths(start, 36);
+    var maturity = addMonths(start, years * 12);
+    var feeEnd = threeYears < maturity ? threeYears : maturity;
+    var period = dayDiff(start, feeEnd);
+    var elapsed = dayDiff(start, payDate);
+    var remain = dayDiff(payDate, feeEnd);
+    var cap = amount * rate / 100;
+    var fee = remain > 0 && period > 0 ? cap * remain / period : 0;
+    fee = Math.round(fee / 10) * 10;
+    var leftMonths = Math.max(0, remain) / 30.44;
+
+    var subText;
+    if (remain <= 0) subText = "부과기간 3년이 지나 수수료가 없습니다";
+    else if (remain >= period) subText = "실행 직후 상환 기준 · 부과 상한 " + won(cap);
+    else subText = "실행 후 " + fmt(elapsed) + "일 경과 · 잔존일수 " + fmt(remain) + "일 (" + pct1(remain / period * 100) + ")";
+
+    var table = '<table><thead><tr><th>상환 시점</th><th>잔존일수</th><th>수수료</th><th>상한 대비</th></tr></thead><tbody>';
+    [6, 12, 18, 24, 30, 36].forEach(function (m) {
+      var when = addMonths(start, m);
+      var rem = dayDiff(when, feeEnd);
+      var amt = rem > 0 && period > 0 ? cap * rem / period : 0;
+      var label = m < 12 ? m + "개월" : (m % 12 === 0 ? (m / 12) + "년" : Math.floor(m / 12) + "년 " + (m % 12) + "개월");
+      table += "<tr><td>" + label + " 후</td><td>" + fmt(Math.max(0, rem)) + "일</td><td>" + won(Math.round(amt / 10) * 10) + "</td><td>" + pct1(cap > 0 ? amt / cap * 100 : 0) + "</td></tr>";
+    });
+    table += "</tbody></table>";
+
+    var note = "중도상환금액 " + won(amount) + "의 " + rate + "%인 " + won(cap) + "이 부과 상한이고, 잔존일수 " + fmt(Math.max(0, remain)) + "일 ÷ 부과기간 " + fmt(period) + "일을 곱해 " + won(fee) + "을 계산했습니다. ";
+    if (remain <= 0) note += "대출 실행일부터 3년이 지나 중도상환수수료 부과기간이 끝났습니다. 금융소비자보호법은 3년 이내 상환에만 수수료를 받을 수 있게 합니다. ";
+    else note += "지금 갚지 않고 " + (Math.round(leftMonths * 10) / 10) + "개월만 더 지나면 수수료가 0원이 됩니다. ";
+    note += "대출기간이 3년을 넘어 계산의 분모는 실제 만기가 아니라 3년(" + fmt(period) + "일)입니다. ";
+    if (type !== "custom") note += "적용 요율은 2026년 공시된 은행권 예시이고, 은행·상품·약정 시점에 따라 다릅니다. ";
+    note += "이미 받은 대출은 약정 당시 요율이 그대로 적용되고, 보금자리론 등 주택금융공사 상품은 0.5% 한도로 따로 계산합니다.";
+
+    paint(r, {
+      total: fmt(fee),
+      sub: subText,
+      amount: won(amount),
+      rate: rate + "%",
+      elapsed: fmt(elapsed) + "일",
+      period: fmt(period) + "일 (3년)",
+      remain: fmt(Math.max(0, remain)) + "일",
+      cap: won(cap),
+      exempt: remain <= 0 ? "부과기간 종료 · 면제" : "부과기간 진행 중",
+      left: remain <= 0 ? "이미 3년 경과" : (Math.round(leftMonths * 10) / 10) + "개월",
+      balance: won(Math.max(0, principal - amount)),
+      table: { html: table },
+      note: note
+    });
+  }
+
+  /* ---------------- 38. 보금자리론·정책 주담대 ---------------- */
+  var BJ_BASE = { "10": 5.00, "15": 5.10, "20": 5.15, "30": 5.20, "40": 5.25, "50": 5.30 };
+
+  function bjEqual(P, mr, n) {
+    if (mr <= 0) return P / n;
+    return P * mr / (1 - Math.pow(1 + mr, -n));
+  }
+
+  /* 체증식: 1회차는 이자만, 2회차는 원리금균등의 70%, 이후 매달 같은 금액씩 증가 */
+  function bjGraduated(P, mr, n) {
+    var equal = bjEqual(P, mr, n);
+    var a1 = P * mr;
+    var a2 = equal * 0.7;
+    var v = 1 / (1 + mr);
+    var pvA1 = a1 * v, pvA2 = 0, pvk = 0, k, p;
+    for (k = 2; k <= n; k++) {
+      p = Math.pow(v, k);
+      pvA2 += a2 * p;
+      pvk += (k - 2) * p;
+    }
+    var delta = pvk > 0 ? (P - pvA1 - pvA2) / pvk : 0;
+    var bal = P, sumInterest = 0, last = a1;
+    for (k = 1; k <= n; k++) {
+      var pay = k === 1 ? a1 : a2 + (k - 2) * delta;
+      var interest = bal * mr;
+      bal -= (pay - interest);
+      sumInterest += interest;
+      last = pay;
+    }
+    return { first: a1, second: a2, delta: delta, last: last, interest: sumInterest, equal: equal };
+  }
+
+  function calcBogeumjari(f, r) {
+    var term = val(f, "term") || "30";
+    var product = val(f, "product") || "e";
+    var key = term + "/" + product;
+    if (f.dataset.bjKey !== key) {
+      f.dataset.bjKey = key;
+      var baseVal = BJ_BASE[term] + (product === "ut" ? 0.1 : 0);
+      if (f.elements.rate) f.elements.rate.value = (Math.round(baseVal * 100) / 100).toFixed(2);
+    }
+    var house = num(f, "house");
+    if (house <= 0) return showError(r, "집값을 입력해 주세요.");
+    var loan = num(f, "loan");
+    if (loan <= 0) return showError(r, "대출 금액을 입력해 주세요.");
+    var income = num(f, "income");
+    if (income <= 0) return showError(r, "연소득을 입력해 주세요.");
+    if (loan > house) return showError(r, "대출 금액이 집값보다 클 수 없습니다.");
+    ok(r);
+
+    var years = Math.max(1, Math.round(Number(term)) || 30);
+    var n = years * 12;
+    var baseRate = num(f, "rate");
+    var prefer = Math.min(1, Math.max(0, num(f, "prefer")));
+    var region = val(f, "region") === "yes" ? 0.2 : 0;
+    var rate = baseRate + region - prefer;
+    if (rate <= 0) rate = 0.1;
+    var method = val(f, "method") || "equal";
+    var mr = rate / 100 / 12;
+
+    var rows, first, last, interestSum, headline, subExtra;
+    if (method === "equalPrincipal") {
+      rows = loanSchedule(loan, mr, n, "equalPrincipal");
+      first = rows[0].pay;
+      last = rows[rows.length - 1].pay;
+      interestSum = rows.reduce(function (a, x) { return a + x.interest; }, 0);
+      headline = first;
+      subExtra = "첫 달이 가장 많고 매달 줄어듭니다";
+    } else if (method === "graduated") {
+      var g = bjGraduated(loan, mr, n);
+      first = g.first;
+      last = g.last;
+      interestSum = g.interest;
+      headline = g.second;
+      subExtra = "1회차 " + won(g.first) + "(이자만) · 매달 " + fmt(g.delta) + "원씩 증가";
+    } else {
+      rows = loanSchedule(loan, mr, n, "equal");
+      first = rows[0].pay;
+      last = first;
+      interestSum = rows.reduce(function (a, x) { return a + x.interest; }, 0);
+      headline = first;
+      subExtra = "매달 같은 금액";
+    }
+
+    var capLtv = house * 0.70;
+    var monthlyCap = income * 0.6 / 12;
+    var capDti = mr > 0 ? monthlyCap * (1 - Math.pow(1 + mr, -n)) / mr : monthlyCap * n;
+    var capProduct = 360000000;
+    var capMin = Math.min(capProduct, capLtv, capDti);
+
+    var table = '<table><thead><tr><th>상환방식</th><th>첫 달</th><th>마지막 달</th><th>총 이자</th></tr></thead><tbody>';
+    [["원리금균등", loanSchedule(loan, mr, n, "equal")], ["원금균등", loanSchedule(loan, mr, n, "equalPrincipal")]].forEach(function (pair) {
+      var sh = pair[1];
+      table += "<tr><td>" + pair[0] + "</td><td>" + fmt(sh[0].pay) + "원</td><td>" + fmt(sh[sh.length - 1].pay) + "원</td><td>" + manwon(sh.reduce(function (a, x) { return a + x.interest; }, 0)) + "</td></tr>";
+    });
+    var gg = bjGraduated(loan, mr, n);
+    table += "<tr><td>체증식</td><td>" + fmt(gg.second) + "원</td><td>" + fmt(gg.last) + "원</td><td>" + manwon(gg.interest) + "</td></tr>";
+    table += "</tbody></table>";
+
+    var methodName = method === "equalPrincipal" ? "원금균등(체감식)" : method === "graduated" ? "체증식" : "원리금균등";
+    var note = "기본금리 " + (Math.round(baseRate * 100) / 100) + "%" + (region ? " + 규제지역 0.20%p" : "") + (prefer > 0 ? " − 우대 " + prefer + "%p" : "") + "로 적용금리 " + (Math.round(rate * 100) / 100) + "%를 계산했습니다. ";
+    note += "만기 " + years + "년 " + methodName + " 기준으로 첫 달 " + won(first) + ", 마지막 달 " + won(last) + ", 총 이자 " + manwon(interestSum) + "입니다. ";
+    if (loan > capMin) note += "입력한 대출금 " + manwon(loan) + "이 예상 한도 " + manwon(capMin) + "보다 큽니다. 이 금액대로는 심사를 통과하기 어렵습니다. ";
+    else note += "입력한 대출금은 예상 한도 " + manwon(capMin) + " 안에 들어옵니다. ";
+    note += "한도는 상품 한도 3.6억원(다자녀 4억·생애최초 4.2억원), LTV 70%, DTI 60% 중 가장 작은 값이고, 생애최초·실수요자는 규제지역에서도 LTV·DTI가 낮아지지 않습니다. ";
+    if (method === "graduated") note += "체증식은 만 40세 미만이거나 공사 사전심사를 받은 경우에만 고를 수 있고 50년 만기에는 쓸 수 없습니다. ";
+    note += "금리는 매월 공시되고 실행일 금리가 만기까지 고정되며, 중도상환수수료는 0.5%를 한도로 3년간 부과됩니다.";
+
+    paint(r, {
+      total: fmt(headline),
+      methodBadge: methodName,
+      sub: subExtra + " · " + years + "년 · 적용금리 " + (Math.round(rate * 100) / 100) + "%",
+      applyRate: (Math.round(rate * 100) / 100) + "%",
+      rateParts: (Math.round(baseRate * 100) / 100) + "%" + (region ? " + " + region + "%p" : "") + (prefer > 0 ? " − " + prefer + "%p" : ""),
+      first: won(first),
+      last: won(last),
+      interest: won(interestSum),
+      totalPay: won(loan + interestSum),
+      capProduct: manwon(capProduct) + " (일반)",
+      capLtv: manwon(capLtv) + " (집값의 70%)",
+      capDti: manwon(capDti) + " (연소득의 60%)",
+      capMin: manwon(capMin),
+      table: { html: table },
+      note: note
+    });
+  }
+
+  /* ---------------- 39. 경조휴가·법정 가족휴가 ---------------- */
+  var FL_EVENTS = {
+    "spouse-birth": { legal: 20, legalPaid: 20, company: 3, label: "배우자 출산전후휴가", split: "3회 분할 가능", law: "남녀고용평등법 제18조의2" },
+    "own-birth": { legal: 90, legalPaid: 90, company: 0, label: "출산전후휴가", split: "분할 불가 (출산 후 45일 이상 확보)", law: "근로기준법 제74조" },
+    "own-loss": { legal: 10, legalPaid: 10, company: 0, label: "유산·사산휴가", split: "분할 규정 없음", law: "근로기준법 제74조 제3항" },
+    "spouse-loss": { legal: 5, legalPaid: 3, company: 3, label: "배우자 유산·사산휴가", split: "분할 규정 없음", law: "남녀고용평등법 제18조의4" },
+    "infertility": { legal: 6, legalPaid: 4, company: 0, label: "난임치료휴가", split: "연 6일 내, 일 단위", law: "남녀고용평등법 제18조의3" },
+    "family-care": { legal: 10, legalPaid: 0, company: 0, label: "가족돌봄휴가", split: "일 단위 (연 10일)", law: "남녀고용평등법 제22조의2" },
+    "own-marriage": { legal: 0, legalPaid: 0, company: 5, label: "법정 휴가 없음", split: "회사 규정에 따름", law: "취업규칙" },
+    "child-marriage": { legal: 0, legalPaid: 0, company: 1, label: "법정 휴가 없음", split: "회사 규정에 따름", law: "취업규칙" },
+    "parent-death": { legal: 0, legalPaid: 0, company: 5, label: "법정 휴가 없음", split: "회사 규정에 따름", law: "취업규칙" },
+    "spouse-death": { legal: 0, legalPaid: 0, company: 5, label: "법정 휴가 없음", split: "회사 규정에 따름", law: "취업규칙" },
+    "child-death": { legal: 0, legalPaid: 0, company: 3, label: "법정 휴가 없음", split: "회사 규정에 따름", law: "취업규칙" },
+    "sibling-death": { legal: 0, legalPaid: 0, company: 3, label: "법정 휴가 없음", split: "회사 규정에 따름", law: "취업규칙" },
+    "grand-death": { legal: 0, legalPaid: 0, company: 2, label: "법정 휴가 없음", split: "회사 규정에 따름", law: "취업규칙" }
+  };
+
+  function flIsWork(d, weekly) {
+    var w = d.getDay();
+    if (weekly === 6) return w !== 0;
+    return w !== 0 && w !== 6;
+  }
+
+  function calcFamilyLeave(f, r) {
+    var ev = val(f, "event") || "spouse-birth";
+    var data = FL_EVENTS[ev] || FL_EVENTS["spouse-birth"];
+    showWhen(f, [ev]);
+    if (f.dataset.flEvent !== ev) {
+      f.dataset.flEvent = ev;
+      if (f.elements.company) f.elements.company.value = String(data.company);
+    }
+    var start = D(val(f, "start"));
+    if (!start) return showError(r, "휴가 시작일을 입력해 주세요.");
+    ok(r);
+
+    var legal = data.legal, legalPaid = data.legalPaid;
+    if (ev === "own-loss") {
+      legal = Math.max(10, Math.round(num(f, "week")) || 10);
+      legalPaid = legal;
+    }
+    var company = Math.max(0, num(f, "company"));
+    var companyPaid = val(f, "pay") === "paid" ? company : 0;
+    var applied = Math.max(legal, company);
+    var paid = Math.min(applied, Math.max(legalPaid, companyPaid));
+    var unpaid = Math.max(0, applied - paid);
+    var weekly = Number(val(f, "weekly")) === 6 ? 6 : 5;
+    var mode = val(f, "count") || "calendar";
+
+    var ret = new Date(start.getTime());
+    var workdays = 0, guard = 0;
+    if (mode === "workday") {
+      var counted = 0;
+      while (counted < applied && guard < 400) {
+        if (flIsWork(ret, weekly)) counted++;
+        if (counted < applied) ret.setDate(ret.getDate() + 1);
+        guard++;
+      }
+      ret.setDate(ret.getDate() + 1);
+      workdays = applied;
+    } else {
+      var scan = new Date(start.getTime());
+      for (var i = 0; i < applied; i++) {
+        if (flIsWork(scan, weekly)) workdays++;
+        scan.setDate(scan.getDate() + 1);
+      }
+      ret.setDate(ret.getDate() + applied);
+    }
+    var returnY = ret.getFullYear(), returnM = ret.getMonth() + 1, returnD = ret.getDate();
+
+    var table = '<table><thead><tr><th>법정 가족휴가</th><th>기간</th><th>유급</th></tr></thead><tbody>';
+    table += "<tr><td>배우자 출산전후휴가</td><td>20일</td><td>전부</td></tr>";
+    table += "<tr><td>출산전후휴가</td><td>90일(다태아 120일)</td><td>전부</td></tr>";
+    table += "<tr><td>유산·사산휴가</td><td>10~90일</td><td>전부</td></tr>";
+    table += "<tr><td>배우자 유산·사산휴가</td><td>5일</td><td>최초 3일</td></tr>";
+    table += "<tr><td>난임치료휴가</td><td>연 6일</td><td>최초 4일</td></tr>";
+    table += "<tr><td>가족돌봄휴가</td><td>연 10일</td><td>무급</td></tr>";
+    table += "<tr><td>가족돌봄휴직</td><td>연 90일</td><td>무급</td></tr>";
+    table += "</tbody></table>";
+
+    var note = data.label + (legal > 0 ? " " + legal + "일(유급 " + legalPaid + "일)이 법으로 보장됩니다" : "은 법정 휴가가 없고 취업규칙·단체협약으로 정합니다") + ". ";
+    if (legal > 0 && company > legal) note += "회사 경조휴가가 " + company + "일로 법정보다 길어 회사 규정을 따릅니다. ";
+    else if (legal > 0) note += "회사 규정이 " + company + "일이어도 법정 " + legal + "일보다 적게 줄 수 없어 " + legal + "일을 기준으로 계산했습니다. ";
+    else note += "법정 휴가가 없으므로 회사 규정 " + company + "일이 전부입니다. ";
+    note += mode === "workday" ? "주말을 빼고 근무일 " + applied + "일을 세어 복귀일을 잡았습니다. " : "달력일 " + applied + "일로 계산해 그중 근무일이 " + workdays + "일입니다. ";
+    note += "공휴일은 따로 빼지 않았으니, 설·추석처럼 긴 연휴가 끼면 근무일은 더 적어집니다. ";
+    if (ev === "spouse-birth") note += "배우자 출산전후휴가는 출산예정일 50일 전부터 출산 후 120일 안에 써야 하고, 3회 나눠 쓸 수 있습니다. 근로제공 의무가 없는 휴일은 일수에 넣지 않는 것이 고용노동부 해석입니다. ";
+    if (ev === "own-loss") note += "유산·사산휴가는 임신 주수에 따라 15주 이내 10일, 16~21주 30일, 22~27주 60일, 28주 이상 90일입니다. ";
+    if (ev === "spouse-loss") note += "2026년 9월 18일 신설된 휴가로, 배우자가 유산·사산한 날부터 20일 안에 청구해야 합니다. ";
+    if (ev === "infertility") note += "2026년 11월 27일부터 최초 4일이 유급입니다(그 전에는 2일). ";
+    if (ev === "family-care") note += "무급이 원칙이고, 회사와 합의하면 유급으로 쓸 수 있습니다. 가족돌봄휴직 90일에 포함됩니다. ";
+    note += "회사 취업규칙의 실제 일수·유급 여부와 인사팀 기준을 함께 확인하세요.";
+
+    paint(r, {
+      total: fmt(applied),
+      badge: unpaid > 0 ? "유급 " + paid + "일 · 무급 " + unpaid + "일" : "전부 유급",
+      sub: data.label + " · " + data.law,
+      legal: legal > 0 ? legal + "일 (유급 " + legalPaid + "일)" : "없음 (법정 휴가 아님)",
+      company: company + "일 (" + (companyPaid > 0 ? "유급" : "무급") + ")",
+      applied: applied + "일",
+      paid: paid + "일",
+      unpaid: unpaid + "일",
+      split: data.split,
+      startDate: start.getFullYear() + "-" + pad(start.getMonth() + 1) + "-" + pad(start.getDate()),
+      returnDate: returnY + "-" + pad(returnM) + "-" + pad(returnD),
+      weekend: mode === "workday" ? "근무일 기준 (주말 제외)" : "달력일 기준 (주말 포함)",
+      workdays: workdays + "일 (주 " + weekly + "일 근무)",
+      table: { html: table },
+      note: note
+    });
+  }
+
+  /* ---------------- 40. 퇴직연금 수령 비교 ---------------- */
+  var BASIC_BRACKETS = [
+    [14000000, 0.06, 0], [50000000, 0.15, 1260000], [88000000, 0.24, 5760000],
+    [150000000, 0.35, 15440000], [300000000, 0.38, 19940000], [500000000, 0.40, 25940000],
+    [1000000000, 0.42, 35940000], [Infinity, 0.45, 65940000]
+  ];
+
+  function severanceYearsDeduction(y) {
+    if (y <= 5) return 1000000 * y;
+    if (y <= 10) return 5000000 + 2000000 * (y - 5);
+    if (y <= 20) return 15000000 + 2500000 * (y - 10);
+    return 40000000 + 3000000 * (y - 20);
+  }
+
+  function severanceConvDeduction(v) {
+    if (v <= 8000000) return v;
+    if (v <= 70000000) return 8000000 + (v - 8000000) * 0.6;
+    if (v <= 100000000) return 45200000 + (v - 70000000) * 0.55;
+    if (v <= 300000000) return 61700000 + (v - 100000000) * 0.45;
+    return 151700000 + (v - 300000000) * 0.35;
+  }
+
+  function severanceTaxParts(pay, years) {
+    var ded = Math.min(pay, severanceYearsDeduction(years));
+    var conv = (pay - ded) * 12 / years;
+    var convDed = severanceConvDeduction(conv);
+    var base = Math.max(0, conv - convDed);
+    var rate = 0, prog = 0, tax = 0;
+    for (var i = 0; i < BASIC_BRACKETS.length; i++) {
+      if (base <= BASIC_BRACKETS[i][0]) {
+        rate = BASIC_BRACKETS[i][1];
+        prog = BASIC_BRACKETS[i][2];
+        tax = Math.max(0, base * rate - prog);
+        break;
+      }
+    }
+    var outTax = Math.floor(Math.round(tax) / 12 * years);
+    var local = Math.floor(outTax * 0.1);
+    return { ded: ded, conv: conv, convDed: convDed, base: base, rate: rate, convTax: tax, tax: outTax, local: local, total: outTax + local };
+  }
+
+  function calcPensionPayout(f, r) {
+    var pay = num(f, "pay");
+    if (pay <= 0) return showError(r, "퇴직급여를 입력해 주세요.");
+    var years = Math.max(1, Math.round(num(f, "years")) || 1);
+    var period = Math.max(1, Math.round(num(f, "period")) || 20);
+    var age = Math.round(num(f, "age")) || 60;
+    var extra = Math.max(0, num(f, "extra"));
+    var life = checked(f, "life");
+    ok(r);
+
+    var st = severanceTaxParts(pay, years);
+
+    var limitSum = 0;
+    for (var y = 1; y <= period; y++) limitSum += y <= 10 ? 7 : y <= 20 ? 6 : 5;
+    var avgRate = limitSum / (period * 10);
+    var annTax = Math.round(st.tax * avgRate);
+    var annLocal = Math.floor(annTax * 0.1);
+    var annTotal = annTax + annLocal;
+
+    var extraRate = life ? 3.3 : age < 70 ? 5.5 : age < 80 ? 4.4 : 3.3;
+    var extraLump = Math.floor(extra * 0.165);
+    var extraAnn = Math.floor(extra * extraRate / 100);
+
+    var lumpTotal = st.total + extraLump;
+    var annuityTotal = annTotal + extraAnn;
+    var saving = lumpTotal - annuityTotal;
+    var perYear = pay / period;
+    var limitYear1 = pay * 1.2 / 10;
+
+    var table = '<table><thead><tr><th>수령연차</th><th>부담률</th><th>연간 수령액</th><th>구간 세금</th></tr></thead><tbody>';
+    [
+      [1, Math.min(10, period), 0.7, "1~10년차"],
+      [11, Math.min(20, period), 0.6, "11~20년차"],
+      [21, period, 0.5, "21년차~"]
+    ].forEach(function (band) {
+      if (band[1] < band[0]) return;
+      var cnt = band[1] - band[0] + 1;
+      var amt = perYear * cnt;
+      var tax = Math.floor(st.tax * band[2] * cnt / period);
+      table += "<tr><td>" + band[3] + "</td><td>" + Math.round(band[2] * 100) + "%</td><td>" + manwon(amt) + "</td><td>" + won(tax) + "</td></tr>";
+    });
+    table += "</tbody></table>";
+
+    var note = "퇴직급여 " + won(pay) + "·근속 " + years + "년이면 일시금 퇴직소득세는 " + won(st.tax) + ", 지방소득세 " + won(st.local) + "을 더해 " + won(st.total) + "입니다(환산급여 " + manwon(st.conv) + ", 환산급여공제 " + manwon(st.convDed) + ", 과세표준 " + manwon(st.base) + "). ";
+    note += period + "년에 나눠 받으면 수령연차별 부담률(70·60·50%)이 평균 " + pct1(avgRate * 100) + "로 적용돼 " + won(annTotal) + "만 냅니다. ";
+    if (extra > 0) note += "개인납입금·운용수익 " + won(extra) + "은 일시금이면 기타소득세 16.5%인 " + won(extraLump) + ", 연금이면 " + extraRate + "%인 " + won(extraAnn) + "입니다. ";
+    note += "연금 수령은 만 55세 이후 개시 신청, 가입 5년 경과, 연금수령한도(평가액 ÷ (11 − 연차) × 120%) 안 인출이 조건이고, 연금소득 합계가 연 1,500만원을 넘으면 종합과세됩니다. ";
+    note += "한도를 넘기거나 55세 전에 해지하면 연금외 수령이 되어 퇴직소득세 전액이 부과됩니다.";
+
+    paint(r, {
+      total: fmt(saving),
+      sub: "일시금 " + manwon(lumpTotal) + " vs 연금 " + manwon(annuityTotal) + " · " + period + "년 수령",
+      lumpTax: won(st.tax + st.local) + " (소득세 " + won(st.tax) + ")",
+      annuityTax: won(annTotal) + " (소득세 " + won(annTax) + ")",
+      avgRate: pct1(avgRate * 100) + " 부담 · " + pct1((1 - avgRate) * 100) + " 감면",
+      extraLump: extra > 0 ? won(extraLump) + " (16.5%)" : "해당 없음",
+      extraAnnuity: extra > 0 ? won(extraAnn) + " (" + extraRate + "%)" : "해당 없음",
+      lumpTotal: won(lumpTotal),
+      annuityTotal: won(annuityTotal),
+      perYear: won(perYear) + " × " + period + "년",
+      perMonth: won(perYear / 12),
+      limit: manwon(limitYear1) + " (1년차)",
+      netAnnuity: won(pay + extra - annuityTotal),
+      table: { html: table },
+      note: note
+    });
+  }
+
   var CALCS = {
     severance: calcSeverance,
     unemployment: calcUnemployment,
@@ -2684,7 +3101,11 @@
     dsr: calcDsr,
     "inheritance-tax": calcInheritanceTax,
     "nhis-local": calcNhisLocal,
-    "employer-cost": calcEmployerCost
+    "employer-cost": calcEmployerCost,
+    "prepay-fee": calcPrepayFee,
+    bogeumjari: calcBogeumjari,
+    "family-leave": calcFamilyLeave,
+    "pension-payout": calcPensionPayout
   };
 
   function bind() {
