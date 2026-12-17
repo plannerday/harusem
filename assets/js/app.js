@@ -1310,21 +1310,30 @@
     var today = new Date(), year = today.getFullYear();
     var leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
     var daysInYear = leap ? 366 : 365;
-    var dedMap = {};
-    [["jan", 1], ["mar", 3], ["jun", 6], ["sep", 9]].forEach(function (k) {
-      var s = new Date(year, k[1], 1);
-      var e = new Date(year + 1, 0, 1);
-      var remain = Math.round((e.getTime() - s.getTime()) / 86400000);
-      dedMap[k[0]] = floor10(annual * remain / daysInYear * 0.05);
+    /* 연납 공제는 자동차세 본세에 산식으로 적용하고, 지방교육세는 줄어든 본세의 30%로 다시 계산합니다. */
+    var halfMain = Math.floor(main / 2);
+    var janDays = Math.round((new Date(year + 1, 0, 1).getTime() - new Date(year, 1, 1).getTime()) / 86400000);
+    var marDays = Math.round((new Date(year + 1, 0, 1).getTime() - new Date(year, 3, 1).getTime()) / 86400000);
+    var dedMap = {
+      jan: floor10(main * janDays / daysInYear * 0.05),
+      mar: floor10(main * marDays / daysInYear * 0.05),
+      jun: floor10(halfMain * 0.05),
+      sep: floor10(halfMain * 92 / 184 * 0.05)
+    };
+    var paidMap = {};
+    Object.keys(dedMap).forEach(function (k) {
+      var nm = main - dedMap[k];
+      paidMap[k] = nm + (business ? 0 : floor10(nm * 0.3));
     });
     var prepay = val(f, "prepay");
     var deduct = prepay === "none" ? 0 : dedMap[prepay];
+    var saved = prepay === "none" ? 0 : annual - paidMap[prepay];
 
     var labels = { jan: "1월 연납", mar: "3월 연납", jun: "6월 연납", sep: "9월 연납" };
     var rows = '<table><thead><tr><th>연납 시기</th><th>공제액</th><th>1년 합계</th></tr></thead><tbody>';
     rows += "<tr" + (prepay === "none" ? ' style="background:rgba(255,255,255,.07)"' : "") + "><td>연납 안 함</td><td>—</td><td>" + fmt(annual) + "원</td></tr>";
     ["jan", "mar", "jun", "sep"].forEach(function (k) {
-      rows += "<tr" + (prepay === k ? ' style="background:rgba(255,255,255,.07)"' : "") + "><td>" + labels[k] + "</td><td>" + fmt(dedMap[k]) + "원</td><td>" + fmt(annual - dedMap[k]) + "원</td></tr>";
+      rows += "<tr" + (prepay === k ? ' style="background:rgba(255,255,255,.07)"' : "") + "><td>" + labels[k] + "</td><td>" + fmt(dedMap[k]) + "원</td><td>" + fmt(paidMap[k]) + "원</td></tr>";
     });
     rows += "</tbody></table>";
 
@@ -1333,8 +1342,8 @@
     if (!business && kind === "cc" && years < 3) note += "차령이 3년 미만이라 경감이 없습니다. ";
     if (kind === "ev") note += "전기·수소 승용차는 배기량이 없어 1대당 정액으로 매기고, 차령 경감은 적용되지 않습니다. ";
     if (business) note += "영업용에는 차령 경감과 지방교육세 30%가 적용되지 않습니다. ";
-    if (prepay !== "none" && annual > 0) note += "선택한 " + labels[prepay] + "으로 연세액의 " + (Math.round(deduct / annual * 10000) / 100) + "%를 아낍니다. ";
-    else note += "1월에 연납하면 " + fmt(dedMap.jan) + "원을 아낄 수 있습니다. ";
+    if (prepay !== "none" && annual > 0) note += "선택한 " + labels[prepay] + "으로 연세액의 " + (Math.round(saved / annual * 10000) / 100) + "%를 아납니다. ";
+    else note += "1월에 연납하면 " + fmt(annual - paidMap.jan) + "원을 아낄 수 있습니다. ";
     note += "연납 공제율은 5%이고, 납부기한 다음 날부터 연말까지 남은 일수에 비례합니다. 6월·9월 연납은 제2기분만 미리 내는 것이라 신청할 때 내는 돈은 연세액보다 적고 1기분은 따로 냅니다. 연납은 자동이체가 되지 않아 직접 신청해야 합니다.";
 
     paint(r, {
@@ -1346,8 +1355,8 @@
       relief: relief > 0 ? "-" + won(relief) + " (" + Math.round(reliefRate * 100) + "%)" : "없음",
       first: first === 0 ? "—" : won(first),
       second: second === 0 ? "6월에 전액 부과" : won(second),
-      deduct: deduct > 0 ? "-" + won(deduct) : "—",
-      prepay: prepay === "none" ? won(annual) : won(annual - deduct),
+      deduct: saved > 0 ? "-" + won(saved) : "—",
+      prepay: prepay === "none" ? won(annual) : won(paidMap[prepay]),
       table: { html: rows },
       note: note
     });
@@ -3373,6 +3382,315 @@
     });
   }
 
+  /* ---------------- 45. 자동차세 연납 할인 ---------------- */
+  function calcCarTaxAnnual(f, r) {
+    var kind = val(f, "kind");
+    showWhen(f, [kind]);
+    var cc = num(f, "cc"), model = num(f, "model");
+    if (kind !== "ev" && cc <= 0) return showError(r, "배기량을 입력해 주세요.");
+    if (model <= 0) return showError(r, "연식을 입력해 주세요.");
+    var year = Math.round(num(f, "base")) === 2026 ? 2026 : 2027;
+    var age = Math.max(0, year - model);
+    ok(r);
+
+    var base, rateText;
+    if (kind === "ev") {
+      base = 100000;
+      rateText = "1대당 10만원 정액";
+    } else {
+      var perCc = cc <= 1000 ? 80 : (cc <= 1600 ? 140 : 200);
+      base = Math.round(cc) * perCc;
+      rateText = "cc당 " + fmt(perCc) + "원";
+    }
+    var years = Math.min(12, Math.floor(age));
+    var reliefRate = (kind !== "ev" && years >= 3) ? Math.min(0.5, (years - 2) * 0.05) : 0;
+    var relief = floor10(base * reliefRate);
+    var main = base - relief;
+    var edu = floor10(main * 0.3);
+    var annual = main + edu;
+
+    /* 공제 산식은 자동차세 본세에 적용하고, 지방교육세는 줄어든 본세의 30%로 다시 계산합니다. */
+    var half = Math.floor(main / 2);
+    var secondAnnual = half + floor10(half * 0.3);
+    var opts = [
+      { key: "plain", label: "연납 안 함 (6월·12월)", short: "연납 안 함", ded: -1, when: "—", rate: "—" },
+      { key: "jan", label: "1월 연납", short: "1월 (4.58%)", ded: floor10(main * 334 / 365 * 0.05), when: "2~12월", rate: "4.58%" },
+      { key: "mar", label: "3월 연납", short: "3월 (3.77%)", ded: floor10(main * 275 / 365 * 0.05), when: "4~12월", rate: "3.77%" },
+      { key: "jun", label: "6월 연납 (2기분)", short: "6월 (2.5%)", ded: floor10(half * 0.05), when: "7~12월", rate: "2.50%" },
+      { key: "sep", label: "9월 연납 (2기분)", short: "9월 (1.25%)", ded: floor10(half * 92 / 184 * 0.05), when: "10~12월", rate: "1.25%" }
+    ];
+    opts.forEach(function (o) {
+      if (o.ded < 0) {
+        o.paid = annual; o.prepay = annual; o.save = 0; o.share = 0;
+        return;
+      }
+      var nm = main - o.ded, ne = floor10(nm * 0.3);
+      o.totalPay = nm + ne;
+      o.paid = o.totalPay;
+      var pm = half - o.ded, pe = floor10(pm * 0.3);
+      o.prepay = (o.key === "jun" || o.key === "sep") ? pm + pe : nm + ne;
+      o.save = annual - o.totalPay;
+      o.share = annual > 0 ? o.save / annual * 100 : 0;
+    });
+
+    var rows = '<table><thead><tr><th>연납 시기</th><th>공제액</th><th>미리 내는 돈</th><th>1년 합계</th></tr></thead><tbody>';
+    opts.forEach(function (o) {
+      rows += "<tr><td>" + o.short + "</td><td>" + (o.ded < 0 ? "—" : fmt(o.ded)) + "</td><td>" + (o.ded < 0 ? "—" : fmt(o.prepay)) + "</td><td>" + fmt(o.paid) + "</td></tr>";
+    });
+    rows += "</tbody></table>";
+
+    var best = opts[1];
+    var note = "";
+    if (kind === "ev") note += "전기·수소 승용차는 1대당 정액(비영업용 10만원)으로 매기고 차령 경감은 없습니다. ";
+    else if (years < 3) note += "차령이 3년 미만이라 경감이 없습니다. ";
+    if (annual <= 100000) note += "연세액이 10만원 이하라 6월에 전액이 부과됩니다. ";
+    note += "1월에 연납하면 공제 " + won(best.ded) + "을 포함해 1년에 " + won(annual - best.paid) + "을 아껴 연세액의 " + pct1(best.share) + "가 줄어듭니다. ";
+    note += "6월·9월 연납은 2기분(7~12월)만 미리 내는 것이라 1기분 " + won(annual - secondAnnual) + "은 6월에 따로 냅니다. 공제 이자율은 연 5%이고, 2026·2027년 모두 같은 산식입니다.";
+
+    paint(r, {
+      total: fmt(annual),
+      sub: (kind === "ev" ? "전기·수소 승용" : fmt(cc) + "cc · " + model + "년식") + " · " + year + "년 과세 · 차령 " + years + "년",
+      main: won(main),
+      edu: won(edu),
+      age: years + "년" + (relief > 0 ? " (−" + Math.round(reliefRate * 100) + "%)" : ""),
+      rate: rateText,
+      jan: "−" + won(annual - best.paid),
+      best: won(best.paid),
+      plain: won(annual),
+      table: { html: rows },
+      note: note
+    });
+  }
+
+  /* ---------------- 46. 주택담보대출 상환방식 비교 ---------------- */
+  function mcEqual(P, mr, n) {
+    return mr > 0 ? P * mr / (1 - Math.pow(1 + mr, -n)) : P / n;
+  }
+  function mcGraduated(P, mr, n, gy) {
+    var g = Math.pow(1 + gy, 1 / 12) - 1;
+    var q = (1 + g) / (1 + mr);
+    var first = Math.abs(1 - q) < 1e-12 ? P * (1 + mr) / n : P * (1 + mr) * (1 - q) / (1 - Math.pow(q, n));
+    var bal = P, sumInt = 0, last = first;
+    for (var k = 1; k <= n; k++) {
+      var pay = first * Math.pow(1 + g, k - 1);
+      var interest = bal * mr;
+      bal -= (pay - interest);
+      sumInt += interest;
+      last = pay;
+    }
+    return { first: first, last: last, interest: sumInt };
+  }
+  function calcMortgageCompare(f, r) {
+    var P = num(f, "loan"), rate = num(f, "rate");
+    var years = Math.max(1, Math.round(num(f, "term")) || 30);
+    var gy = Math.max(0, num(f, "step")) / 100;
+    if (P <= 0) return showError(r, "대출금액을 입력해 주세요.");
+    if (rate <= 0) return showError(r, "연 이자율을 입력해 주세요.");
+    ok(r);
+    var n = years * 12;
+    var mr = rate / 100 / 12;
+    var eq = loanSchedule(P, mr, n, "equal");
+    var ep = loanSchedule(P, mr, n, "equalPrincipal");
+    var gr = mcGraduated(P, mr, n, gy);
+    var eqInt = eq.reduce(function (a, x) { return a + x.interest; }, 0);
+    var epInt = ep.reduce(function (a, x) { return a + x.interest; }, 0);
+
+    var table = '<table><thead><tr><th>방식</th><th>첫 달</th><th>마지막 달</th><th>총 이자</th></tr></thead><tbody>';
+    table += "<tr><td>원리금균등</td><td>" + fmt(eq[0].pay) + "</td><td>" + fmt(eq[n - 1].pay) + "</td><td>" + manwon(eqInt) + "</td></tr>";
+    table += "<tr><td>원금균등</td><td>" + fmt(ep[0].pay) + "</td><td>" + fmt(ep[n - 1].pay) + "</td><td>" + manwon(epInt) + "</td></tr>";
+    table += "<tr><td>체증식</td><td>" + fmt(gr.first) + "</td><td>" + fmt(gr.last) + "</td><td>" + manwon(gr.interest) + "</td></tr>";
+    table += "</tbody></table>";
+
+    var gapText = "원금균등이 원리금균등보다 " + manwon(eqInt - epInt) + " 적습니다";
+    var note = years + "년 · 연 " + (Math.round(rate * 100) / 100) + "% 기준입니다. ";
+    note += "원금균등은 첫 달이 가장 많고 매달 " + fmt((ep[0].pay - ep[n - 1].pay) / Math.max(1, n - 1)) + "원씩 줄어듭니다. ";
+    note += "체증식(연 " + (Math.round(gy * 1000) / 10) + "% 증가)은 첫 달이 원리금균등의 " + pct1(gr.first / eq[0].pay * 100) + " 수준이지만 마지막 달은 " + pct1(gr.last / eq[0].pay * 100) + "까지 올라가고, 총이자는 원리금균등보다 " + manwon(gr.interest - eqInt) + " 많습니다. ";
+    note += "금리 변동, 거치기간, 중도상환수수료는 반영하지 않았습니다.";
+
+    paint(r, {
+      total: fmt(eq[0].pay),
+      sub: manwon(P) + " · 연 " + (Math.round(rate * 100) / 100) + "% · " + years + "년 · 체증식은 첫 달이 가장 가볍고 마지막 달이 가장 무겁습니다",
+      epFirst: won(ep[0].pay) + " → " + won(ep[n - 1].pay),
+      grFirst: won(gr.first),
+      grLast: won(gr.last),
+      eqInterest: manwon(eqInt),
+      epInterest: manwon(epInt),
+      grInterest: manwon(gr.interest),
+      eqTotal: manwon(P + eqInt),
+      gap: gapText,
+      table: { html: table },
+      note: note
+    });
+  }
+
+  /* ---------------- 47. 자녀 양육비·교육비 세액공제 ---------------- */
+  var CC_COST = [
+    { max: 1, cost: 704000, label: "0~1세" },
+    { max: 5, cost: 850000, label: "2~5세" },
+    { max: 8, cost: 785000, label: "6~8세" },
+    { max: 12, cost: 850000, label: "9~12세" },
+    { max: 18, cost: 918000, label: "13~18세" },
+    { max: 200, cost: 736000, label: "19세 이상" }
+  ];
+  function ccCostOf(age) {
+    for (var i = 0; i < CC_COST.length; i++) { if (age <= CC_COST[i].max) return CC_COST[i]; }
+    return CC_COST[CC_COST.length - 1];
+  }
+  function ccSchoolOf(age) {
+    if (age <= 5) return "취학 전";
+    if (age <= 12) return "초등";
+    if (age <= 18) return "중·고등";
+    return "대학";
+  }
+  function calcChildcareCost(f, r) {
+    var count = Math.max(1, Math.min(3, Math.round(num(f, "count")) || 1));
+    showWhen(f, [String(count)]);
+    var year = Math.round(num(f, "year")) === 2027 ? 2027 : 2026;
+    var levelKey = val(f, "level");
+    var level = levelKey === "low" ? 0.75 : (levelKey === "high" ? 1.3 : 1);
+    var eduInput = Math.max(0, num(f, "edu"));
+    var birthCredit = Math.max(0, num(f, "birth")) * 10000;
+    var ages = [];
+    for (var i = 1; i <= count; i++) {
+      var a = Math.max(0, Math.min(25, Math.round(num(f, "age" + i)) || 0));
+      ages.push(a);
+    }
+    ok(r);
+
+    var supportAge = year === 2026 ? 9 : 10;   /* 아동수당: 2026년 만 9세 미만, 2027년 만 10세 미만 */
+    var creditAge = year === 2026 ? 9 : 10;    /* 자녀세액공제: 2026년 만 9세 이상, 2027년 만 10세 이상 */
+    var monthly = 0, support = 0, eduLimit = 0, creditKids = 0;
+    var rows = '<table><thead><tr><th>자녀</th><th>나이</th><th>월 추정</th><th>아동수당</th><th>교육비 한도</th></tr></thead><tbody>';
+    ages.forEach(function (a, idx) {
+      var c = ccCostOf(a);
+      var m = c.cost * level;
+      monthly += m;
+      var sup = 0;
+      if (a < supportAge) sup += 100000;
+      if (a === 0) sup += 1000000;
+      else if (a === 1) sup += 500000;
+      support += sup;
+      var lim = a >= 19 ? 9000000 : 3000000;
+      eduLimit += lim;
+      if (a >= creditAge) creditKids += 1;
+      rows += "<tr><td>" + (idx + 1) + "번째</td><td>" + a + "세 · " + ccSchoolOf(a) + "</td><td>" + fmt(m) + "원</td><td>" + (sup ? fmt(sup) + "원" : "—") + "</td><td>" + manwon(lim) + "</td></tr>";
+    });
+    rows += "</tbody></table>";
+
+    var childCredit = 0;
+    if (creditKids === 1) childCredit = 250000;
+    else if (creditKids === 2) childCredit = 550000;
+    else if (creditKids >= 3) childCredit = 550000 + (creditKids - 2) * 400000;
+    var eduBase = Math.min(eduInput, eduLimit);
+    var eduCredit = Math.floor(eduBase * 0.15);
+    var credit = childCredit + eduCredit + birthCredit;
+    var annual = monthly * 12;
+    var netMonthly = Math.max(0, monthly - support);
+
+    var note = year + "년 귀속 기준입니다. ";
+    if (creditKids > 0) note += "자녀세액공제는 만 " + creditAge + "세 이상 " + creditKids + "명을 대상으로 " + won(childCredit) + "입니다. ";
+    else note += "만 " + creditAge + "세 이상 자녀가 없어 자녀세액공제는 0원입니다. ";
+    if (count > creditKids) note += "나이 기준에 못 미치는 " + (count - creditKids) + "명은 교육비 공제만 받을 수 있습니다. ";
+    note += "교육비는 입력한 " + won(eduInput) + " 중 한도 " + won(eduLimit) + "까지만 인정돼 " + won(eduBase) + "의 15%인 " + won(eduCredit) + "을 공제합니다. ";
+    note += "세액공제는 낸 세금에서 빼 주는 금액이라, 결정세액이 이보다 적으면 실제 환급은 결정세액까지만 됩니다. 월 양육비는 통계 조사값을 나이대에 맞춰 배치한 추정치입니다.";
+
+    paint(r, {
+      total: fmt(monthly),
+      sub: count + "명 · " + year + "년 귀속 · " + (levelKey === "low" ? "절약형" : levelKey === "high" ? "넉넉형" : "보통") + " 기준",
+      annual: manwon(annual),
+      support: won(support) + " (연 " + manwon(support * 12) + ")",
+      netMonthly: won(netMonthly),
+      childCredit: childCredit ? won(childCredit) + " (" + creditKids + "명)" : "0원",
+      eduCredit: won(eduCredit) + " (" + won(eduBase) + " × 15%)",
+      birthCredit: birthCredit ? won(birthCredit) : "없음",
+      credit: won(credit),
+      share: annual > 0 ? pct1(credit / annual * 100) : "—",
+      table: { html: rows },
+      note: note
+    });
+  }
+
+  /* ---------------- 48. 알바 주휴수당·실수령액 ---------------- */
+  function calcParttimePay(f, r) {
+    var pay = num(f, "pay"), hours = num(f, "hours");
+    if (pay <= 0) return showError(r, "시급을 입력해 주세요.");
+    if (hours <= 0) return showError(r, "주 소정근로시간을 입력해 주세요.");
+    var weeks = num(f, "weeks");
+    if (weeks <= 0) weeks = 4.345;
+    if (weeks > 52) weeks = 52;
+    var year = val(f, "year") === "2026" ? 2026 : 2027;
+    var ins = val(f, "ins");
+    showWhen(f, [ins]);
+    ok(r);
+
+    var minWage = year === 2026 ? 10320 : 10700;
+    var eligible = hours >= 15;
+    var holidayHours = eligible ? Math.min(hours, 40) / 40 * 8 : 0;
+    var weekPay = (hours + holidayHours) * pay;
+    var gross = Math.round(weekPay * weeks);
+    var taxable = gross;
+
+    var pension = 0, health = 0, care = 0, employ = 0, tax = 0, localTax = 0, taxNote = "";
+    if (ins === "four" && eligible) {
+      var fam = Math.max(1, Math.min(4, Math.round(num(f, "family")) || 1));
+      var pr = year === 2026 ? 0.0475 : 0.05;
+      var pensionBase = Math.min(Math.max(Math.floor(taxable / 1000) * 1000, 410000), 6590000);
+      pension = floor10(pensionBase * pr);
+      var healthTotal = Math.min(Math.max(Math.floor(taxable * 0.0719), 20160), 9183480);
+      health = Math.floor(healthTotal / 2);
+      care = floor10(health * (year === 2026 ? 0.9448 / 7.19 : 0.9994 / 7.19));
+      employ = floor10(taxable * 0.009);
+      var found = ganiLookup(taxable, fam);
+      tax = found.tax;
+      localTax = Math.floor(tax * 0.1);
+      taxNote = "소득세는 " + found.source + "로 계산했습니다. ";
+    } else if (ins === "withholding") {
+      tax = Math.floor(gross * 0.03);
+      localTax = Math.floor(gross * 0.003);
+      taxNote = "사업소득 원천징수 3.3%(소득세 3% + 지방소득세 0.3%)입니다. ";
+    }
+    var insurance = pension + health + care + employ;
+    var deduction = insurance + tax + localTax;
+    var net = gross - deduction;
+    var converted = eligible ? weekPay / hours : pay;
+
+    var statusText, statusCls;
+    if (!eligible) { statusText = "주 15시간 미만"; statusCls = "status-pill is-no"; }
+    else if (ins === "four") { statusText = "4대보험 적용"; statusCls = "status-pill is-ok"; }
+    else if (ins === "withholding") { statusText = "3.3% 원천징수"; statusCls = "status-pill is-ready"; }
+    else { statusText = "공제 없음"; statusCls = "status-pill is-no"; }
+
+    var note = "";
+    if (eligible) note += "주 " + hours + "시간이면 주휴 " + (Math.round(holidayHours * 100) / 100) + "시간이 붙어 주급 " + won(weekPay) + "입니다. ";
+    else note += "4주 평균 주 소정근로시간이 15시간 미만이면 주휴수당이 없고, 4대보험도 원칙적으로 적용되지 않습니다. ";
+    if (ins === "four" && !eligible) note += "4대보험을 선택했지만 15시간 미만이라 보험료를 빼지 않았습니다. ";
+    note += taxNote;
+    note += year + "년 기준으로 최저임금은 시급 " + fmt(minWage) + "원입니다";
+    if (pay < minWage) note += ". 입력한 시급이 최저임금보다 " + won(minWage - pay) + " 낮습니다";
+    else note += "(입력 시급이 최저임금 이상)";
+    note += ". " + year + "년 4대보험은 국민연금 " + (year === 2026 ? "4.75%" : "5.0%") + "·건강보험 3.595%·장기요양 건보료의 " + (year === 2026 ? "13.14%" : "13.90%") + "로 계산했고, 고용보험 1.0% 인상은 정부안이라 0.9%로 계산했습니다.";
+
+    paint(r, {
+      total: fmt(net),
+      sub: "세전 " + won(gross) + " · 공제 " + won(deduction) + " · " + weeks + "주 기준",
+      status: { text: statusText, cls: statusCls },
+      holidayHours: eligible ? (Math.round(holidayHours * 100) / 100) + "시간" : "없음 (15시간 미만)",
+      weekPay: won(weekPay),
+      gross: won(gross),
+      insurance: insurance ? won(insurance) : "—",
+      pension: pension ? won(pension) : "—",
+      health: health ? won(health) : "—",
+      care: care ? won(care) : "—",
+      employ: employ ? won(employ) : "—",
+      tax: (tax + localTax) ? won(tax + localTax) + " (소득세 " + fmt(tax) + " · 지방 " + fmt(localTax) + ")" : "0원",
+      deduction: won(deduction),
+      converted: won(converted) + (eligible ? " (주휴 포함)" : ""),
+      annual: manwon(net * 12),
+      minwage: pay >= minWage ? "최저임금 이상" : "최저임금 미달",
+      note: note
+    });
+  }
+
   var CALCS = {
     severance: calcSeverance,
     unemployment: calcUnemployment,
@@ -3418,7 +3736,11 @@
     eitc: calcEitc,
     "income-tax": calcIncomeTax,
     "annual-leave-pay": calcAnnualLeavePay,
-    "youth-savings": calcYouthSavings
+    "youth-savings": calcYouthSavings,
+    "car-tax-annual": calcCarTaxAnnual,
+    "mortgage-compare": calcMortgageCompare,
+    "childcare-cost": calcChildcareCost,
+    "parttime-pay": calcParttimePay
   };
 
   function bind() {

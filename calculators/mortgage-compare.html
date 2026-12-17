@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>주담대 상환방식 비교 계산기 — 원리금균등·원금균등·체증식 총이자 차이 | 하루셈</title>
+<meta name="description" content="같은 대출금·금리·기간으로 원리금균등·원금균등·체증식 세 방식을 나란히 계산해 첫 달과 마지막 달 상환액, 총 이자, 총 상환액 차이를 비교합니다.">
+<link rel="canonical" href="https://plannerday.github.io/harusem/calculators/mortgage-compare.html">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="author" content="하루셈">
+<meta name="theme-color" content="#0a352b">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="하루셈">
+<meta property="og:title" content="주담대 상환방식 비교 계산기 — 원리금균등·원금균등·체증식 총이자 차이 | 하루셈">
+<meta property="og:description" content="같은 대출금·금리·기간으로 원리금균등·원금균등·체증식 세 방식을 나란히 계산해 첫 달과 마지막 달 상환액, 총 이자, 총 상환액 차이를 비교합니다.">
+<meta property="og:url" content="https://plannerday.github.io/harusem/calculators/mortgage-compare.html">
+<meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="주담대 상환방식 비교 계산기 — 원리금균등·원금균등·체증식 총이자 차이 | 하루셈">
+<meta name="twitter:description" content="같은 대출금·금리·기간으로 원리금균등·원금균등·체증식 세 방식을 나란히 계산해 첫 달과 마지막 달 상환액, 총 이자, 총 상환액 차이를 비교합니다.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../favicon.svg">
+<link rel="stylesheet" href="../assets/css/style.css">
+<script>document.documentElement.classList.add('js');</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "WebApplication", "name": "주택담보대출 상환방식 비교 계산기", "url": "https://plannerday.github.io/harusem/calculators/mortgage-compare.html", "applicationCategory": "FinanceApplication", "operatingSystem": "All", "inLanguage": "ko-KR", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "KRW"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "홈", "item": "https://plannerday.github.io/harusem/"}, {"@type": "ListItem", "position": 2, "name": "생활·금융", "item": "https://plannerday.github.io/harusem/#calculators"}, {"@type": "ListItem", "position": 3, "name": "주택담보대출 상환방식 비교 계산기", "item": "https://plannerday.github.io/harusem/calculators/mortgage-compare.html"}]}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "총이자만 보면 무조건 원금균등이 유리한가요?", "acceptedAnswer": {"@type": "Answer", "text": "총액만 보면 그렇습니다. 원금을 매달 똑같이 갚아 남은 원금이 가장 빨리 줄기 때문입니다. 다만 첫 달 상환액이 가장 크고, 소득이 일정하지 않은 초년생에게는 현금 흐름이 버거울 수 있습니다. 1년 뒤 중도상환을 계획하고 있다면 원리금균등으로 시작해 일부를 갚는 편이 나을 때도 있습니다."}}, {"@type": "Question", "name": "체증식 증가율은 어디서 정하나요?", "acceptedAnswer": {"@type": "Answer", "text": "상품과 은행이 정합니다. 주택금융공사 보금자리론은 상품별로 정해진 체증률을 쓰고, 시중은행 체증식 분할상환은 연 1.5~3% 범위에서 고르는 경우가 많습니다. 증가율이 높을수록 첫 달은 가벼워지지만 마지막 달 부담과 총이자가 커집니다."}}, {"@type": "Question", "name": "30년과 40년, 50년 중 무엇이 나은가요?", "acceptedAnswer": {"@type": "Answer", "text": "기간이 길수록 월 상환액은 줄지만 총이자는 늘어납니다. 3억·연 4.2% 기준 원리금균등 월 상환액은 30년 1,467,052원, 40년 1,291,388원, 50년 1,197,135원이고, 총이자는 30년 2억 2,814만원에서 40년 3억 1,990만원, 50년 4억 1,830만원까지 커집니다. 다만 40·50년 만기는 30년 만기보다 스트레스 DSR 산정에서 유리해 한도가 늘어나는 경우가 있어, 한도와 총이자를 함께 봐야 합니다."}}, {"@type": "Question", "name": "거치기간이 있으면 계산이 달라지나요?", "acceptedAnswer": {"@type": "Answer", "text": "달라집니다. 거치기간에는 원금을 갚지 않고 이자만 내므로 그동안 원금이 줄지 않아 총이자가 늘어납니다. 거치 2년 후 28년 상환 같은 조건은 이 계산기로 정확히 나오지 않으니, 은행 상담 자료의 조건표를 함께 확인하세요."}}, {"@type": "Question", "name": "중도상환수수료까지 넣으면 어느 쪽이 유리한가요?", "acceptedAnswer": {"@type": "Answer", "text": "수수료는 보통 3년까지만 부과되고, 갚는 금액의 0.5~1.4% 수준입니다. 원금균등으로 3년간 더 갚은 금액이 만든 이자 절감액이 수수료보다 큰 경우가 대부분이지만, 금액이 작거나 금리가 낮으면 차이가 줄어듭니다. 중도상환수수료 계산기로 실제 금액을 확인해 보세요."}}]}]</script>
+</head>
+<body>
+<a class="skip-link" href="#main">본문으로 바로가기</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="../index.html" aria-label="하루셈 홈">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M7 7.5h10M7 12h10M7 16.5h6"/></svg></span>
+      <span class="brand-text"><strong>하루셈</strong><span>HARUSEM</span></span>
+    </a>
+    <button class="nav-toggle" type="button" data-nav-toggle aria-expanded="false" aria-label="메뉴 열기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="nav" aria-label="주요 메뉴">
+      <a href="../index.html#calculators" class="is-current">계산기</a>
+      <a href="../guide.html">이용안내</a>
+      <a href="../about.html">소개</a>
+      <a href="../privacy.html">개인정보</a>
+      <span class="nav-year">2026~2027년 요율</span>
+    </nav>
+  </div>
+</header>
+<main id="main">
+<section class="page-hero">
+  <div class="wrap">
+    <nav class="crumb" aria-label="위치"><a href="../index.html">홈</a><span class="sep">/</span><a href="../index.html#calculators">생활·금융</a><span class="sep">/</span><span>주택담보대출 상환방식 비교 계산기</span></nav>
+    <h1 class="page-title">주택담보대출 상환방식 비교 계산기</h1>
+    <p class="page-lede">금리가 같아도 갚는 방식에 따라 30년 총 이자가 7천만원 넘게 벌어집니다. 세 방식을 같은 조건으로 놓고 비교해 보세요.</p>
+    <div class="meta-chips"><span class="chip">원리금균등 · 원금균등 · 체증식</span><span class="chip">첫 달·마지막 달 부담과 총 이자 비교</span><span class="chip">거치기간·중도상환 미반영</span><span class="chip">업데이트 <strong>2026-12-17</strong></span></div>
+  </div>
+</section>
+
+<section class="calc-section">
+  <div class="wrap">
+    <div class="calc-layout">
+      <div class="panel">
+<form class="calc-form" data-calc="mortgage-compare" novalidate>
+  <div class="field">
+    <label for="mc-loan">대출금액</label>
+    <div class="field-unit"><input class="input" type="text" inputmode="numeric" id="mc-loan" name="loan" value="300000000"><span class="unit">원</span></div>
+    <div class="presets">
+      <button class="preset" type="button" data-target="loan" data-value="100000000">1억</button>
+      <button class="preset" type="button" data-target="loan" data-value="200000000">2억</button>
+      <button class="preset" type="button" data-target="loan" data-value="300000000">3억</button>
+      <button class="preset" type="button" data-target="loan" data-value="500000000">5억</button>
+    </div>
+  </div>
+  <div class="field-grid">
+    <div class="field">
+      <label for="mc-rate">연 이자율</label>
+      <div class="field-unit"><input class="input" type="text" inputmode="decimal" id="mc-rate" name="rate" value="4.2"><span class="unit">%</span></div>
+      <p class="hint">변동금리라면 현재 적용 금리를 넣으세요. 금리가 오르면 세 방식 모두 늘어납니다.</p>
+    </div>
+    <div class="field">
+      <label for="mc-term">대출기간</label>
+      <select class="select" id="mc-term" name="term">
+        <option value="10">10년</option>
+        <option value="15">15년</option>
+        <option value="20">20년</option>
+        <option value="30" selected>30년</option>
+        <option value="40">40년</option>
+        <option value="50">50년</option>
+      </select>
+    </div>
+  </div>
+  <div class="field">
+    <label for="mc-step">체증식 증가율 <small>매년 월 상환액이 늘어나는 비율</small></label>
+    <select class="select" id="mc-step" name="step">
+      <option value="1.5">연 1.5%씩 증가</option>
+      <option value="2" selected>연 2.0%씩 증가</option>
+      <option value="2.5">연 2.5%씩 증가</option>
+      <option value="3">연 3.0%씩 증가</option>
+    </select>
+    <p class="hint">은행·상품마다 증가율이 다릅니다. 계산기는 1년 증가분을 월 단위로 나눠 적용합니다.</p>
+  </div>
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit">세 방식 비교하기</button>
+    <button class="btn btn-ghost" type="button" data-reset>초기화</button>
+  </div>
+</form>
+</div>
+      
+<aside class="result" data-result-for="mortgage-compare" aria-live="polite">
+  <div class="result-head"><span class="result-eyebrow">원리금균등 월 상환액</span><span class="result-badge">세 방식 비교</span></div>
+  <p class="result-big"><span data-out="total">0</span><span class="unit">원</span></p>
+  <p class="result-sub" data-out="sub">계산 중</p>
+  <dl class="result-rows">
+    <div><dt>원금균등 첫 달</dt><dd data-out="epFirst">—</dd></div>
+    <div><dt>체증식 첫 달</dt><dd data-out="grFirst">—</dd></div>
+    <div><dt>체증식 마지막 달</dt><dd data-out="grLast">—</dd></div>
+    <div><dt>총 이자 (원리금균등)</dt><dd data-out="eqInterest">—</dd></div>
+    <div><dt>총 이자 (원금균등)</dt><dd data-out="epInterest">—</dd></div>
+    <div><dt>총 이자 (체증식)</dt><dd data-out="grInterest">—</dd></div>
+    <div><dt>총 상환액 (원리금균등)</dt><dd data-out="eqTotal">—</dd></div>
+    <div><dt>원금균등과의 이자 차이</dt><dd data-out="gap">—</dd></div>
+  </dl>
+  <div class="result-table" data-out="table"></div>
+  <p class="result-note" data-out="note"></p>
+</aside>
+
+    </div>
+  </div>
+</section>
+
+
+<section class="article-section">
+  <div class="wrap">
+    <article class="article">
+      
+<h2>세 방식은 원금을 갚는 속도가 다릅니다</h2>
+<p>이자는 ‘남은 원금’에 붙습니다. 그래서 원금을 빨리 갚는 방식일수록 총이자가 적고, 처음에 적게 내는 방식일수록 나중에 많이 냅니다. 같은 금리·같은 기간이라도 어떤 방식을 고르느냐가 총 지출을 바꾸는 이유입니다.</p>
+<div class="formula">
+  <b>원리금균등</b> = 원금 × 월 이자율 ÷ (1 − (1 + 월 이자율)<sup>−개월</sup>) → 매달 같은 금액<br>
+  <b>원금균등</b> = 원금 ÷ 개월 + 남은 원금 × 월 이자율 → 매달 조금씩 감소<br>
+  <b>체증식</b> = 첫 달 상환액을 낮게 잡고 매년 정한 비율만큼 올려 만기에 원금 0
+</div>
+
+<h3>3억원·연 4.2%·30년으로 비교하면</h3>
+<div class="table-wrap">
+<table class="data">
+  <caption>2026년 12월 17일 계산 · 원 단위 반올림</caption>
+  <thead><tr><th>방식</th><th class="num">첫 달</th><th class="num">마지막 달</th><th class="num">총 이자</th><th class="num">총 상환액</th></tr></thead>
+  <tbody>
+    <tr><td>원리금균등</td><td class="num">1,467,052원</td><td class="num">1,467,052원</td><td class="num">2억 2,814만원</td><td class="num">5억 2,814만원</td></tr>
+    <tr><td>원금균등</td><td class="num">1,883,333원</td><td class="num">836,250원</td><td class="num">1억 8,953만원</td><td class="num">4억 8,953만원</td></tr>
+    <tr><td>체증식(연 2%)</td><td class="num">1,143,190원</td><td class="num">2,067,317원</td><td class="num">2억 6,161만원</td><td class="num">5억 6,161만원</td></tr>
+  </tbody>
+</table>
+</div>
+<p>원금균등은 첫 달이 원리금균등보다 41만원 많지만 총이자가 <strong>3,861만원</strong> 적습니다. 체증식은 첫 달이 32만원 적은 대신 마지막 달이 60만원 많고, 총이자는 원리금균등보다 <strong>3,347만원</strong> 많습니다. “첫 달 부담을 얼마나 줄일 수 있나”와 “총 얼마를 더 내는가”를 맞바꾸는 선택입니다.</p>
+
+<h3>체증식은 어떤 사람에게 맞나</h3>
+<p>체증식은 사회초년생처럼 지금 소득이 적고 앞으로 늘어날 것이 확실한 사람에게 맞습니다. 반대로 소득이 이미 정점이거나 은퇴가 가까우면, 월 상환액이 두 배 가까이 늘어나는 후반부가 부담이 됩니다. 신혼부부·청년 대상 상품(보금자리론 등)에서 자주 쓰이고, 만 40세 미만이거나 공사 사전심사를 받아야 고를 수 있는 상품도 있습니다.</p>
+
+<h3>숫자를 볼 때 확인할 것</h3>
+<ul>
+  <li><strong>거치기간</strong>이 있으면 그동안 이자만 내고, 거치가 끝나면 상환액이 확 올라갑니다. 이 계산기는 거치기간을 넣지 않았습니다.</li>
+  <li><strong>변동금리</strong>는 금리가 바뀔 때마다 재계산됩니다. 여기서는 입력한 금리가 만기까지 같다고 봤습니다.</li>
+  <li><strong>중도상환</strong>을 하면 남은 원금이 줄어 총이자가 함께 줄어듭니다. 다만 중도상환수수료가 붙으니 함께 따져야 합니다.</li>
+  <li>같은 상품이라도 <strong>DSR·LTV</strong> 규제로 한도가 먼저 정해집니다. 한도가 낮으면 상환방식을 고르기 전에 금액이 줄어듭니다.</li>
+  <li>은행별로 체증식 증가율(연 1~3%)과 적용 가능 기간이 다릅니다. 상담할 때 “증가율 몇 %인지”를 반드시 확인하세요.</li>
+</ul>
+
+      <h2>자주 묻는 질문</h2>
+      <div class="faq"><details><summary>총이자만 보면 무조건 원금균등이 유리한가요?</summary><p>총액만 보면 그렇습니다. 원금을 매달 똑같이 갚아 남은 원금이 가장 빨리 줄기 때문입니다. 다만 첫 달 상환액이 가장 크고, 소득이 일정하지 않은 초년생에게는 현금 흐름이 버거울 수 있습니다. 1년 뒤 중도상환을 계획하고 있다면 원리금균등으로 시작해 일부를 갚는 편이 나을 때도 있습니다.</p></details><details><summary>체증식 증가율은 어디서 정하나요?</summary><p>상품과 은행이 정합니다. 주택금융공사 보금자리론은 상품별로 정해진 체증률을 쓰고, 시중은행 체증식 분할상환은 연 1.5~3% 범위에서 고르는 경우가 많습니다. 증가율이 높을수록 첫 달은 가벼워지지만 마지막 달 부담과 총이자가 커집니다.</p></details><details><summary>30년과 40년, 50년 중 무엇이 나은가요?</summary><p>기간이 길수록 월 상환액은 줄지만 총이자는 늘어납니다. 3억·연 4.2% 기준 원리금균등 월 상환액은 30년 1,467,052원, 40년 1,291,388원, 50년 1,197,135원이고, 총이자는 30년 2억 2,814만원에서 40년 3억 1,990만원, 50년 4억 1,830만원까지 커집니다. 다만 40·50년 만기는 30년 만기보다 스트레스 DSR 산정에서 유리해 한도가 늘어나는 경우가 있어, 한도와 총이자를 함께 봐야 합니다.</p></details><details><summary>거치기간이 있으면 계산이 달라지나요?</summary><p>달라집니다. 거치기간에는 원금을 갚지 않고 이자만 내므로 그동안 원금이 줄지 않아 총이자가 늘어납니다. 거치 2년 후 28년 상환 같은 조건은 이 계산기로 정확히 나오지 않으니, 은행 상담 자료의 조건표를 함께 확인하세요.</p></details><details><summary>중도상환수수료까지 넣으면 어느 쪽이 유리한가요?</summary><p>수수료는 보통 3년까지만 부과되고, 갚는 금액의 0.5~1.4% 수준입니다. 원금균등으로 3년간 더 갚은 금액이 만든 이자 절감액이 수수료보다 큰 경우가 대부분이지만, 금액이 작거나 금리가 낮으면 차이가 줄어듭니다. 중도상환수수료 계산기로 실제 금액을 확인해 보세요.</p></details></div>
+      <p class="source">근거: 은행연합회·금융감독원 대출 상환방식 안내, 「은행법」 및 금융기관 여신 약정 관행, 한국주택금융공사 보금자리론 체증식 안내. 이자 계산은 원리금균등은 월복리 원리금균등 공식, 체증식은 매년 증가분을 월할 환산한 등비 증가식을 사용했습니다. 2026년 12월 17일 확인.<br>이 계산 결과는 참고용입니다. 실제 금액은 회사 규정, 개인의 임금 구성, 관할 기관의 심사에 따라 달라질 수 있습니다.</p>
+    </article>
+  </div>
+</section>
+
+<section class="related">
+  <div class="wrap">
+    <h2>함께 쓰면 좋은 계산기</h2>
+    <div class="related-grid"><a class="related-link" href="loan.html"><span>대출 이자·월 상환금 계산기</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="related-link" href="bogeumjari.html"><span>보금자리론·정책 주담대 상환액 계산기</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="related-link" href="dsr.html"><span>스트레스 DSR 대출 한도 계산기</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+  </div>
+</section>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a class="brand" href="../index.html">
+          <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M7 7.5h10M7 12h10M7 16.5h6"/></svg></span>
+          <span class="brand-text"><strong>하루셈</strong><span>HARUSEM</span></span>
+        </a>
+        <p>매일 쓰는 생활·급여·장사 계산을 한곳에 모았습니다. 법령과 공시를 직접 확인해 요율을 반영하고, 계산 과정을 숨기지 않습니다.</p>
+      </div>
+      <div class="footer-col">
+        <h3>직장인·육아</h3>
+        <a href="../calculators/severance.html">퇴직금</a><a href="../calculators/unemployment.html">실업급여</a><a href="../calculators/parental.html">육아휴직 급여</a><a href="../calculators/annual.html">연차·연차수당</a><a href="../calculators/halfday.html">4시간 반차 휴게</a><a href="../calculators/salary.html">연봉 실수령액</a><a href="../calculators/weeklyholiday.html">주휴수당</a><a href="../calculators/insurance4.html">4대보험</a><a href="../calculators/overtime.html">초과근무 수당</a><a href="../calculators/reverse-salary.html">실수령 역산</a><a href="../calculators/family-leave.html">경조·가족휴가</a><a href="../calculators/eitc.html">근로장려금</a><a href="../calculators/annual-leave-pay.html">연차수당</a><a href="../calculators/childcare-cost.html">양육비·교육비</a><a href="../calculators/parttime-pay.html">알바 실수령액</a>
+      </div>
+      <div class="footer-col">
+        <h3>사장님·N잡러</h3>
+        <a href="../calculators/market.html">마켓 마진</a><a href="../calculators/delivery.html">배달앱 마진</a><a href="../calculators/vat.html">부가세 10%</a><a href="../calculators/withholding.html">3.3% 원천징수</a><a href="../calculators/employer-cost.html">인건비 총액</a><a href="../calculators/income-tax.html">종합소득세</a>
+      </div>
+      <div class="footer-col">
+        <h3>생활·금융</h3>
+        <a href="../calculators/loan.html">대출 이자</a><a href="../calculators/deposit.html">예금·적금</a><a href="../calculators/renttax.html">월세 세액공제</a><a href="../calculators/insuredep.html">피부양자 자격</a><a href="../calculators/cardtax.html">카드 소득공제</a><a href="../calculators/irptax.html">연금저축·IRP</a><a href="../calculators/hometown.html">고향사랑기부</a><a href="../calculators/medicaltax.html">의료비·교육비</a><a href="../calculators/car-acqtax.html">자동차 취득세</a><a href="../calculators/cartax.html">자동차세</a><a href="../calculators/jeonse-rent.html">전월세 전환</a><a href="../calculators/brokerage.html">중개수수료</a><a href="../calculators/house-acqtax.html">주택 취득세</a><a href="../calculators/gifttax.html">증여세</a><a href="../calculators/housing-point.html">청약가점</a><a href="../calculators/national-pension.html">국민연금 예상액</a><a href="../calculators/capital-gain.html">양도소득세</a><a href="../calculators/dividend-tax.html">배당·이자 세금</a><a href="../calculators/dsr.html">스트레스 DSR</a><a href="../calculators/inheritance-tax.html">상속세</a><a href="../calculators/nhis-local.html">지역가입자 건보</a><a href="../calculators/prepay-fee.html">중도상환수수료</a><a href="../calculators/bogeumjari.html">보금자리론</a><a href="../calculators/pension-payout.html">퇴직연금 수령</a><a href="../calculators/youth-savings.html">청년도약계좌</a><a href="../calculators/car-tax-annual.html">자동차세 연납</a><a href="../calculators/mortgage-compare.html">주담대 상환방식</a>
+      </div>
+      <div class="footer-col">
+        <h3>하루셈</h3>
+        <a href="../guide.html">이용안내</a>
+        <a href="../about.html">소개</a>
+        <a href="../privacy.html">개인정보처리방침</a>
+        <a href="https://github.com/plannerday/harusem/issues" rel="noopener" target="_blank">오류 제보</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>© 2026 하루셈. 이 사이트의 계산 결과는 참고용이며 법적 효력이 없습니다. 실제 급여·세액·수급액은 회사 규정, 개인 상황, 관할 기관의 심사에 따라 달라질 수 있습니다.</p>
+      <p>요율 확인일 2026-12-17</p>
+    </div>
+  </div>
+</footer>
+<script src="../assets/js/app.js"></script>
+</body>
+</html>
