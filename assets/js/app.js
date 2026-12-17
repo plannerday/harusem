@@ -3064,6 +3064,315 @@
     });
   }
 
+  /* ---------------- 41. 근로장려금 ---------------- */
+  var EITC_TABLE = {
+    "2026": {
+      single: { label: "단독가구", max: 1650000, limit: 22000000, flat: [4000000, 9000000] },
+      one: { label: "홑벌이 가구", max: 2850000, limit: 32000000, flat: [7000000, 14000000] },
+      dual: { label: "맞벌이 가구", max: 3300000, limit: 44000000, flat: [8000000, 17000000] }
+    },
+    "2027": {
+      single: { label: "단독가구", max: 1800000, limit: 26000000, flat: [4000000, 9000000] },
+      one: { label: "홑벌이 가구", max: 3100000, limit: 37000000, flat: [7000000, 14000000] },
+      dual: { label: "맞벌이 가구", max: 3600000, limit: 52000000, flat: [8000000, 18000000] }
+    }
+  };
+
+  function calcEitc(f, r) {
+    var year = val(f, "year") === "2027" ? "2027" : "2026";
+    var houseKey = val(f, "house") || "single";
+    var t = EITC_TABLE[year][houseKey] || EITC_TABLE[year].single;
+    var income = Math.max(0, num(f, "income"));
+    var asset = Math.max(0, num(f, "asset"));
+    if (income <= 0) return showError(r, "총급여액 등을 입력해 주세요.");
+    ok(r);
+
+    var zone, zoneText, raw, formula;
+    if (income < t.flat[0]) {
+      zone = "점증 구간";
+      zoneText = zone + " (" + manwon(t.flat[0]) + " 미만)";
+      raw = income * t.max / t.flat[0];
+      formula = "총급여액 등 × " + fmt(t.max) + " ÷ " + fmt(t.flat[0]);
+    } else if (income <= t.flat[1]) {
+      zone = "평탄 구간";
+      zoneText = zone + " (" + manwon(t.flat[0]) + "~" + manwon(t.flat[1]) + ")";
+      raw = t.max;
+      formula = "최대 지급액 " + won(t.max);
+    } else {
+      zone = "점감 구간";
+      zoneText = zone + " (" + manwon(t.flat[1]) + "~" + manwon(t.limit) + ")";
+      raw = t.max - (income - t.flat[1]) * t.max / (t.limit - t.flat[1]);
+      formula = manwon(t.max) + " − (총급여액 등 − " + manwon(t.flat[1]) + ") × " + fmt(t.max) + " ÷ " + fmt(t.limit - t.flat[1]);
+    }
+    var beforeCut = Math.max(0, Math.round(raw / 1000) * 1000);
+
+    var eligible = true, reason = "";
+    if (income >= t.limit) { eligible = false; reason = "총소득 기준 초과"; }
+    else if (asset >= 240000000) { eligible = false; reason = "재산 2억 4,000만원 이상"; }
+
+    var assetText, pay = 0;
+    if (asset >= 240000000) {
+      assetText = "2억 4,000만원 이상 · 지급 대상 아님";
+    } else if (asset >= 170000000) {
+      assetText = "1억 7,000만원 이상 · 산정액 50% 지급";
+    } else {
+      assetText = "2억 4,000만원 미만 · 전액 지급";
+    }
+    if (eligible) {
+      var annual = Math.max(beforeCut, 30000);
+      pay = asset >= 170000000 ? annual * 0.5 : annual;
+      pay = Math.round(pay / 10) * 10;
+    }
+
+    var table = '<table><thead><tr><th>' + year + '년 귀속 기준</th><th>소득 기준</th><th>최대 지급액</th></tr></thead><tbody>';
+    ["single", "one", "dual"].forEach(function (k) {
+      var row = EITC_TABLE[year][k];
+      table += '<tr><td>' + row.label + '</td><td>' + manwon(row.limit) + ' 미만</td><td>' + manwon(row.max) + '</td></tr>';
+    });
+    table += '</tbody></table>';
+
+    var schedule = year === "2026" ? "2027년 5~6월 정기신청 → 9월 지급" : "2028년 5~6월 정기신청 → 9월 지급";
+    var note = zoneText + "에 해당해 산정액이 " + won(beforeCut) + "입니다. ";
+    if (!eligible) {
+      note += "다만 " + reason + "으로 지급 대상이 아닙니다. 가구 유형이나 금액을 다시 확인해 보세요. ";
+    } else {
+      if (beforeCut > 0 && beforeCut < 30000) note += "산정액이 3만원에 못 미쳐 최소지급액 3만원을 적용했습니다. ";
+      if (asset >= 170000000) note += "재산이 1억 7,000만원 이상이라 산정액의 50%만 지급합니다(부채는 차감하지 않음). ";
+      note += "근로소득만 있는 가구는 3월·9월 반기신청으로 35%를 먼저 받을 수 있고, 총액은 같습니다. ";
+    }
+    note += year === "2026" ? "2026년 귀속분은 현행 기준(최대 165·285·330만원)이며, 2027년 귀속분부터 최대 180·310·360만원으로 오릅니다." : "2027년 귀속분은 2026년 12월 국회를 통과한 개정 기준입니다. 점증·점감 구간의 세부 산식은 시행령 산정표 개정으로 확정됩니다.";
+
+    paint(r, {
+      total: fmt(pay),
+      sub: eligible ? t.label + " 예상 지급액 · 세전" : "지급 대상 아님",
+      eligible: eligible ? "대상" : "대상 아님 · " + reason,
+      house: t.label,
+      income: won(income),
+      limit: manwon(t.limit) + " 미만",
+      max: manwon(t.max),
+      zone: zoneText,
+      formula: formula,
+      beforeCut: won(beforeCut),
+      asset: assetText,
+      schedule: schedule + " · 반기신청 가능(근로소득만)",
+      table: { html: table },
+      note: note
+    });
+  }
+
+  /* ---------------- 42. 종합소득세 ---------------- */
+  var IT_BRACKETS = [
+    { up: 14000000, rate: 0.06, cut: 0 },
+    { up: 50000000, rate: 0.15, cut: 1260000 },
+    { up: 88000000, rate: 0.24, cut: 5760000 },
+    { up: 150000000, rate: 0.35, cut: 15440000 },
+    { up: 300000000, rate: 0.38, cut: 19940000 },
+    { up: 500000000, rate: 0.40, cut: 25940000 },
+    { up: 1000000000, rate: 0.42, cut: 35940000 },
+    { up: Infinity, rate: 0.45, cut: 65940000 }
+  ];
+
+  function calcIncomeTax(f, r) {
+    var gross = Math.max(0, num(f, "gross"));
+    var expense = Math.max(0, num(f, "expense"));
+    var family = Math.max(1, Math.round(num(f, "family")) || 1);
+    var other = Math.max(0, num(f, "deduct"));
+    var creditIn = Math.max(0, num(f, "credit"));
+    var paid = Math.max(0, num(f, "paid"));
+    if (gross <= 0) return showError(r, "연간 총수입금액을 입력해 주세요.");
+    if (expense > gross) return showError(r, "필요경비가 총수입금액보다 클 수 없습니다.");
+    ok(r);
+
+    var income = gross - expense;
+    var personal = 1500000 * family;
+    var deduction = personal + other;
+    var base = Math.max(0, income - deduction);
+    var b = IT_BRACKETS[IT_BRACKETS.length - 1];
+    for (var i = 0; i < IT_BRACKETS.length; i++) {
+      if (base <= IT_BRACKETS[i].up) { b = IT_BRACKETS[i]; break; }
+    }
+    var tax = Math.max(0, Math.floor((base * b.rate - b.cut) / 10 + 1e-7) * 10);
+    var credit = Math.min(creditIn, tax);
+    var determined = Math.max(0, tax - credit);
+    var local = Math.floor(determined * 0.1 / 10 + 1e-7) * 10;
+    var total = determined + local;
+    var effective = income > 0 ? total / income * 100 : 0;
+    var settle = total - paid;
+
+    var table = '<table><thead><tr><th>과세표준 구간</th><th>세율</th><th>금액</th><th>세금</th></tr></thead><tbody>';
+    var prev = 0;
+    for (var j = 0; j < IT_BRACKETS.length; j++) {
+      if (base <= prev) break;
+      var cap = Math.min(base, IT_BRACKETS[j].up);
+      var part = cap - prev;
+      var label = j === 0 ? manwon(IT_BRACKETS[j].up) + ' 이하' : manwon(prev) + '~' + manwon(cap);
+      table += '<tr><td>' + label + '</td><td>' + pct1(IT_BRACKETS[j].rate * 100) + '</td><td>' + fmt(part) + '원</td><td>' + won(part * IT_BRACKETS[j].rate) + '</td></tr>';
+      prev = cap;
+    }
+    table += '<tr><td>합계</td><td>' + pct1(b.rate * 100) + '</td><td>' + fmt(base) + '원</td><td>' + won(tax) + '</td></tr>';
+    table += '</tbody></table>';
+
+    var note = "과세표준 " + won(base) + "에 " + pct1(b.rate * 100) + "를 곱하고 누진공제 " + won(b.cut) + "를 뺀 산출세액이 " + won(tax) + "입니다. ";
+    note += "여기에 지방소득세 10%(" + won(local) + ")가 붙어 총 " + won(total) + "이고, 소득금액 대비 실효세율은 " + pct1(effective) + "입니다. ";
+    if (paid > 0) note += "기납부 세액 " + won(paid) + "을 빼면 " + (settle >= 0 ? won(settle) + "을 더 내야 합니다" : won(-settle) + "을 돌려받습니다") + ". ";
+    note += "5월 31일까지 신고·납부해야 하며, 세액공제 항목은 증빙이 있어야 인정됩니다.";
+
+    paint(r, {
+      total: fmt(total),
+      sub: "국세 " + manwon(determined) + " + 지방소득세 " + manwon(local) + " · 실효 " + pct1(effective),
+      income: won(income) + " (총수입 − 필요경비)",
+      deduction: won(deduction) + " (인적 " + manwon(personal) + " + 기타 " + manwon(other) + ")",
+      base: won(base),
+      rate: pct1(b.rate * 100) + " · 누진공제 " + won(b.cut),
+      tax: won(tax),
+      credit: won(credit),
+      determined: won(determined),
+      local: won(local),
+      effective: pct1(effective),
+      settle: settle >= 0 ? "추가 납부 " + won(settle) : "환급 " + won(-settle),
+      table: { html: table },
+      note: note
+    });
+  }
+
+  /* ---------------- 43. 연차수당 ---------------- */
+  function calcAnnualLeavePay(f, r) {
+    var mode = val(f, "mode") || "monthly";
+    showWhen(f, [mode]);
+    var dayHours = num(f, "dayHours") || 8;
+    var days = Math.max(0, num(f, "days"));
+    var hourly = 0, basis = "", monthlyEq = 0;
+    if (mode === "hourly") {
+      hourly = Math.max(0, num(f, "hourly"));
+      if (hourly <= 0) return showError(r, "통상시급을 입력해 주세요.");
+      basis = "시급제 · 통상시급 기준";
+      monthlyEq = hourly * 209;
+    } else if (mode === "daily") {
+      var dailyIn = Math.max(0, num(f, "daily"));
+      if (dailyIn <= 0) return showError(r, "1일 임금을 입력해 주세요.");
+      if (dayHours <= 0) return showError(r, "1일 소정근로시간을 입력해 주세요.");
+      hourly = dailyIn / dayHours;
+      basis = "일급제 · 1일 임금 ÷ " + dayHours + "시간";
+      monthlyEq = hourly * 209;
+    } else {
+      var monthly = Math.max(0, num(f, "monthly"));
+      var hours = Math.max(1, num(f, "hours") || 209);
+      if (monthly <= 0) return showError(r, "월 통상임금을 입력해 주세요.");
+      hourly = monthly / hours;
+      basis = "월급제 · 월 통상임금 ÷ " + hours + "시간";
+      monthlyEq = monthly;
+    }
+    if (dayHours <= 0) return showError(r, "1일 소정근로시간을 입력해 주세요.");
+    if (days <= 0) return showError(r, "미사용 연차 일수를 입력해 주세요.");
+    ok(r);
+
+    var dailyWage = hourly * dayHours;
+    var total = Math.round(dailyWage * days);
+
+    var table = '<table><thead><tr><th>미사용 연차</th><th>1일 통상임금</th><th>세전 수당</th></tr></thead><tbody>';
+    [1, 3, 5, 10, 15, 20, 25].forEach(function (d) {
+      table += '<tr><td>' + d + '일</td><td>' + fmt(dailyWage) + '원</td><td>' + fmt(dailyWage * d) + '원</td></tr>';
+    });
+    table += '</tbody></table>';
+
+    var note = "1일 통상임금은 통상시급 " + fmt(hourly) + "원 × " + dayHours + "시간 = " + won(dailyWage) + "이고, 여기에 미사용 " + days + "일을 곱했습니다. ";
+    note += "월급을 30으로 나누는 방식보다 대개 많게 나옵니다. 취업규칙이 평균임금으로 지급하도록 정했다면 실제 정산액은 달라질 수 있습니다. ";
+    note += "연차수당은 근로소득으로 과세되고 4대보험료 산정에도 들어가므로, 위 금액은 세전입니다.";
+
+    paint(r, {
+      total: fmt(total),
+      sub: "1일 " + won(dailyWage) + " × " + days + "일 · 세전",
+      daily: won(dailyWage),
+      hourly: won(hourly),
+      basis: basis,
+      dayHours: dayHours + "시간",
+      days: days + "일",
+      ratio: pct1(dailyWage / (monthlyEq > 0 ? monthlyEq : 1) * 100) + " (월 통상임금 대비)",
+      monthly: won(monthlyEq),
+      table: { html: table },
+      note: note
+    });
+  }
+
+  /* ---------------- 44. 청년도약계좌 ---------------- */
+  var YS_MATCH = {
+    s2400: { label: "총급여 2,400만원 이하", base: 0.060, cap: 400000, extra: 0.030 },
+    s3600: { label: "총급여 3,600만원 이하", base: 0.046, cap: 500000, extra: 0.030 },
+    s4800: { label: "총급여 4,800만원 이하", base: 0.037, cap: 600000, extra: 0.030 },
+    s6000: { label: "총급여 6,000만원 이하", base: 0.030, cap: 700000, extra: 0 },
+    none: { label: "총급여 7,500만원 이하(기여금 없음)", base: 0, cap: 700000, extra: 0 }
+  };
+
+  function ysContribution(dep, m) {
+    if (!m.base) return 0;
+    var first = Math.min(dep, m.cap);
+    var extra = Math.max(0, dep - m.cap);
+    return Math.round(first * m.base + extra * m.extra);
+  }
+
+  function ysSimulate(deposit, rate1, rate2, months, m, cap) {
+    var bal = 0, principal = 0, gov = 0;
+    var r1 = rate1 / 100 / 12, r2 = rate2 / 100 / 12;
+    for (var i = 0; i < months; i++) {
+      var dep = Math.min(deposit, cap);
+      var c = ysContribution(dep, m);
+      bal = bal * (1 + (i < 36 ? r1 : r2)) + dep + c;
+      principal += dep;
+      gov += c;
+    }
+    return { total: bal, principal: principal, gov: gov, interest: bal - principal - gov };
+  }
+
+  function calcYouthSavings(f, r) {
+    var depositIn = Math.max(0, num(f, "deposit"));
+    var key = val(f, "income") || "s2400";
+    var m = YS_MATCH[key] || YS_MATCH.s2400;
+    var rate = Math.max(0, num(f, "rate"));
+    if (depositIn <= 0) return showError(r, "월 납입액을 입력해 주세요.");
+    if (rate <= 0) return showError(r, "적용 연이율을 입력해 주세요.");
+    ok(r);
+
+    var deposit = Math.min(depositIn, 700000);
+    var sim = ysSimulate(deposit, rate, rate, 60, m, 700000);
+    var cutRate = Math.max(0, rate - 1.5);
+    var simCut = ysSimulate(deposit, rate, cutRate, 60, m, 700000);
+    var futureNormal = ysSimulate(Math.min(deposit, 500000), rate, rate, 36, { base: 0.06, cap: 500000, extra: 0 }, 500000);
+    var futurePrime = ysSimulate(Math.min(deposit, 500000), rate, rate, 36, { base: 0.12, cap: 500000, extra: 0 }, 500000);
+
+    var monthlyGov = ysContribution(deposit, m);
+    var taxSave = sim.interest * 0.154;
+    var returnRate = sim.principal > 0 ? (sim.total - sim.principal) / sim.principal / 5 * 100 : 0;
+
+    var matchText = m.base ? pct1(m.base * 100) + " (월 " + manwon(m.cap) + "까지)" + (m.extra ? " + 초과분 " + pct1(m.extra * 100) : "") : "기여금 없음 · 비과세만";
+
+    var table = '<table><thead><tr><th>상품</th><th>기간</th><th>기여금 합계</th><th>만기 수령액</th></tr></thead><tbody>';
+    table += '<tr><td>청년도약계좌</td><td>5년</td><td>' + won(sim.gov) + '</td><td>' + won(sim.total) + '</td></tr>';
+    table += '<tr><td>청년미래적금 일반형 6%</td><td>3년</td><td>' + won(futureNormal.gov) + '</td><td>' + won(futureNormal.total) + '</td></tr>';
+    table += '<tr><td>청년미래적금 우대형 12%</td><td>3년</td><td>' + won(futurePrime.gov) + '</td><td>' + won(futurePrime.total) + '</td></tr>';
+    table += '</tbody></table>';
+
+    var note = "월 " + won(deposit) + "씩 60개월 넣으면 원금 " + won(sim.principal) + ", 정부기여금 " + won(sim.gov) + ", 비과세 이자 " + won(sim.interest) + "를 더해 " + won(sim.total) + "입니다. ";
+    note += "일반 적금이라면 이자에 15.4%를 냈을 " + won(taxSave) + "만큼 유리합니다. ";
+    if (depositIn > 700000) note += "월 납입 한도가 70만원이라 초과분 " + won(depositIn - 700000) + "은 계산에서 뺐습니다. ";
+    if (rate > 1.5) note += "가입 3년이 지나 기본금리가 1.5%p 내려가면 만기 수령액은 " + won(simCut.total) + "으로 줄어듭니다. ";
+    note += "청년도약계좌는 2025년 12월 31일로 신규 가입이 끝났고, 지금은 후속 상품인 청년미래적금(3년·월 50만원)을 씁니다. 중도해지하면 기여금은 환수되고 비과세도 사라집니다.";
+
+    paint(r, {
+      total: fmt(sim.total),
+      sub: "원금 " + manwon(sim.principal) + " + 기여금 " + manwon(sim.gov) + " + 이자 " + manwon(sim.interest),
+      principal: won(sim.principal),
+      gov: won(sim.gov) + " (5년)",
+      interest: won(sim.interest),
+      monthlyGov: won(monthlyGov) + " × 60개월",
+      matching: matchText,
+      taxSave: won(taxSave) + " (15.4% 기준)",
+      returnRate: pct1(returnRate) + " (연)",
+      afterCut: rate > 1.5 ? won(simCut.total) + " (4~5년 " + pct1(cutRate) + ")" : "해당 없음",
+      table: { html: table },
+      note: note
+    });
+  }
+
   var CALCS = {
     severance: calcSeverance,
     unemployment: calcUnemployment,
@@ -3105,7 +3414,11 @@
     "prepay-fee": calcPrepayFee,
     bogeumjari: calcBogeumjari,
     "family-leave": calcFamilyLeave,
-    "pension-payout": calcPensionPayout
+    "pension-payout": calcPensionPayout,
+    eitc: calcEitc,
+    "income-tax": calcIncomeTax,
+    "annual-leave-pay": calcAnnualLeavePay,
+    "youth-savings": calcYouthSavings
   };
 
   function bind() {
