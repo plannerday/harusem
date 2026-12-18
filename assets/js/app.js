@@ -3691,6 +3691,400 @@
     });
   }
 
+  /* ---------------- 49. 주택용 전기요금 누진제 ---------------- */
+  var EB_TARIFF = {
+    low: { label: "주택용 저압", base: [910, 1600, 7300], rate: [120.0, 214.6, 307.3], super: 736.2 },
+    high: { label: "주택용 고압", base: [730, 1260, 6060], rate: [105.0, 174.0, 242.3], super: 601.3 }
+  };
+
+  function ebCompute(type, season, usage, fuelAdj) {
+    var t = EB_TARIFF[type];
+    var b1 = season === "summer" ? 300 : 200;
+    var b2 = season === "summer" ? 450 : 400;
+    var superOn = (season === "summer" || season === "winter") && usage > 1000;
+    var p1 = Math.min(usage, b1);
+    var p2 = Math.min(Math.max(usage - b1, 0), b2 - b1);
+    var p3 = 0, pSuper = 0;
+    if (superOn) {
+      p3 = Math.max(Math.min(usage, 1000) - b2, 0);
+      pSuper = usage - 1000;
+    } else if (usage > b2) {
+      p3 = usage - b2;
+    }
+    var tierIdx = usage <= b1 ? 0 : (usage <= b2 ? 1 : 2);
+    var energyExact = p1 * t.rate[0] + p2 * t.rate[1] + p3 * t.rate[2] + pSuper * t.super;
+    var energy = Math.floor(energyExact + 1e-7);
+    var base = t.base[tierIdx];
+    var climate = Math.floor(usage * 9 + 1e-7);
+    var fuel = Math.floor(usage * fuelAdj + 1e-7);
+    var sum = base + energy + climate + fuel;
+    var vat = Math.round(sum * 0.1);
+    var fund = Math.floor(sum * 0.027 / 10 + 1e-7) * 10;
+    var total = Math.floor((sum + vat + fund) / 10 + 1e-7) * 10;
+    if (type === "low" && total < 1000) total = 1000;
+    return {
+      type: type, season: season, b1: b1, b2: b2, p1: p1, p2: p2, p3: p3, pSuper: pSuper, superOn: superOn,
+      tierIdx: tierIdx, base: base, energy: energy, climate: climate, fuel: fuel, sum: sum, vat: vat, fund: fund, total: total
+    };
+  }
+
+  function calcElectricityBill(f, r) {
+    var type = val(f, "type") === "high" ? "high" : "low";
+    var season = val(f, "season");
+    if (season !== "summer" && season !== "winter") season = "other";
+    var usage = Math.max(0, num(f, "usage"));
+    var fuelAdj = num(f, "fuel");
+    if (usage <= 0) return showError(r, "월 사용량을 입력해 주세요.");
+    if (usage > 20000) return showError(r, "월 사용량이 너무 큽니다. 20,000kWh 이하로 입력해 주세요.");
+    if (fuelAdj < -5 || fuelAdj > 5) return showError(r, "연료비조정단가는 -5~+5원 범위입니다.");
+    ok(r);
+
+    var t = EB_TARIFF[type];
+    var e = ebCompute(type, season, usage, fuelAdj);
+    var other = ebCompute(type === "low" ? "high" : "low", season, usage, fuelAdj);
+    var seasonLabel = season === "summer" ? "하계(7~8월)" : (season === "winter" ? "동계(12~2월)" : "기타계절");
+    var tierLabels = ["1단계 (" + e.b1 + "kWh 이하)", "2단계 (" + (e.b1 + 1) + "~" + e.b2 + "kWh)", "3단계 (" + e.b2 + "kWh 초과)"];
+    var tierText = tierLabels[e.tierIdx] + (e.superOn ? " + 슈퍼유저 1,000kWh 초과" : "");
+
+    var rows = "<table><thead><tr><th>구간</th><th>사용량</th><th>단가</th><th>금액</th></tr></thead><tbody>";
+    var lab1 = "1구간 (" + e.b1 + "kWh 이하)";
+    var lab2 = "2구간 (" + (e.b1 + 1) + "~" + e.b2 + "kWh)";
+    var lab3 = "3구간 (" + (e.b2 + 1) + "kWh 초과)";
+    if (e.p1 > 0) rows += "<tr><td>" + lab1 + "</td><td>" + fmt(e.p1) + "kWh</td><td>" + t.rate[0].toFixed(1) + "원</td><td>" + won(e.p1 * t.rate[0]) + "</td></tr>";
+    if (e.p2 > 0) rows += "<tr><td>" + lab2 + "</td><td>" + fmt(e.p2) + "kWh</td><td>" + t.rate[1].toFixed(1) + "원</td><td>" + won(e.p2 * t.rate[1]) + "</td></tr>";
+    if (e.p3 > 0) rows += "<tr><td>" + lab3 + "</td><td>" + fmt(e.p3) + "kWh</td><td>" + t.rate[2].toFixed(1) + "원</td><td>" + won(e.p3 * t.rate[2]) + "</td></tr>";
+    if (e.pSuper > 0) rows += "<tr><td>슈퍼유저 (1,000kWh 초과분)</td><td>" + fmt(e.pSuper) + "kWh</td><td>" + t.super.toFixed(1) + "원</td><td>" + won(e.pSuper * t.super) + "</td></tr>";
+    rows += "</tbody><tfoot><tr><td>전력량요금 합계</td><td>" + fmt(usage) + "kWh</td><td>—</td><td>" + won(e.energy) + "</td></tr></tfoot></table>";
+
+    var diffText;
+    if (other.total < e.total) diffText = (type === "low" ? "고압" : "저압") + "이면 " + won(e.total - other.total) + " 저렴 (" + won(other.total) + ")";
+    else if (other.total > e.total) diffText = (type === "low" ? "고압" : "저압") + "이면 " + won(other.total - e.total) + " 비쌈 (" + won(other.total) + ")";
+    else diffText = "같음";
+
+    var cutText = "—";
+    if (usage > 100) {
+      var lower = ebCompute(type, season, usage - 100, fuelAdj);
+      cutText = "약 " + won(e.total - lower.total) + " 절약 (" + won(lower.total) + ")";
+    }
+
+    var note = "기본요금은 " + tierLabels[e.tierIdx] + " 구간 금액 " + won(e.base) + " 하나만 적용되고, 전력량요금은 구간별로 나눠 더한 " + won(e.energy) + "입니다. 기후환경요금은 " + fmt(usage) + "kWh × 9.0원 = " + won(e.climate) + ", 연료비조정요금은 " + fmt(usage) + "kWh × " + fuelAdj + "원 = " + won(e.fuel) + "입니다. ";
+    note += "네 가지를 더한 전기요금계 " + won(e.sum) + "에 부가가치세 10%(" + won(e.vat) + ", 원 미만 반올림)와 전력산업기반기금 2.7%(" + won(e.fund) + ", 10원 미만 버림)를 더하고 10원 미만을 버려 청구금액 " + won(e.total) + "이 나왔습니다. ";
+    if (e.superOn) note += "1,000kWh 초과분 " + fmt(e.pSuper) + "kWh에는 슈퍼유저 단가 " + t.super.toFixed(1) + "원/kWh를 적용했습니다. ";
+    if (type === "low") note += "저압 월간 최저요금은 1,000원입니다. ";
+    note += "검침일이 계절에 걸치거나 복지할인·TV 수신료·아파트 공동설비 배분이 있으면 고지서와 달라질 수 있습니다.";
+
+    paint(r, {
+      total: fmt(e.total),
+      sub: seasonLabel + " · " + t.label + " · " + fmt(usage) + "kWh · " + tierText,
+      base: won(e.base),
+      energy: won(e.energy),
+      climate: won(e.climate) + " (" + fmt(usage) + "kWh × 9.0원)",
+      fuelOut: won(e.fuel) + " (" + fmt(usage) + "kWh × " + fuelAdj + "원)",
+      sum: won(e.sum),
+      vat: won(e.vat),
+      fund: won(e.fund),
+      tier: tierText,
+      unit: (Math.round(e.total / usage * 10) / 10).toLocaleString("ko-KR") + "원/kWh",
+      diff: diffText,
+      cut: cutText,
+      table: { html: rows },
+      note: note
+    });
+  }
+
+  /* ---------------- 50. 프리랜서 3.3% 종합소득세 환급 ---------------- */
+  var FT_INDUSTRIES = {
+    "940909": { name: "기타 인적용역 940909", base: 64.1, over: 49.7 },
+    "940100": { name: "작가·번역가 940100", base: 58.7, over: 42.2 },
+    "940306": { name: "1인 미디어 콘텐츠창작자 940306", base: 64.1, over: 49.7 },
+    "940903": { name: "학원강사·과외교습자 940903", base: 61.7, over: 46.4 },
+    "940906": { name: "보험설계사 940906", base: 77.6, over: 68.6 },
+    "940926": { name: "소프트웨어 프리랜서 940926", base: 64.4, over: 50.2 },
+    "940913": { name: "대리운전기사 940913", base: 73.7, over: 63.2 },
+    "940918": { name: "퀵서비스·배달원 940918", base: 79.4, over: 71.2 },
+    "940600": { name: "자문·고문 940600", base: 58.4, over: 41.8 },
+    "940302": { name: "배우 등 940302", base: 29.0, over: 10.6 }
+  };
+
+  function calcFreelancerTax(f, r) {
+    var industry = val(f, "industry");
+    showWhen(f, [industry]);
+    var income = Math.max(0, num(f, "income"));
+    if (income <= 0) return showError(r, "연간 수입금액을 입력해 주세요.");
+    var baseRate, overRate, indLabel;
+    if (industry === "custom") {
+      baseRate = Math.max(0, Math.min(100, num(f, "rate"))) / 100;
+      overRate = baseRate;
+      indLabel = "직접 입력 " + (Math.round(baseRate * 1000) / 10) + "%";
+    } else {
+      var ind = FT_INDUSTRIES[industry] || FT_INDUSTRIES["940909"];
+      baseRate = ind.base / 100;
+      overRate = ind.over / 100;
+      indLabel = ind.name;
+    }
+    ok(r);
+
+    var cut = 40000000;
+    var part1 = Math.min(income, cut);
+    var part2 = Math.max(income - cut, 0);
+    var exp1 = part1 * baseRate;
+    var exp2 = part2 * overRate;
+    var expense = Math.floor(exp1 + exp2 + 1e-7);
+    var bizIncome = income - expense;
+    var family = Math.max(1, Math.round(num(f, "family")) || 1);
+    var personal = 1500000 * family;
+    var other = Math.max(0, num(f, "deduct"));
+    var base = Math.max(0, bizIncome - personal - other);
+
+    var b = IT_BRACKETS[0];
+    for (var i = 0; i < IT_BRACKETS.length; i++) {
+      if (base <= IT_BRACKETS[i].up) { b = IT_BRACKETS[i]; break; }
+      b = IT_BRACKETS[i];
+    }
+    var tax = base > 0 ? Math.max(0, Math.floor((base * b.rate - b.cut) / 10 + 1e-7) * 10) : 0;
+    var stdOn = val(f, "std") !== "no";
+    var std = stdOn ? Math.min(70000, tax) : 0;
+    var determined = Math.max(0, tax - std);
+    var local = Math.floor(determined * 0.1 / 10 + 1e-7) * 10;
+    var totalTax = determined + local;
+    var paidIn = Math.max(0, num(f, "paid"));
+    var paid = paidIn > 0 ? paidIn : Math.floor(income * 0.033);
+    var diff = paid - totalTax;
+    var effective = income > 0 ? totalTax / income * 100 : 0;
+    var rateText = base > 0 ? pct1(b.rate * 100) + " · 누진공제 " + won(b.cut) : "과세표준 없음";
+
+    var rows = "<table><thead><tr><th>단계</th><th>계산</th><th>금액</th></tr></thead><tbody>";
+    rows += "<tr><td>필요경비 (4,000만원 이하)" + "</td><td>" + fmt(part1) + "원 × " + (Math.round(baseRate * 1000) / 10) + "%</td><td>" + won(exp1) + "</td></tr>";
+    if (part2 > 0) rows += "<tr><td>필요경비 (4,000만원 초과분)</td><td>" + fmt(part2) + "원 × " + (Math.round(overRate * 1000) / 10) + "%</td><td>" + won(exp2) + "</td></tr>";
+    rows += "<tr><td>필요경비 합계</td><td>" + indLabel + (industry === "custom" ? "" : "") + "</td><td>" + won(expense) + "</td></tr>";
+    rows += "<tr><td>소득금액</td><td>수입 " + fmt(income) + " − 필요경비 " + fmt(expense) + "</td><td>" + won(bizIncome) + "</td></tr>";
+    rows += "<tr><td>과세표준</td><td>소득금액 − 인적공제 " + fmt(personal) + " − 추가공제 " + fmt(other) + "</td><td>" + won(base) + "</td></tr>";
+    rows += "<tr><td>산출세액</td><td>" + (base > 0 ? fmt(base) + " × " + pct1(b.rate * 100) + " − " + fmt(b.cut) : "과세표준 없음") + "</td><td>" + won(tax) + "</td></tr>";
+    rows += "<tr><td>표준세액공제</td><td>" + (stdOn ? "종합소득자 7만원" : " 다른 세액공제로 미적용") + "</td><td>" + won(std) + "</td></tr>";
+    rows += "<tr><td>총 결정세액</td><td>결정세액 " + fmt(determined) + " + 지방소득세 " + fmt(local) + "</td><td>" + won(totalTax) + "</td></tr>";
+    rows += "<tr><td>기납부 세액</td><td>" + (paidIn > 0 ? "직접 입력" : "수입 × 3.3%") + "</td><td>" + won(paid) + "</td></tr>";
+    rows += "<tr><td>정산</td><td>기납부 − 총 결정세액</td><td>" + (diff > 0 ? "환급 " + won(diff) : (diff < 0 ? "추가 납부 " + won(-diff) : "0원")) + "</td></tr>";
+    rows += "</tbody></table>";
+
+    var statusText, statusCls, bigText, subText;
+    if (diff > 0) {
+      statusText = "환급 예상"; statusCls = "status-pill is-ok"; bigText = fmt(diff);
+      subText = "기납부 " + won(paid) + " − 총 결정세액 " + won(totalTax);
+    } else if (diff < 0) {
+      statusText = "추가 납부"; statusCls = "status-pill is-no"; bigText = fmt(-diff);
+      subText = "총 결정세액 " + won(totalTax) + " − 기납부 " + won(paid);
+    } else {
+      statusText = "정산 없음"; statusCls = "status-pill is-ready"; bigText = "0";
+      subText = "기납부 세액과 총 결정세액이 같습니다";
+    }
+
+    var note = "수입 " + won(income) + "에서 단순경비율로 필요경비 " + won(expense) + "을 뺀 소득금액은 " + won(bizIncome) + "입니다. 여기서 인적공제 " + won(personal) + "과 추가 소득공제 " + won(other) + "을 빼 과세표준 " + won(base) + "을 구하고 ";
+    note += base > 0 ? (pct1(b.rate * 100) + " 세율과 누진공제 " + won(b.cut) + "으로 산출세액 " + won(tax) + "을 냈습니다. ") : "과세표준이 0원이라 산출세액은 없습니다. ";
+    note += "결정세액 " + won(determined) + "에 지방소득세 10%(" + won(local) + ")를 더한 총 결정세액은 " + won(totalTax) + ", 미리 뗀 3.3% " + won(paid) + "과 비교하면 ";
+    note += diff > 0 ? (won(diff) + "을 돌려받습니다. ") : (diff < 0 ? (won(-diff) + "을 더 내야 합니다. ") : "차액이 없습니다. ");
+    if (income >= 75000000) note += "연 수입이 7,500만원 이상이면 단순경비율 적용 대상이 아니어서 이 결과는 참고용입니다(기준경비율·복식부기). ";
+    note += "다른 소득(급여·임대 등)이나 자녀세액공제 등의 공제가 있으면 결과가 달라집니다. 다음 해 5월 31일까지 종합소득세를 신고·납부하세요. 2025년 귀속 경비율 기준이며 2026년 귀속 경비율은 2027년 3월 말 고시 예정입니다.";
+
+    paint(r, {
+      total: bigText,
+      sub: subText,
+      status: { text: statusText, cls: statusCls },
+      expense: won(expense) + " (" + indLabel + ")",
+      bizIncome: won(bizIncome),
+      personal: won(personal) + " (" + family + "명 × 150만원)",
+      other: won(other),
+      base: won(base),
+      rate: rateText,
+      tax: won(tax),
+      std: stdOn ? won(std) + " (7만원)" : "미적용",
+      determined: won(determined),
+      local: won(local),
+      totalTax: won(totalTax),
+      paid: won(paid) + (paidIn > 0 ? " (직접 입력)" : " (수입 × 3.3%)"),
+      effective: pct1(effective),
+      table: { html: rows },
+      note: note
+    });
+  }
+
+  /* ---------------- 51. 자동차 할부·리스·장기렌트 비교 ---------------- */
+  function cfPmt(principal, annualPct, months) {
+    if (months <= 0) return 0;
+    var r = annualPct / 100 / 12;
+    if (r <= 0) return principal / months;
+    return principal * r / (1 - Math.pow(1 + r, -months));
+  }
+
+  function calcCarFinance(f, r) {
+    var price = Math.max(0, num(f, "price"));
+    if (price <= 0) return showError(r, "차량 가격을 입력해 주세요.");
+    var deposit = Math.min(Math.max(0, num(f, "deposit")), price);
+    var months = Math.round(num(f, "months")) || 48;
+    if (months < 1 || months > 120) return showError(r, "이용 기간은 1~120개월로 입력해 주세요.");
+    var instRate = num(f, "instRate"), leaseRate = num(f, "leaseRate"), rentRate = num(f, "rentRate");
+    if (instRate < 0 || leaseRate < 0 || rentRate < 0) return showError(r, "금리는 0 이상으로 입력해 주세요.");
+    var residualRate = Math.max(0, Math.min(100, num(f, "residual"))) / 100;
+    var insurance = Math.max(0, num(f, "insurance"));
+    var autoTax = Math.max(0, num(f, "tax"));
+    var rebate = Math.max(0, num(f, "rebate"));
+    ok(r);
+
+    var supply = price / 1.1;
+    var acqOwn = Math.max(0, Math.floor(supply * 0.07 + 1e-7) - rebate);
+    var acqRent = Math.max(0, Math.floor(supply * 0.04 + 1e-7) - rebate);
+    var residual = price * residualRate;
+    var years = months / 12;
+    var insTotal = insurance * years;
+    var taxTotal = autoTax * years;
+
+    var cashOut = price + acqOwn + insTotal + taxTotal;
+    var cashNet = cashOut - residual;
+
+    var instPrincipal = Math.max(0, price - deposit);
+    var instMonthly = cfPmt(instPrincipal, instRate, months);
+    var instPaid = instMonthly * months;
+    var instInterest = instPaid - instPrincipal;
+    var instOut = deposit + instPaid + acqOwn + insTotal + taxTotal;
+    var instNet = instOut - residual;
+
+    var lr = leaseRate / 100 / 12;
+    var pvResidual = lr > 0 ? residual / Math.pow(1 + lr, months) : residual;
+    var leasePrincipal = Math.max(0, price + acqOwn - deposit - pvResidual);
+    var leaseMonthly = cfPmt(leasePrincipal, leaseRate, months);
+    var leasePaid = leaseMonthly * months;
+    var leaseInterest = leasePaid - leasePrincipal;
+    var leaseOut = leasePaid + insTotal + taxTotal;
+
+    var rr = rentRate / 100 / 12;
+    var pvResidualR = rr > 0 ? residual / Math.pow(1 + rr, months) : residual;
+    var rentPrincipal = Math.max(0, price + acqRent - deposit - pvResidualR);
+    var rentFinance = cfPmt(rentPrincipal, rentRate, months);
+    var rentMonthly = rentFinance + (insurance + autoTax) / 12;
+    var rentPaid = rentMonthly * months;
+    var rentInterest = rentFinance * months - rentPrincipal;
+    var rentOut = rentPaid;
+
+    var methods = [
+      { name: "일시불", net: cashNet, monthly: 0 },
+      { name: "할부", net: instNet, monthly: instMonthly },
+      { name: "운용리스(반납)", net: leaseOut, monthly: leaseMonthly },
+      { name: "장기렌트(반납)", net: rentOut, monthly: rentMonthly }
+    ];
+    var sorted = methods.slice().sort(function (a, b) { return a.net - b.net; });
+    var best = sorted[0];
+    var second = sorted[1];
+    var gap = Math.max(0, second.net - best.net);
+
+    function mw(v) { return v ? won(v) : "—"; }
+    var rows = "<table><thead><tr><th>방식</th><th>초기 납입</th><th>월 납입</th><th>기간 총지출</th><th>남는 가치</th><th>순비용</th></tr></thead><tbody>";
+    rows += "<tr><td>일시불</td><td>" + won(price + acqOwn) + "</td><td>—</td><td>" + won(cashOut) + "</td><td>" + won(residual) + "</td><td>" + won(cashNet) + "</td></tr>";
+    rows += "<tr><td>할부</td><td>" + won(deposit + acqOwn) + "</td><td>" + won(instMonthly) + "</td><td>" + won(instOut) + "</td><td>" + won(residual) + "</td><td>" + won(instNet) + "</td></tr>";
+    rows += "<tr><td>운용리스(반납)</td><td>" + won(deposit) + " (보증금)</td><td>" + won(leaseMonthly) + "</td><td>" + won(leaseOut) + "</td><td>0원</td><td>" + won(leaseOut) + "</td></tr>";
+    rows += "<tr><td>장기렌트(반납)</td><td>" + won(deposit) + " (보증금)</td><td>" + won(rentMonthly) + "</td><td>" + won(rentOut) + "</td><td>0원</td><td>" + won(rentOut) + "</td></tr>";
+    rows += "</tbody></table>";
+
+    var note = "할부는 (차량가 − 선수금) " + won(instPrincipal) + "을 연 " + instRate + "% 원리금균등으로 " + months + "개월 갚으면 월 " + won(instMonthly) + ", 총 이자 " + won(instInterest) + "입니다. ";
+    note += "운용리스는 차량가 + 취득세 − 보증금 − 잔존가치의 현재가치 " + won(leasePrincipal) + "을 연 " + leaseRate + "%로 계산해 월 " + won(leaseMonthly) + "이고, 보험료·자동차세는 따로 더했습니다. ";
+    note += "장기렌트는 영업용 취득세 4%를 넣은 " + won(rentPrincipal) + "을 연 " + rentRate + "%로 계산한 월 " + won(rentMonthly) + "에 보험료·자동차세를 12로 나눠 포함했습니다. ";
+    note += "취득세는 할부·일시불·리스가 비영업용 7%로 " + won(acqOwn) + ", 장기렌트는 영업용 4%로 " + won(acqRent) + "입니다. 잔존가치율 " + (Math.round(residualRate * 1000) / 10) + "%를 모든 방식에 같은 값으로 적용했고, 보증금은 반환된다고 보고 총지출에서 뺐습니다. ";
+    note += "금액은 시점의 가치를 반영하지 않은 명목 합계여서 일시불의 기회비용은 빠져 있습니다. 공채·등록비, 정비·소모품, 중도해지 정산금도 넣지 않았으니 실제 견적서로 맞춰 확인하세요.";
+
+    paint(r, {
+      total: fmt(best.net),
+      sub: "가장 유리: " + best.name + (best.monthly ? " · 월 " + won(best.monthly) : " · 목돈 납부") + " · " + months + "개월 · 잔존가치 " + (Math.round(residualRate * 1000) / 10) + "%",
+      status: { text: best.name + " 최저", cls: "status-pill is-ok" },
+      best: best.name + " (순비용 " + won(best.net) + ")",
+      cashNet: won(cashNet),
+      instNet: won(instNet),
+      leaseNet: won(leaseOut),
+      rentNet: won(rentOut),
+      instMonthly: won(instMonthly) + " × " + months + "개월",
+      leaseMonthly: won(leaseMonthly) + " × " + months + "개월 (보험·세금 별도)",
+      rentMonthly: won(rentMonthly) + " × " + months + "개월 (보험·세금 포함)",
+      instInterest: won(instInterest),
+      leaseInterest: won(leaseInterest),
+      rentInterest: won(rentInterest),
+      acqOwn: won(acqOwn) + " (공급가액 " + won(supply) + " × 7%" + (rebate > 0 ? " − 감면 " + won(rebate) : "") + ")",
+      acqRent: won(acqRent) + " (공급가액 " + won(supply) + " × 4%" + (rebate > 0 ? " − 감면 " + won(rebate) : "") + ")",
+      residual: won(residual) + " (차량가의 " + (Math.round(residualRate * 1000) / 10) + "%)",
+      gap: "2위 " + second.name + "보다 " + won(gap) + " 적음",
+      table: { html: rows },
+      note: note
+    });
+  }
+
+  /* ---------------- 52. ISA 계좌 세제 혜택 ---------------- */
+  function calcIsa(f, r) {
+    var type = val(f, "type") === "seomin" ? "seomin" : "general";
+    var annualIn = Math.max(0, num(f, "annual"));
+    if (annualIn <= 0) return showError(r, "연 납입액을 입력해 주세요.");
+    var years = Math.round(num(f, "years")) || 3;
+    if (years < 3) years = 3;
+    var rate = Math.max(0, num(f, "rate"));
+    var annual = Math.min(annualIn, 20000000);
+    var totalCap = Math.min(100000000, 20000000 * (1 + Math.min(years - 1, 4)));
+    var clipped = false;
+    if (annualIn > 20000000) clipped = true;
+    var annualEff = annual;
+    if (annualEff * years > totalCap) { annualEff = totalCap / years; clipped = true; }
+    ok(r);
+
+    var rr = rate / 100;
+    var factor = rr > 0 ? (Math.pow(1 + rr, years) - 1) / rr : years;
+    var future = Math.floor(annualEff * factor);
+    var principal = Math.floor(annualEff * years);
+    var profit = Math.max(0, future - principal);
+    var exemption = type === "seomin" ? 4000000 : 2000000;
+    var exemptPart = Math.min(profit, exemption);
+    var exemptSave = Math.floor(exemptPart * 0.154 + 1e-7);
+    var taxable = Math.max(0, profit - exemption);
+    var isaTax = Math.floor(taxable * 0.099 + 1e-7);
+    var generalTax = Math.floor(profit * 0.154 + 1e-7);
+    var saving = Math.max(0, generalTax - isaTax);
+
+    var switchIn = Math.min(Math.max(0, num(f, "switchAmt")), future);
+    var switchBase = Math.min(Math.floor(switchIn * 0.10 + 1e-7), 3000000);
+    var switchRate = val(f, "income") === "high" ? 0.132 : 0.165;
+    var switchCredit = Math.floor(switchBase * switchRate + 1e-7);
+    var totalBenefit = saving + switchCredit;
+    var netReceive = future - isaTax + switchCredit;
+    var effRate = principal > 0 ? (netReceive - principal) / principal / years * 100 : 0;
+
+    var rows = "<table><thead><tr><th>과세 대상 순이익</th><th>일반 계좌 (15.4%)</th><th>ISA 일반형 (200만 비과세)</th><th>ISA 서민형 (400만 비과세)</th></tr></thead><tbody>";
+    [2000000, 4000000, 6000000, 10000000].forEach(function (p) {
+      var g = Math.floor(p * 0.154);
+      var ga = Math.floor(Math.max(0, p - 2000000) * 0.099);
+      var gs = Math.floor(Math.max(0, p - 4000000) * 0.099);
+      rows += "<tr><td>" + manwon(p) + "</td><td>" + won(g) + "</td><td>" + won(ga) + "</td><td>" + won(gs) + "</td></tr>";
+    });
+    rows += "</tbody></table>";
+
+    var note = "연 " + won(annualEff) + "을 " + years + "년 동안 연 " + rate + "%로 운용하면 원금 " + won(principal) + "이 만기에 " + won(future) + "이 되어 순이익은 " + won(profit) + "입니다. ";
+    note += "비과세 한도 " + won(exemption) + "까지는 세금이 0원이고, 초과분 " + won(taxable) + "에만 9.9%(" + won(isaTax) + ")가 붙습니다. 같은 수익을 일반 계좌에서 냈다면 15.4%인 " + won(generalTax) + "을 냈으니 " + won(saving) + "을 아낍니다. ";
+    if (switchIn > 0) note += "만기 후 60일 이내에 연금저축·IRP로 " + won(switchIn) + "을 옮기면 전환금의 10%(최대 300만원)인 " + won(switchBase) + "이 연금계좌 세액공제 한도에 추가되어, " + (switchRate === 0.165 ? "16.5%" : "13.2%") + " 기준 " + won(switchCredit) + "을 더 돌려받습니다. 기본 한도(연금저축 600만·합산 900만원)와 별도이며 ‘ISA 만기 전환’으로 접수해야 합니다. ";
+    if (clipped) note += "연 납입한도 2,000만원과 총 납입한도(1억원·이월 포함 " + won(totalCap) + ")를 넘는 금액은 반영하지 않았습니다. ";
+    note += "ISA 자체에는 세액공제가 없습니다. 비과세 한도는 계좌 하나에 한 번 해지할 때 정산하며, 3년 의무가입기간을 채우지 않고 해지하면 세제혜택이 추징됩니다. 국내 상장주식 매매차익은 비과세 한도에 포함되지 않습니다.";
+
+    paint(r, {
+      total: fmt(totalBenefit),
+      sub: "ISA 세금 " + won(isaTax) + " · 일반 계좌 세금 " + won(generalTax) + " · 연금 전환 공제 " + won(switchCredit),
+      principal: won(principal),
+      future: won(future),
+      profit: won(profit),
+      exemption: won(exemption) + (type === "seomin" ? " (서민형·농어민형)" : " (일반형)"),
+      exemptSave: won(exemptSave) + " (" + won(exemptPart) + " × 15.4%)",
+      taxable: won(taxable),
+      isaTax: won(isaTax),
+      generalTax: won(generalTax),
+      saving: won(saving),
+      switchCredit: switchIn > 0 ? won(switchCredit) + " (전환 " + won(switchIn) + " × 10% 한도 " + won(switchBase) + " × " + (switchRate === 0.165 ? "16.5%" : "13.2%") + ")" : "없음 (전환액 0원)",
+      netReceive: won(netReceive),
+      effRate: pct1(effRate),
+      table: { html: rows },
+      note: note
+    });
+  }
+
   var CALCS = {
     severance: calcSeverance,
     unemployment: calcUnemployment,
@@ -3740,7 +4134,11 @@
     "car-tax-annual": calcCarTaxAnnual,
     "mortgage-compare": calcMortgageCompare,
     "childcare-cost": calcChildcareCost,
-    "parttime-pay": calcParttimePay
+    "parttime-pay": calcParttimePay,
+    "electricity-bill": calcElectricityBill,
+    "freelancer-tax": calcFreelancerTax,
+    "car-finance": calcCarFinance,
+    isa: calcIsa
   };
 
   function bind() {

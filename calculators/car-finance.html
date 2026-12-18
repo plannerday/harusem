@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>자동차 할부 리스 장기렌트 비교 계산기 — 월 납입금·총비용·취득세 체감 | 하루셈</title>
+<meta name="description" content="차량가·선수금·금리·기간을 넣으면 일시불, 할부, 운용리스, 장기렌트의 월 납입금과 기간 총지출, 취득세(7% vs 영업용 4%), 잔존가치를 뺀 순비용을 나란히 비교합니다.">
+<link rel="canonical" href="https://plannerday.github.io/harusem/calculators/car-finance.html">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="author" content="하루셈">
+<meta name="theme-color" content="#0a352b">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="하루셈">
+<meta property="og:title" content="자동차 할부 리스 장기렌트 비교 계산기 — 월 납입금·총비용·취득세 체감 | 하루셈">
+<meta property="og:description" content="차량가·선수금·금리·기간을 넣으면 일시불, 할부, 운용리스, 장기렌트의 월 납입금과 기간 총지출, 취득세(7% vs 영업용 4%), 잔존가치를 뺀 순비용을 나란히 비교합니다.">
+<meta property="og:url" content="https://plannerday.github.io/harusem/calculators/car-finance.html">
+<meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="자동차 할부 리스 장기렌트 비교 계산기 — 월 납입금·총비용·취득세 체감 | 하루셈">
+<meta name="twitter:description" content="차량가·선수금·금리·기간을 넣으면 일시불, 할부, 운용리스, 장기렌트의 월 납입금과 기간 총지출, 취득세(7% vs 영업용 4%), 잔존가치를 뺀 순비용을 나란히 비교합니다.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../favicon.svg">
+<link rel="stylesheet" href="../assets/css/style.css">
+<script>document.documentElement.classList.add('js');</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "WebApplication", "name": "자동차 할부·리스·장기렌트 비교 계산기", "url": "https://plannerday.github.io/harusem/calculators/car-finance.html", "applicationCategory": "FinanceApplication", "operatingSystem": "All", "inLanguage": "ko-KR", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "KRW"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "홈", "item": "https://plannerday.github.io/harusem/"}, {"@type": "ListItem", "position": 2, "name": "생활·금융", "item": "https://plannerday.github.io/harusem/#calculators"}, {"@type": "ListItem", "position": 3, "name": "자동차 할부·리스·장기렌트 비교 계산기", "item": "https://plannerday.github.io/harusem/calculators/car-finance.html"}]}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "할부가 항상 유리한가요?", "acceptedAnswer": {"@type": "Answer", "text": "총액만 보면 그런 경우가 많지만 조건에 따라 달라집니다. 개인 보험료가 비싸면 장기렌트가 유리해질 수 있고, 목돈을 다른 곳에 써야 하거나 사업자 비용처리가 필요하면 리스·렌트가 나을 수 있습니다. 이 계산기에서 보험료·잔존가치율·금리를 바꿔 보면 내 조건에서 어느 방식이 낮은지 확인할 수 있습니다."}}, {"@type": "Question", "name": "운용리스와 장기렌트는 무엇이 다른가요?", "acceptedAnswer": {"@type": "Answer", "text": "둘 다 끝나면 반납하는 차이지만, 리스는 차 명의가 리스사이고 감가·이자·취득세 7%를 기준으로 리스료를 내며 보험은 보통 이용자가 가입합니다. 장기렌트는 렌터카 회사 명의의 영업용 차로 취득세가 4%이고, 보험·자동차세·정비가 렌트료에 묶인 상품이 많습니다. 번호판도 장기렌트는 대여사업용 허·하·호 번호판입니다."}}, {"@type": "Question", "name": "잔존가치율은 어떻게 정하나요?", "acceptedAnswer": {"@type": "Answer", "text": "약정 기간이 끝났을 때의 중고 시세를 신차 가격으로 나눈 값입니다. 국산 승용차는 보통 3년에 55~65%, 4년에 40~50%, 5년에 30~40% 정도로 봅니다. 차종과 사고 이력에 따라 차이가 크니, 리스·렌트 견적서에 적힌 잔존가치가 있으면 그 값을 그대로 넣는 것이 가장 정확합니다."}}, {"@type": "Question", "name": "만기 때 차를 인수하면 어떻게 계산되나요?", "acceptedAnswer": {"@type": "Answer", "text": "리스·렌트는 반납 기준으로 계산했습니다. 만기에 잔존가치를 내고 인수하면 그 금액이 총지출에 더해지고, 명의 이전에 따른 비영업용 취득세 7%와 등록비가 다시 붙습니다. 인수한 차를 계속 타면 그만큼 사용 기간이 늘어나 별도의 계산이 필요합니다."}}, {"@type": "Question", "name": "전기차나 경차는 취득세가 다른가요?", "acceptedAnswer": {"@type": "Answer", "text": "네. 경차는 4%에 75만원 감면, 전기차는 7%에 140만원 감면(2026년 12월 31일 취득분까지)입니다. 장기렌트는 영업용 4%가 적용되고 감면 조건이 다를 수 있습니다. ‘취득세 감면액’ 칸에 해당 금액을 넣으면 대략 반영됩니다. 정확한 감면은 등록 시점의 지자체 기준을 확인하세요."}}]}]</script>
+</head>
+<body>
+<a class="skip-link" href="#main">본문으로 바로가기</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="../index.html" aria-label="하루셈 홈">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M7 7.5h10M7 12h10M7 16.5h6"/></svg></span>
+      <span class="brand-text"><strong>하루셈</strong><span>HARUSEM</span></span>
+    </a>
+    <button class="nav-toggle" type="button" data-nav-toggle aria-expanded="false" aria-label="메뉴 열기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="nav" aria-label="주요 메뉴">
+      <a href="../index.html#calculators" class="is-current">계산기</a>
+      <a href="../guide.html">이용안내</a>
+      <a href="../about.html">소개</a>
+      <a href="../privacy.html">개인정보</a>
+      <span class="nav-year">2026~2027년 요율</span>
+    </nav>
+  </div>
+</header>
+<main id="main">
+<section class="page-hero">
+  <div class="wrap">
+    <nav class="crumb" aria-label="위치"><a href="../index.html">홈</a><span class="sep">/</span><a href="../index.html#calculators">생활·금융</a><span class="sep">/</span><span>자동차 할부·리스·장기렌트 비교 계산기</span></nav>
+    <h1 class="page-title">자동차 할부·리스·장기렌트 비교 계산기</h1>
+    <p class="page-lede">월 납입금만 보면 렌트가 싸 보이지만, 끝났을 때 가진 것이 있는지와 취득세·보험·자동차세를 누가 내는지까지 합치면 순위가 바뀝니다. 같은 조건으로 네 가지 방식을 나란히 놓고 비교하세요.</p>
+    <div class="meta-chips"><span class="chip">근거 「지방세법」 제12조(취득세 7%·영업용 4%)</span><span class="chip">일시불 · 할부 · 운용리스 · 장기렌트</span><span class="chip">취득세·보험·자동차세 포함 순비용 비교</span><span class="chip">업데이트 <strong>2026-12-19</strong></span></div>
+  </div>
+</section>
+
+<section class="calc-section">
+  <div class="wrap">
+    <div class="calc-layout">
+      <div class="panel">
+<form class="calc-form" data-calc="car-finance" novalidate>
+  <div class="field">
+    <label for="cf-price">차량 가격 <small>부가세 포함</small></label>
+    <div class="field-unit"><input class="input" type="text" inputmode="numeric" id="cf-price" name="price" value="30000000"><span class="unit">원</span></div>
+    <div class="presets">
+      <button class="preset" type="button" data-target="price" data-value="20000000">2,000만</button>
+      <button class="preset" type="button" data-target="price" data-value="30000000">3,000만</button>
+      <button class="preset" type="button" data-target="price" data-value="40000000">4,000만</button>
+      <button class="preset" type="button" data-target="price" data-value="50000000">5,000만</button>
+    </div>
+    <p class="hint">출고가격(부가세·개별소비세 포함)입니다. 취득세는 이 금액에서 부가세를 뺀 공급가액에 세율을 곱합니다.</p>
+  </div>
+  <div class="field-grid">
+    <div class="field">
+      <label for="cf-deposit">선수금 · 보증금</label>
+      <div class="field-unit"><input class="input" type="text" inputmode="numeric" id="cf-deposit" name="deposit" value="6000000"><span class="unit">원</span></div>
+      <p class="hint">할부에서는 돌려받지 않는 선수금, 리스·렌트에서는 만기에 돌려받는 보증금으로 봅니다.</p>
+    </div>
+    <div class="field">
+      <label for="cf-months">이용 기간</label>
+      <select class="select" id="cf-months" name="months">
+        <option value="24">24개월</option>
+        <option value="36">36개월</option>
+        <option value="48" selected>48개월</option>
+        <option value="60">60개월</option>
+      </select>
+      <p class="hint">할부·리스·렌트를 같은 기간으로 맞춰 비교합니다.</p>
+    </div>
+  </div>
+  <div class="field-grid">
+    <div class="field">
+      <label for="cf-inst-rate">할부 금리</label>
+      <div class="field-unit"><input class="input" type="text" inputmode="decimal" id="cf-inst-rate" name="instRate" value="5.5"><span class="unit">%</span></div>
+      <p class="hint">연 이자율입니다. 2026년 10월 자동차할부 비교공시에서 국산 신차 36개월 조건은 회사별로 연 4.3~10.8%였습니다.</p>
+    </div>
+    <div class="field">
+      <label for="cf-lease-rate">운용리스 금리</label>
+      <div class="field-unit"><input class="input" type="text" inputmode="decimal" id="cf-lease-rate" name="leaseRate" value="6.5"><span class="unit">%</span></div>
+      <p class="hint">리스사 견적의 실효 금리입니다. 실제 견적이 있으면 월 리스료가 비슷해지는 금리로 맞춰 보세요.</p>
+    </div>
+  </div>
+  <div class="field-grid">
+    <div class="field">
+      <label for="cf-rent-rate">장기렌트 금리</label>
+      <div class="field-unit"><input class="input" type="text" inputmode="decimal" id="cf-rent-rate" name="rentRate" value="7.5"><span class="unit">%</span></div>
+      <p class="hint">렌트사 조달금리와 마진을 합친 실효 금리입니다.</p>
+    </div>
+    <div class="field">
+      <label for="cf-residual">잔존가치율 <small>기간 후 중고 시세</small></label>
+      <div class="field-unit"><input class="input" type="text" inputmode="decimal" id="cf-residual" name="residual" value="45"><span class="unit">%</span></div>
+      <p class="hint">약정 기간이 끝났을 때 차값 ÷ 신차 가격입니다. 48개월이면 보통 40~50%, 36개월이면 50~60% 수준입니다.</p>
+    </div>
+  </div>
+  <div class="field-grid">
+    <div class="field">
+      <label for="cf-insurance">연 자동차보험료</label>
+      <div class="field-unit"><input class="input" type="text" inputmode="numeric" id="cf-insurance" name="insurance" value="1000000"><span class="unit">원</span></div>
+      <p class="hint">할부·리스는 본인이 직접 가입합니다. 장기렌트는 렌터카 회사 보험이 월 렌트료에 묶여 있다고 보고 같은 금액을 더합니다.</p>
+    </div>
+    <div class="field">
+      <label for="cf-tax">연 자동차세</label>
+      <div class="field-unit"><input class="input" type="text" inputmode="numeric" id="cf-tax" name="tax" value="300000"><span class="unit">원</span></div>
+      <p class="hint">2,000cc 승용차면 1년에 약 52만원, 1,600cc면 약 29만원입니다. 장기렌트는 영업용 요율이 적용되지만 렌트료에 포함된 것으로 봅니다.</p>
+    </div>
+  </div>
+  <div class="field">
+    <label for="cf-rebate">취득세 감면액 <small>전기차 140만원 등</small></label>
+    <div class="field-unit"><input class="input" type="text" inputmode="numeric" id="cf-rebate" name="rebate" value="0"><span class="unit">원</span></div>
+    <p class="hint">일반 승용은 0입니다. 전기차 감면 140만원은 2026년 12월 31일 취득분까지 적용되며, 실제 감면 여부는 등록 시점에 확인하세요.</p>
+  </div>
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit">네 가지 방식 비교하기</button>
+    <button class="btn btn-ghost" type="button" data-reset>초기화</button>
+  </div>
+</form>
+</div>
+      
+<aside class="result" data-result-for="car-finance" aria-live="polite">
+  <div class="result-head"><span class="result-eyebrow">가장 낮은 순비용</span><span data-out="status" class="status-pill is-ok">네 가지 비교</span></div>
+  <p class="result-big"><span data-out="total">0</span><span class="unit">원</span></p>
+  <p class="result-sub" data-out="sub">계산 중</p>
+  <dl class="result-rows">
+    <div><dt>가장 유리한 방식</dt><dd data-out="best">—</dd></div>
+    <div><dt>일시불 순비용</dt><dd data-out="cashNet">—</dd></div>
+    <div><dt>할부 순비용 (잔가 차감)</dt><dd data-out="instNet">—</dd></div>
+    <div><dt>운용리스(반납) 순비용</dt><dd data-out="leaseNet">—</dd></div>
+    <div><dt>장기렌트(반납) 순비용</dt><dd data-out="rentNet">—</dd></div>
+    <div><dt>할부 월 납입금</dt><dd data-out="instMonthly">—</dd></div>
+    <div><dt>운용리스 월 납입금</dt><dd data-out="leaseMonthly">—</dd></div>
+    <div><dt>장기렌트 월 납입금</dt><dd data-out="rentMonthly">—</dd></div>
+    <div><dt>할부 총 이자</dt><dd data-out="instInterest">—</dd></div>
+    <div><dt>리스 금융비용 (이자 상당)</dt><dd data-out="leaseInterest">—</dd></div>
+    <div><dt>장기렌트 금융비용 (이자 상당)</dt><dd data-out="rentInterest">—</dd></div>
+    <div><dt>취득세 (할부·일시불·리스 7%)</dt><dd data-out="acqOwn">—</dd></div>
+    <div><dt>취득세 (장기렌트 영업용 4%)</dt><dd data-out="acqRent">—</dd></div>
+    <div><dt>기간 후 잔존가치</dt><dd data-out="residual">—</dd></div>
+    <div><dt>1·2위 순비용 차이</dt><dd data-out="gap">—</dd></div>
+  </dl>
+  <div class="result-table" data-out="table"></div>
+  <p class="month-hint">단위는 원입니다. 표를 옆으로 밀면 전체 열이 보입니다.</p>
+  <p class="result-note" data-out="note"></p>
+</aside>
+
+    </div>
+  </div>
+</section>
+
+
+<section class="article-section">
+  <div class="wrap">
+    <article class="article">
+      
+<h2>월 납입금만 보면 비교가 되지 않습니다</h2>
+<p>할부·리스·장기렌트는 견적서에 적힌 월 납입금이 다릅니다. 그런데 그 금액에 보험이 들어 있는지, 취득세를 누가 냈는지, 계약이 끝났을 때 차가 남는지가 방식마다 다릅니다. 그래서 비교의 기준을 하나로 맞춰야 합니다. 이 계산기는 <strong>같은 차를 같은 기간 쓰고, 끝났을 때 차가 내 손에 없는 상태</strong>(할부는 팔고, 리스·렌트는 반납)로 맞춰 순비용을 계산합니다. 할부와 일시불은 남은 차값(잔존가치)을 빼고, 리스·렌트는 돌려받는 보증금을 지출에서 뺍니다.</p>
+<div class="table-wrap">
+<table class="data">
+  <caption>2026년 기준 자동차 할부·리스·장기렌트 구조 비교</caption>
+  <thead><tr><th>항목</th><th>할부</th><th>운용리스</th><th>장기렌트</th></tr></thead>
+  <tbody>
+    <tr><td>법적 성격</td><td>할부금융(차값 융자)</td><td>시설대여(리스)</td><td>자동차대여사업(렌터카)</td></tr>
+    <tr><td>차 명의</td><td>본인</td><td>리스사(원칙)</td><td>렌터카 회사</td></tr>
+    <tr><td>취득세</td><td>본인 부담 · 비영업용 7%</td><td>리스사 납부 · 비영업용 7% (리스료에 반영)</td><td>회사 납부 · 영업용 4% (렌트료에 반영)</td></tr>
+    <tr><td>자동차보험</td><td>본인 가입</td><td>이용자 가입(또는 리스사 대납)</td><td>렌터카 회사 보험 · 렌트료에 포함</td></tr>
+    <tr><td>자동차세</td><td>본인 · 비영업용</td><td>등록명의자 · 비영업용</td><td>회사 · 영업용(렌트료에 포함)</td></tr>
+    <tr><td>만기 처리</td><td>내 차로 남음</td><td>반납·인수·재리스</td><td>반납·인수·연장</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>계산 방식</h2>
+<div class="formula">
+  <b>할부 월 납입금</b> = (차량가 − 선수금) × 월금리 ÷ (1 − (1 + 월금리)<sup>−개월</sup>) → 원리금균등<br>
+  <b>운용리스 월 납입금</b> = (차량가 + 취득세 7% − 보증금 − 잔존가치의 현재가치)를 같은 공식으로 나눈 값<br>
+  <b>장기렌트 월 납입금</b> = (차량가 + 영업용 취득세 4% − 보증금 − 잔존가치의 현재가치) 원리금 + (연 보험료 + 연 자동차세) ÷ 12<br>
+  <b>취득세</b> = (차량가 ÷ 1.1) × 7% 또는 4% − 감면액
+</div>
+<p>할부와 일시불의 취득세는 차량가에서 부가세를 뺀 공급가액에 비영업용 승용차 세율 7%를 곱합니다. 리스는 리스사가 납세의무자이지만 세율은 같은 7%이고, 리스료 원가에 반영되는 것으로 봤습니다. 장기렌터카는 영업용으로 등록해 4%가 적용됩니다. 그래서 3,000만원 차 기준으로 할부·리스는 취득세가 1,909,090원, 장기렌트는 1,090,909원으로 <strong>81만 8천원</strong> 차이가 납니다.</p>
+
+<h3>기본 조건으로 비교하면</h3>
+<p>차량가 3,000만원, 선수금·보증금 600만원, 48개월, 할부 연 5.5%·리스 연 6.5%·렌트 연 7.5%, 잔존가치율 45%(1,350만원), 연 보험료 100만원, 연 자동차세 30만원을 기준으로 하면 이렇게 나옵니다.</p>
+<div class="table-wrap">
+<table class="data">
+  <caption>예시 계산(2026년 12월 19일) · 보증금은 반환되므로 순비용에서 제외</caption>
+  <thead><tr><th>방식</th><th class="num">초기 납입</th><th class="num">월 납입</th><th class="num">기간 총지출</th><th class="num">남는 가치</th><th class="num">순비용</th></tr></thead>
+  <tbody>
+    <tr><td>일시불</td><td class="num">3,191만원</td><td class="num">—</td><td class="num">3,711만원</td><td class="num">1,350만원</td><td class="num">2,361만원</td></tr>
+    <tr><td>할부</td><td class="num">791만원</td><td class="num">558,155원</td><td class="num">3,990만원</td><td class="num">1,350만원</td><td class="num">2,640만원</td></tr>
+    <tr><td>운용리스(반납)</td><td class="num">600만원 (보증금)</td><td class="num">367,406원</td><td class="num">2,284만원</td><td class="num">0원</td><td class="num">2,284만원</td></tr>
+    <tr><td>장기렌트(반납)</td><td class="num">600만원 (보증금)</td><td class="num">472,964원</td><td class="num">2,270만원</td><td class="num">0원</td><td class="num">2,270만원</td></tr>
+  </tbody>
+</table>
+</div>
+<p>할부는 월 558,155원으로 가장 많이 나가지만 4년 뒤 1,350만원짜리 차가 내 것으로 남아 순비용은 2,640만원입니다. 장기렌트는 월 472,964원에 보험·자동차세가 다 들어 있어 보기에는 편하지만 4년 동안 2,270만원을 쓰고 끝나면 차가 남지 않습니다. 리스는 보험·자동차세를 따로 내야 해서 월 납입금만 보면 36만원대로 가장 낮아 보여도, 실제로는 렌트와 비슷한 수준이 됩니다.</p>
+<p>여기서 리스·렌트가 일시불보다 순비용이 조금 낮게 나오는 것은 <strong>시점의 가치</strong>를 반영하지 않고 명목 금액만 더했기 때문입니다. 3,000만원을 처음에 다 내는 일시불은 그 돈을 굴렸으면 얻었을 수익(기회비용)이 빠져 있습니다. 일시불이 유리한지는 예금·투자 수익률과 비교해 판단하세요.</p>
+
+<h2>숫자를 볼 때 확인할 것</h2>
+<ul>
+  <li><strong>잔존가치율</strong>이 결과를 가장 크게 바꿉니다. 같은 차라도 4년 뒤 시세가 1,350만원이 아니라 1,100만원이면 할부·일시불의 순비용이 250만원 늘고, 리스·렌트의 순위가 바뀔 수 있습니다.</li>
+  <li><strong>보험료가 비쌀수록</strong> 장기렌트가 유리해집니다. 운전경력이 짧거나 사고 이력이 있어 연 보험료가 200만원을 넘으면 할부·리스에 들어가는 보험료만 4년 800만원이 넘습니다. 다만 렌트료도 보험 나이 조건에 따라 오르므로 실제 견적으로 확인해야 합니다.</li>
+  <li><strong>실제 견적이 있으면</strong> 금리 칸을 조정해 월 납입금을 맞춰 보세요. 리스·렌트 견적서에 잔존가치와 보증금이 적혀 있으면 그 값을 그대로 넣는 것이 가장 정확합니다.</li>
+  <li><strong>만기 인수</strong>를 하면 잔존가치를 내고 차를 넘겨받는데, 이때 잔존가치에 다시 비영업용 취득세 7%가 붙습니다. 반납은 주행거리 초과운행료(예: 연 2만km 약정, km당 100원)와 감가 정산이 붙을 수 있습니다.</li>
+  <li><strong>장기렌터카 운전경력</strong>은 2024년 6월 1일 책임이 시작되는 계약부터 자동차보험 가입경력으로 인정됩니다. 증빙 서류는 보험사에 확인하세요.</li>
+  <li>이 계산기는 공채 매입·번호판 등 등록 부대비용, 정비·소모품, 중도해지 시 정산금을 넣지 않았습니다.</li>
+</ul>
+
+      <h2>자주 묻는 질문</h2>
+      <div class="faq"><details><summary>할부가 항상 유리한가요?</summary><p>총액만 보면 그런 경우가 많지만 조건에 따라 달라집니다. 개인 보험료가 비싸면 장기렌트가 유리해질 수 있고, 목돈을 다른 곳에 써야 하거나 사업자 비용처리가 필요하면 리스·렌트가 나을 수 있습니다. 이 계산기에서 보험료·잔존가치율·금리를 바꿔 보면 내 조건에서 어느 방식이 낮은지 확인할 수 있습니다.</p></details><details><summary>운용리스와 장기렌트는 무엇이 다른가요?</summary><p>둘 다 끝나면 반납하는 차이지만, 리스는 차 명의가 리스사이고 감가·이자·취득세 7%를 기준으로 리스료를 내며 보험은 보통 이용자가 가입합니다. 장기렌트는 렌터카 회사 명의의 영업용 차로 취득세가 4%이고, 보험·자동차세·정비가 렌트료에 묶인 상품이 많습니다. 번호판도 장기렌트는 대여사업용 허·하·호 번호판입니다.</p></details><details><summary>잔존가치율은 어떻게 정하나요?</summary><p>약정 기간이 끝났을 때의 중고 시세를 신차 가격으로 나눈 값입니다. 국산 승용차는 보통 3년에 55~65%, 4년에 40~50%, 5년에 30~40% 정도로 봅니다. 차종과 사고 이력에 따라 차이가 크니, 리스·렌트 견적서에 적힌 잔존가치가 있으면 그 값을 그대로 넣는 것이 가장 정확합니다.</p></details><details><summary>만기 때 차를 인수하면 어떻게 계산되나요?</summary><p>리스·렌트는 반납 기준으로 계산했습니다. 만기에 잔존가치를 내고 인수하면 그 금액이 총지출에 더해지고, 명의 이전에 따른 비영업용 취득세 7%와 등록비가 다시 붙습니다. 인수한 차를 계속 타면 그만큼 사용 기간이 늘어나 별도의 계산이 필요합니다.</p></details><details><summary>전기차나 경차는 취득세가 다른가요?</summary><p>네. 경차는 4%에 75만원 감면, 전기차는 7%에 140만원 감면(2026년 12월 31일 취득분까지)입니다. 장기렌트는 영업용 4%가 적용되고 감면 조건이 다를 수 있습니다. ‘취득세 감면액’ 칸에 해당 금액을 넣으면 대략 반영됩니다. 정확한 감면은 등록 시점의 지자체 기준을 확인하세요.</p></details></div>
+      <p class="source">근거: 「지방세법」 제12조(비영업용 승용 7%·영업용 4%), 제7조 제9항(리스 취득세 납세의무), 제10조의3(만기 인수 시 취득가액), 「여신전문금융업법」, 자동차리스 표준약관(반납·감가·초과운행), 금융위원회·금융감독원 장기렌터카 운전경력 보험가입경력 인정 발표(2024. 4. 2., 2024. 6. 1. 책임개시 계약부터), 여신금융협회 자동차할부 비교공시(2026. 10.). 이자 계산은 원리금균등 월복리 공식을 사용했고, 렌트·리스 금리와 잔존가치는 예시 가정입니다. 2026년 12월 19일 확인.<br>이 계산 결과는 참고용입니다. 실제 금액은 회사 규정, 개인의 임금 구성, 관할 기관의 심사에 따라 달라질 수 있습니다.</p>
+    </article>
+  </div>
+</section>
+
+<section class="related">
+  <div class="wrap">
+    <h2>함께 쓰면 좋은 계산기</h2>
+    <div class="related-grid"><a class="related-link" href="car-acqtax.html"><span>자동차 취득세(취등록세) 계산기</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="related-link" href="cartax.html"><span>자동차세 · 연납 계산기</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="related-link" href="loan.html"><span>대출 이자·월 상환금 계산기</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+  </div>
+</section>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a class="brand" href="../index.html">
+          <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M7 7.5h10M7 12h10M7 16.5h6"/></svg></span>
+          <span class="brand-text"><strong>하루셈</strong><span>HARUSEM</span></span>
+        </a>
+        <p>매일 쓰는 생활·급여·장사 계산을 한곳에 모았습니다. 법령과 공시를 직접 확인해 요율을 반영하고, 계산 과정을 숨기지 않습니다.</p>
+      </div>
+      <div class="footer-col">
+        <h3>직장인·육아</h3>
+        <a href="../calculators/severance.html">퇴직금</a><a href="../calculators/unemployment.html">실업급여</a><a href="../calculators/parental.html">육아휴직 급여</a><a href="../calculators/annual.html">연차·연차수당</a><a href="../calculators/halfday.html">4시간 반차 휴게</a><a href="../calculators/salary.html">연봉 실수령액</a><a href="../calculators/weeklyholiday.html">주휴수당</a><a href="../calculators/insurance4.html">4대보험</a><a href="../calculators/overtime.html">초과근무 수당</a><a href="../calculators/reverse-salary.html">실수령 역산</a><a href="../calculators/family-leave.html">경조·가족휴가</a><a href="../calculators/eitc.html">근로장려금</a><a href="../calculators/annual-leave-pay.html">연차수당</a><a href="../calculators/childcare-cost.html">양육비·교육비</a><a href="../calculators/parttime-pay.html">알바 실수령액</a>
+      </div>
+      <div class="footer-col">
+        <h3>사장님·N잡러</h3>
+        <a href="../calculators/market.html">마켓 마진</a><a href="../calculators/delivery.html">배달앱 마진</a><a href="../calculators/vat.html">부가세 10%</a><a href="../calculators/withholding.html">3.3% 원천징수</a><a href="../calculators/employer-cost.html">인건비 총액</a><a href="../calculators/income-tax.html">종합소득세</a><a href="../calculators/freelancer-tax.html">프리랜서 3.3% 환급</a>
+      </div>
+      <div class="footer-col">
+        <h3>생활·금융</h3>
+        <a href="../calculators/loan.html">대출 이자</a><a href="../calculators/deposit.html">예금·적금</a><a href="../calculators/renttax.html">월세 세액공제</a><a href="../calculators/insuredep.html">피부양자 자격</a><a href="../calculators/cardtax.html">카드 소득공제</a><a href="../calculators/irptax.html">연금저축·IRP</a><a href="../calculators/hometown.html">고향사랑기부</a><a href="../calculators/medicaltax.html">의료비·교육비</a><a href="../calculators/car-acqtax.html">자동차 취득세</a><a href="../calculators/cartax.html">자동차세</a><a href="../calculators/jeonse-rent.html">전월세 전환</a><a href="../calculators/brokerage.html">중개수수료</a><a href="../calculators/house-acqtax.html">주택 취득세</a><a href="../calculators/gifttax.html">증여세</a><a href="../calculators/housing-point.html">청약가점</a><a href="../calculators/national-pension.html">국민연금 예상액</a><a href="../calculators/capital-gain.html">양도소득세</a><a href="../calculators/dividend-tax.html">배당·이자 세금</a><a href="../calculators/dsr.html">스트레스 DSR</a><a href="../calculators/inheritance-tax.html">상속세</a><a href="../calculators/nhis-local.html">지역가입자 건보</a><a href="../calculators/prepay-fee.html">중도상환수수료</a><a href="../calculators/bogeumjari.html">보금자리론</a><a href="../calculators/pension-payout.html">퇴직연금 수령</a><a href="../calculators/youth-savings.html">청년도약계좌</a><a href="../calculators/car-tax-annual.html">자동차세 연납</a><a href="../calculators/mortgage-compare.html">주담대 상환방식</a><a href="../calculators/electricity-bill.html">전기요금 누진제</a><a href="../calculators/car-finance.html">할부·리스·렌트</a><a href="../calculators/isa.html">ISA 절세</a>
+      </div>
+      <div class="footer-col">
+        <h3>하루셈</h3>
+        <a href="../guide.html">이용안내</a>
+        <a href="../about.html">소개</a>
+        <a href="../privacy.html">개인정보처리방침</a>
+        <a href="https://github.com/plannerday/harusem/issues" rel="noopener" target="_blank">오류 제보</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>© 2026 하루셈. 이 사이트의 계산 결과는 참고용이며 법적 효력이 없습니다. 실제 급여·세액·수급액은 회사 규정, 개인 상황, 관할 기관의 심사에 따라 달라질 수 있습니다.</p>
+      <p>요율 확인일 2026-12-19</p>
+    </div>
+  </div>
+</footer>
+<script src="../assets/js/app.js"></script>
+</body>
+</html>
