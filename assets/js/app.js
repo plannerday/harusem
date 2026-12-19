@@ -4085,6 +4085,630 @@
     });
   }
 
+  /* ---------------- 53. 도시가스 요금 (주택용) ---------------- */
+  var GB_REGIONS = {
+    seoul: { name: "서울", cook: 22.5268, heat: 22.5268, base: 1250 },
+    gyeonggi: { name: "경기", cook: 22.6226, heat: 22.6226, base: 1250 },
+    incheon: { name: "인천", cook: 22.5084, heat: 22.5084, base: 1000 },
+    busan: { name: "부산", cook: 23.2186, heat: 23.2186, base: 900 },
+    daegu: { name: "대구", cook: 23.7742, heat: 23.7742, base: 900 },
+    gwangju: { name: "광주", cook: 22.0252, heat: 23.2970, base: 750 },
+    daejeon: { name: "대전", cook: 23.2332, heat: 24.0740, base: 850 },
+    ulsan: { name: "울산", cook: 22.8770, heat: 22.8770, base: 778 },
+    sejong: { name: "세종", cook: 22.3077, heat: 24.4906, base: 820 }
+  };
+  var GB_ORDER = ["seoul", "gyeonggi", "incheon", "busan", "daegu", "gwangju", "daejeon", "ulsan", "sejong"];
+  var GB_THRESHOLD = 516;
+
+  function gbCalc(reg, use, mj) {
+    var cookMj = 0, heatMj = 0;
+    if (use === "both" && Math.abs(reg.cook - reg.heat) < 1e-9) {
+      cookMj = mj;
+      heatMj = 0;
+    } else if (use === "both") {
+      cookMj = Math.min(mj, GB_THRESHOLD);
+      heatMj = Math.max(mj - GB_THRESHOLD, 0);
+    } else if (use === "cook") {
+      cookMj = mj;
+    } else {
+      heatMj = mj;
+    }
+    var cookCost = Math.floor(cookMj * reg.cook + 1e-7);
+    var heatCost = Math.floor(heatMj * reg.heat + 1e-7);
+    var energy = cookCost + heatCost;
+    var sum = reg.base + energy;
+    var vat = Math.floor(sum * 0.1 + 1e-7);
+    var total = Math.floor((sum + vat) / 10 + 1e-7) * 10;
+    return { cookMj: cookMj, heatMj: heatMj, cookCost: cookCost, heatCost: heatCost, energy: energy, sum: sum, vat: vat, total: total };
+  }
+
+  function gbUseLabel(use) {
+    return use === "cook" ? "취사만" : (use === "heat" ? "개별난방만" : "취사·난방 겸용");
+  }
+
+  function calcGasBill(f, r) {
+    var key = val(f, "region");
+    var use = val(f, "use");
+    showWhen(f, [key]);
+    var unit = val(f, "unitIn") === "mj" ? "mj" : "m3";
+    var unitEl = document.getElementById("gb-usage-unit");
+    if (unitEl) unitEl.textContent = unit === "mj" ? "MJ" : "㎥";
+    var regIn;
+    if (key === "custom") {
+      regIn = {
+        name: "직접 입력",
+        base: num(f, "cBase"),
+        cook: num(f, "cCook"),
+        heat: num(f, "cHeat") > 0 ? num(f, "cHeat") : num(f, "cCook")
+      };
+      if (regIn.base <= 0 || regIn.cook <= 0) return showError(r, "기본요금과 단가를 입력해 주세요.");
+    } else {
+      regIn = GB_REGIONS[key] || GB_REGIONS.seoul;
+    }
+    if (use !== "both" && use !== "cook" && use !== "heat") use = "both";
+    var usage = num(f, "usage");
+    if (usage <= 0) return showError(r, "가스 사용량을 입력해 주세요.");
+    if (usage > 50000) return showError(r, "사용량이 너무 큽니다. 50,000 이하로 입력해 주세요.");
+    var heatVal = num(f, "heat"), corr = num(f, "corr");
+    if (heatVal < 35 || heatVal > 50) return showError(r, "평균열량은 35~50MJ/㎥ 사이로 입력해 주세요.");
+    if (corr < 0.5 || corr > 1.5) return showError(r, "보정계수는 0.5~1.5 사이로 입력해 주세요.");
+    var mj, m3;
+    if (unit === "m3") { m3 = usage; mj = usage * corr * heatVal; } else { mj = usage; m3 = 0; }
+    ok(r);
+
+    var e = gbCalc(regIn, use, mj);
+    var seoul = gbCalc(GB_REGIONS.seoul, use, mj);
+    var diffText;
+    if (key === "seoul") diffText = "서울 기준";
+    else if (key === "custom") diffText = "서울 기준 " + won(seoul.total) + " (입력 단가 " + won(e.total) + ")";
+    else {
+      var d = e.total - seoul.total;
+      diffText = d === 0 ? "서울과 같음" : (d > 0 ? "서울보다 " + won(d) + " 비쌈 (서울 " + won(seoul.total) + ")" : "서울보다 " + won(-d) + " 저렴 (서울 " + won(seoul.total) + ")");
+    }
+
+    var parts = [];
+    if (e.cookMj > 0) parts.push("취사 " + fmt(Math.round(e.cookMj)) + "MJ × " + regIn.cook.toFixed(4) + "원 = " + won(e.cookCost));
+    if (e.heatMj > 0) parts.push("난방 " + fmt(Math.round(e.heatMj)) + "MJ × " + regIn.heat.toFixed(4) + "원 = " + won(e.heatCost));
+    if (!parts.length) parts.push(won(0));
+    var energyTxt = parts.join(" + ");
+
+    var perM3 = corr * heatVal;
+    var cutTxt = "—";
+    if (mj > perM3) {
+      var lower = gbCalc(regIn, use, mj - perM3);
+      cutTxt = "약 " + won(e.total - lower.total) + " 절약 (" + won(lower.total) + ")";
+    }
+
+    var rateTxt;
+    if (Math.abs(regIn.cook - regIn.heat) < 1e-9) rateTxt = regIn.cook.toFixed(4) + "원/MJ (취사·난방 동일)";
+    else rateTxt = "취사 " + regIn.cook.toFixed(4) + " · 난방 " + regIn.heat.toFixed(4) + "원/MJ";
+
+    var rows = '<table><thead><tr><th>지역</th><th>취사 단가</th><th>난방 단가</th><th>기본요금</th><th>같은 사용량 요금</th></tr></thead><tbody>';
+    GB_ORDER.forEach(function (k) {
+      var g = GB_REGIONS[k];
+      var t = gbCalc(g, use, mj).total;
+      rows += "<tr" + (k === key ? ' style="background:rgba(255,255,255,.07)"' : "") + "><td>" + g.name + "</td><td>" + g.cook.toFixed(4) + "</td><td>" + g.heat.toFixed(4) + "</td><td>" + fmt(g.base) + "원</td><td>" + fmt(t) + "원</td></tr>";
+    });
+    rows += "</tbody></table>";
+
+    var rows2 = '<table><thead><tr><th>계량기 사용량</th><th>사용열량</th><th>이 지역 예상 요금</th></tr></thead><tbody>';
+    [50, 100, 150, 200, 250, 300, 400, 500].forEach(function (u) {
+      var umj = u * corr * heatVal;
+      var ut = gbCalc(regIn, use, umj).total;
+      rows2 += "<tr" + (unit === "m3" && Math.abs(u - m3) < 0.5 ? ' style="background:rgba(255,255,255,.07)"' : "") + "><td>" + fmt(u) + "㎥</td><td>" + fmt(Math.round(umj)) + "MJ</td><td>" + fmt(ut) + "원</td></tr>";
+    });
+    rows2 += "</tbody></table>";
+
+    var note = regIn.name + " 주택용 2026년 12월 1일 적용 요금표(부가세 별도) 기준입니다. ";
+    if (unit === "m3") note += "계량기 사용량 " + fmt(m3) + "㎥에 평균열량 " + heatVal + "MJ/㎥와 보정계수 " + corr + "을 적용해 사용열량 " + fmt(Math.round(mj)) + "MJ를 구했습니다. ";
+    else note += "고지서의 사용열량 " + fmt(Math.round(mj)) + "MJ를 그대로 사용했습니다. ";
+    if (use === "both" && Math.abs(regIn.cook - regIn.heat) > 1e-9) note += "취사·난방 겸용은 516MJ까지 취사 단가를 쓰고, 넘는 " + fmt(Math.round(e.heatMj)) + "MJ에는 난방 단가를 적용했습니다. ";
+    else if (use === "both") note += "이 지역은 취사와 난방 단가가 같아 516MJ 구분 없이 같은 단가를 적용했습니다. ";
+    note += "사용요금 " + won(e.energy) + "에 기본요금 " + won(regIn.base) + "을 더한 " + won(e.sum) + "에 부가세 10% " + won(e.vat) + "을 붙여 청구 예상액 " + won(e.total) + "이 나왔습니다(10원 미만 버림). ";
+    note += "주택용은 계절에 따라 단가가 달라지지 않습니다. 사회적 배려대상 할인·계량기 교체비·검침일 차이는 반영하지 않았고, 원료비는 매월 연동되어 2027년 1월 요금표부터 달라질 수 있습니다.";
+
+    paint(r, {
+      total: fmt(e.total),
+      sub: regIn.name + " · " + gbUseLabel(use) + " · " + fmt(Math.round(mj)) + "MJ" + (m3 ? " (" + fmt(m3) + "㎥)" : "") + " · 부가세 포함",
+      base: won(regIn.base),
+      energy: energyTxt,
+      vat: won(e.vat),
+      mj: fmt(Math.round(mj)) + "MJ" + (m3 ? " (" + fmt(m3) + "㎥ × " + heatVal + "MJ × " + corr + ")" : " (고지서 사용열량)"),
+      rate: rateTxt,
+      unit: (e.total / mj).toFixed(1) + "원/MJ",
+      diff: diffText,
+      cut: cutTxt,
+      table: { html: rows + rows2 },
+      note: note
+    });
+  }
+
+  /* ---------------- 54. 수도요금·하수도요금 ---------------- */
+  var WB_SEWAGE_YEAR = { "2026": 480, "2027": 560, "2028": 630, "2029": 700, "2030": 770 };
+  var WB_BASE_SEOUL = { 15: 1080, 20: 3000, 25: 5200, 32: 9400, 40: 16000, 50: 25000, 65: 38900, 75: 52300, 100: 89000, 125: 143000, 150: 195000, 200: 277000, 250: 375000, 300: 465000, 350: 565000, 400: 615000 };
+  var WB_REGIONS = {
+    seoul: { name: "서울", water: 580, load: 170 },
+    busan: { name: "부산", water: 920, load: 149.8, base15: 1200, tiers: [[10, 580], [10, 750], [10, 790], [Infinity, 1110]], tierText: "10㎥까지 580 · 20㎥까지 750 · 30㎥까지 790 · 30㎥ 초과 1,110원" },
+    incheon: { name: "인천", water: 620, load: 170, base15: 990, tiers: [[10, 410], [10, 670], [Infinity, 1030]], tierText: "10㎥까지 410 · 20㎥까지 670 · 20㎥ 초과 1,030원" }
+  };
+
+  function wbTier(tiers, u) {
+    var left = u, cost = 0;
+    for (var i = 0; i < tiers.length; i++) {
+      var take = Math.min(left, tiers[i][0]);
+      cost += take * tiers[i][1];
+      left -= take;
+      if (left <= 0) break;
+    }
+    if (left > 0) cost += left * tiers[tiers.length - 1][1];
+    return cost;
+  }
+
+  function wbTierDetail(tiers, u) {
+    var left = u, parts = [];
+    for (var i = 0; i < tiers.length; i++) {
+      var take = Math.min(left, tiers[i][0]);
+      if (take > 0) parts.push((Math.round(take * 10) / 10).toLocaleString("ko-KR") + "㎥×" + tiers[i][1] + "원");
+      left -= take;
+      if (left <= 0) break;
+    }
+    if (left > 0) parts.push((Math.round(left * 10) / 10).toLocaleString("ko-KR") + "㎥×" + tiers[tiers.length - 1][1] + "원");
+    return parts.join(" + ");
+  }
+
+  function wbCalc(regionKey, yearKey, diamKey, monthUsage, custom) {
+    if (regionKey === "seoul") {
+      var sw = WB_SEWAGE_YEAR[yearKey] || 480;
+      var d = Number(diamKey) || 15;
+      var base = WB_BASE_SEOUL[d] || WB_BASE_SEOUL[15];
+      var waterUse = Math.floor(monthUsage * 580 / 10 + 1e-7) * 10;
+      var sewage = Math.floor(monthUsage * sw / 10 + 1e-7) * 10;
+      var load = Math.floor(monthUsage * 170 / 10 + 1e-7) * 10;
+      return { base: base, water: waterUse, waterRate: 580, sewage: sewage, sewageRate: sw, load: load, loadRate: 170, monthly: base + waterUse + sewage + load, tiered: false };
+    }
+    if (regionKey === "custom") {
+      var cw = Math.floor(monthUsage * custom.water / 10 + 1e-7) * 10;
+      var cs = Math.floor(monthUsage * custom.sewage / 10 + 1e-7) * 10;
+      var cl = Math.floor(monthUsage * custom.load / 10 + 1e-7) * 10;
+      return { base: custom.base, water: cw, waterRate: custom.water, sewage: cs, sewageRate: custom.sewage, load: cl, loadRate: custom.load, monthly: custom.base + cw + cs + cl, tiered: false };
+    }
+    var g = WB_REGIONS[regionKey] || WB_REGIONS.seoul;
+    var w = Math.floor(monthUsage * g.water / 10 + 1e-7) * 10;
+    var s = Math.floor(wbTier(g.tiers, monthUsage) / 10 + 1e-7) * 10;
+    var l = Math.floor(monthUsage * g.load / 10 + 1e-7) * 10;
+    return { base: g.base15, water: w, waterRate: g.water, sewage: s, sewageRate: null, load: l, loadRate: g.load, monthly: g.base15 + w + s + l, tiered: true, tiers: g.tiers };
+  }
+
+  function calcWaterBill(f, r) {
+    var region = val(f, "region");
+    showWhen(f, [region]);
+    if (region !== "seoul" && region !== "busan" && region !== "incheon") region = "custom";
+    var period = val(f, "period") === "2" ? 2 : 1;
+    var usage = num(f, "usage");
+    if (usage <= 0) return showError(r, "사용량을 입력해 주세요.");
+    if (usage > 10000) return showError(r, "사용량이 너무 큽니다. 10,000㎥ 이하로 입력해 주세요.");
+    var yearKey = val(f, "year");
+    if (!WB_SEWAGE_YEAR[yearKey]) yearKey = "2026";
+    var diamKey = val(f, "diam") || "15";
+    var custom = { base: num(f, "cBase"), water: num(f, "cWater"), sewage: num(f, "cSewage"), load: num(f, "cLoad") };
+    if (region === "custom" && (custom.base <= 0 || custom.water <= 0)) return showError(r, "기본요금과 상수도 단가를 입력해 주세요.");
+    var monthUsage = usage / period;
+    if (region === "seoul") monthUsage = Math.floor(monthUsage * 10 + 1e-9) / 10;
+    else monthUsage = Math.round(monthUsage * 100) / 100;
+    var m = wbCalc(region, yearKey, diamKey, monthUsage, custom);
+    ok(r);
+    var bill = m.monthly * period;
+    var regionName = region === "seoul" ? "서울" : region === "busan" ? "부산" : region === "incheon" ? "인천" : "직접 입력";
+
+    var sewageTxt;
+    if (m.tiered) sewageTxt = won(m.sewage) + " (" + wbTierDetail(m.tiers, monthUsage) + ")";
+    else sewageTxt = won(m.sewage) + " (" + fmt(monthUsage) + "㎥ × " + m.sewageRate + "원)";
+
+    var sewRateTxt;
+    if (region === "seoul") sewRateTxt = m.sewageRate + "원/㎥ (" + yearKey + "년)";
+    else if (region === "custom") sewRateTxt = m.sewageRate + "원/㎥ (직접 입력)";
+    else sewRateTxt = "구간별: " + WB_REGIONS[region].tierText;
+
+    var nextTxt;
+    if (region === "seoul") {
+      if (yearKey === "2030") nextTxt = "2030년 이후 인상 일정 없음";
+      else {
+        var ny = String(Number(yearKey) + 1);
+        var nm = wbCalc("seoul", ny, diamKey, monthUsage, null).monthly * period;
+        nextTxt = won(nm) + " (+" + won(nm - bill) + " · 하수도 " + WB_SEWAGE_YEAR[ny] + "원)";
+      }
+    } else if (region === "custom") nextTxt = "요금표 개정 시 달라짐";
+    else nextTxt = "요금표 개정 시 달라짐";
+
+    var cutTxt = "—";
+    if (monthUsage > 1) {
+      var lowerM = wbCalc(region, yearKey, diamKey, monthUsage - 1, custom).monthly;
+      cutTxt = "약 " + won(m.monthly - lowerM);
+    }
+
+    var rows = '<table><thead><tr><th>한 달 사용량</th><th>상수도</th><th>하수도</th><th>물이용부담금</th><th>월 합계</th></tr></thead><tbody>';
+    [5, 10, 15, 20, 25, 30, 40, 50].forEach(function (u) {
+      var x = wbCalc(region, yearKey, diamKey, u, custom);
+      rows += "<tr" + (Math.abs(u - monthUsage) < 0.05 ? ' style="background:rgba(255,255,255,.07)"' : "") + "><td>" + u + "㎥</td><td>" + fmt(x.base + x.water) + "원</td><td>" + fmt(x.sewage) + "원</td><td>" + fmt(x.load) + "원</td><td>" + fmt(x.monthly) + "원</td></tr>";
+    });
+    rows += "</tbody></table>";
+
+    var rows2 = "";
+    if (region === "seoul") {
+      rows2 = '<table><thead><tr><th>연도</th><th>하수도 단가</th><th>1㎥당 합계</th><th>15mm·월 20㎥</th></tr></thead><tbody>';
+      ["2026", "2027", "2028", "2029", "2030"].forEach(function (yk) {
+        var yx = wbCalc("seoul", yk, "15", 20, null);
+        var yTotal = yx.waterRate + yx.sewageRate + yx.loadRate;
+        rows2 += "<tr" + (yk === yearKey ? ' style="background:rgba(255,255,255,.07)"' : "") + "><td>" + yk + (yk === "2030" ? "년부터" : "년") + "</td><td>" + yx.sewageRate + "원</td><td>" + fmt(yTotal) + "원</td><td>" + fmt(yx.monthly) + "원</td></tr>";
+      });
+      rows2 += "</tbody></table>";
+    }
+
+    var note;
+    if (region === "seoul") {
+      note = "서울 가정용은 상수도 580원/㎥ 단일요율(2023년부터 누진 폐지), 물이용부담금 170원/㎥, " + diamKey + "mm 기본요금 " + won(m.base) + "입니다. 하수도는 2026년 480원/㎥에서 2030년 770원/㎥까지 매년 오르며, 선택한 " + yearKey + "년 단가는 " + m.sewageRate + "원/㎥입니다. ";
+    } else if (region === "busan") {
+      note = "부산 가정용은 상수도 920원/㎥, 하수도 구간별(" + WB_REGIONS.busan.tierText + "), 물이용부담금 149.8원/㎥(낙동강 수계), 15mm 기본요금 1,200원입니다. 부산·인천은 15mm 계량기 기준이므로 다른 구경은 고지서의 기본요금을 확인하세요. ";
+    } else if (region === "incheon") {
+      note = "인천 가정용은 상수도 620원/㎥, 하수도 구간별(" + WB_REGIONS.incheon.tierText + "), 물이용부담금 170원/㎥, 15mm 기본요금 990원입니다. 인천은 15mm 계량기 기준이므로 다른 구경은 고지서의 기본요금을 확인하세요. ";
+    } else {
+      note = "직접 입력한 기본요금과 단가로 계산했습니다. 하수도가 사용량 구간별 누진인 지역은 이 계산기(단일 단가)와 고지서가 다를 수 있습니다. ";
+    }
+    if (period === 2) note += "2개월 고지 사용량 " + fmt(usage) + "㎥를 한 달 몫 " + fmt(monthUsage) + "㎥로 나눠 항목마다 10원 미만을 버린 뒤 2개월 치로 계산했습니다. ";
+    else note += "한 달 사용량 " + fmt(monthUsage) + "㎥ 기준으로 항목마다 10원 미만을 버렸습니다. ";
+    note += "수도요금에는 부가가치세가 없습니다. 감면(기초생활수급·다자녀·전자고지 등)과 누수 조정, 아파트 단지 일괄계약은 반영하지 않았습니다.";
+
+    paint(r, {
+      total: fmt(bill),
+      sub: regionName + " · " + (region === "seoul" ? diamKey + "mm · " : "15mm 기준 · ") + (period === 2 ? "2개월 고지 (월 " + fmt(monthUsage) + "㎥)" : "월 " + fmt(monthUsage) + "㎥") + (region === "seoul" ? " · " + yearKey + "년 하수도 " + m.sewageRate + "원/㎥" : ""),
+      base: won(m.base) + " (" + (region === "seoul" ? diamKey + "mm" : region === "custom" ? "입력값" : "15mm") + ")",
+      water: won(m.water) + " (" + fmt(monthUsage) + "㎥ × " + m.waterRate + "원)",
+      sewage: sewageTxt,
+      load: won(m.load) + " (" + fmt(monthUsage) + "㎥ × " + m.loadRate + "원)",
+      monthly: won(m.monthly),
+      bill: won(bill) + " (" + period + "개월)",
+      unit: fmt(Math.round(m.monthly / monthUsage)) + "원/㎥",
+      cut: cutTxt,
+      next: nextTxt,
+      sewRate: sewRateTxt,
+      table: { html: rows + rows2 },
+      note: note
+    });
+  }
+
+  /* ---------------- 55. 아동수당·부모급여 총수령액 ---------------- */
+  var CA_REGIONS = {
+    metro: { name: "수도권", amt: 100000 },
+    nonmetro: { name: "비수도권", amt: 105000 },
+    depopA: { name: "인구감소지역(우대)", amt: 110000 },
+    depopB: { name: "인구감소지역(특별)", amt: 120000 }
+  };
+  var CA_NOW_Y = 2026, CA_NOW_M = 12;
+
+  function caParts(m, care, rate) {
+    var out = { child: 0, parent: 0, care: 0, parentCash: 0, parentVoucher: 0, cash: 0, voucher: 0, total: 0 };
+    if (m < 0 || m > 155) return out;
+    out.child = rate;
+    out.total += rate;
+    out.cash += rate;
+    if (m < 24) {
+      var amt = m < 12 ? 1000000 : 500000;
+      out.parent = amt;
+      out.total += amt;
+      if (care === "daycare") {
+        if (m < 12) { out.parentVoucher = 584000; out.parentCash = amt - 584000; }
+        else { out.parentVoucher = amt; out.parentCash = 0; }
+      } else {
+        out.parentCash = amt;
+      }
+      out.cash += out.parentCash;
+      out.voucher += out.parentVoucher;
+    }
+    if (care === "home" && m >= 24 && m < 86) {
+      out.care = 100000;
+      out.total += 100000;
+      out.cash += 100000;
+    }
+    return out;
+  }
+
+  function caYmAdd(by, bm, addM) {
+    var idx = by * 12 + (bm - 1) + addM;
+    return { y: Math.floor(idx / 12), m: idx % 12 + 1 };
+  }
+
+  function calcChildAllowance(f, r) {
+    var by = Math.round(num(f, "birthY")), bm = Math.round(num(f, "birthM"));
+    if (!by || !bm) return showError(r, "출생 연도와 월을 선택해 주세요.");
+    if (by < 2017 || by > 2026 || bm < 1 || bm > 12) return showError(r, "2017년 이후 출생아를 선택해 주세요.");
+    var ageMonths = (CA_NOW_Y - by) * 12 + (CA_NOW_M - bm);
+    if (ageMonths < 0) return showError(r, "아직 태어나지 않은 달이 선택되어 계산할 수 없습니다.");
+    if (ageMonths > 155) return showError(r, "2026년 12월 기준 만 13세가 지나 아동수당 지급 대상이 아닙니다.");
+    var care = val(f, "care") === "daycare" ? "daycare" : "home";
+    var regKey = val(f, "region");
+    var reg = CA_REGIONS[regKey] || CA_REGIONS.metro;
+    var isDepop = reg.name.indexOf("인구감소") >= 0;
+    var voucherAdd = isDepop && checked(f, "voucher") ? 10000 : 0;
+    var rate = reg.amt + voucherAdd;
+    ok(r);
+
+    var cur = caParts(ageMonths, care, rate);
+    var tot = { child: 0, parent: 0, care: 0, cash: 0, voucher: 0, total: 0 };
+    var next12 = 0;
+    for (var m = ageMonths; m <= 155; m++) {
+      var p = caParts(m, care, rate);
+      tot.child += p.child; tot.parent += p.parent; tot.care += p.care; tot.cash += p.cash; tot.voucher += p.voucher; tot.total += p.total;
+      if (m < ageMonths + 12) next12 += p.total;
+    }
+    var y2026 = 0;
+    for (var k = 1; k <= 12; k++) {
+      var km = (2026 - by) * 12 + (k - bm);
+      if (km >= 0 && km <= 155) y2026 += caParts(km, care, rate).total;
+    }
+
+    var ageTxt = ageMonths < 12 ? "생후 " + ageMonths + "개월" : Math.floor(ageMonths / 12) + "세 " + (ageMonths % 12) + "개월";
+    var childEnd = caYmAdd(by, bm, 155);
+    var parentEnd = caYmAdd(by, bm, 23);
+
+    var curParentTxt;
+    if (cur.parent <= 0) curParentTxt = "없음 (24개월 이후)";
+    else if (care === "daycare") curParentTxt = won(cur.parent) + " (보육료 " + won(cur.parentVoucher) + (cur.parentCash > 0 ? " + 현금 " + won(cur.parentCash) : " · 현금 차액 없음") + ")";
+    else curParentTxt = won(cur.parent) + " (현금)";
+
+    var rows = '<table><thead><tr><th>연령</th><th>부모급여</th><th>아동수당</th><th>양육수당</th><th>연간 합계</th></tr></thead><tbody>';
+    var firstAge = Math.floor(ageMonths / 12);
+    for (var a = firstAge; a <= 12; a++) {
+      var s = Math.max(ageMonths, a * 12);
+      var e = Math.min(155, a * 12 + 11);
+      var sum = { parent: 0, child: 0, care: 0, total: 0 };
+      for (var mm = s; mm <= e; mm++) { var q = caParts(mm, care, rate); sum.parent += q.parent; sum.child += q.child; sum.care += q.care; sum.total += q.total; }
+      var cnt = e - s + 1;
+      rows += "<tr" + (a === firstAge ? ' style="background:rgba(255,255,255,.07)"' : "") + "><td>" + a + "세" + (a === 0 ? " (0~11개월)" : "") + (cnt < 12 ? " · " + cnt + "개월" : "") + "</td><td>" + (sum.parent ? manwon(sum.parent) : "—") + "</td><td>" + manwon(sum.child) + "</td><td>" + (sum.care ? manwon(sum.care) : "—") + "</td><td>" + manwon(sum.total) + "</td></tr>";
+    }
+    rows += "</tbody></table>";
+
+    var rows2 = '<table><thead><tr><th>거주 지역</th><th>아동수당 월액</th><th>남은 기간 아동수당</th></tr></thead><tbody>';
+    Object.keys(CA_REGIONS).forEach(function (k) {
+      var rr = CA_REGIONS[k].amt;
+      rows2 += "<tr" + (k === regKey ? ' style="background:rgba(255,255,255,.07)"' : "") + "><td>" + CA_REGIONS[k].name + "</td><td>" + fmt(rr) + "원</td><td>" + manwon(rr * (156 - ageMonths)) + "</td></tr>";
+    });
+    rows2 += "</tbody></table>";
+
+    var note = "2026년 12월 19일 기준으로 지금부터 받을 수 있는 금액입니다. 아동수당은 2017년 이후 출생아가 만 13세 생일 전달까지 받고(아동수당법 부칙), 2026년 4월 지급분부터 만 9세 미만으로 넓어졌으며 2026년 1~3월분은 소급됐습니다. 지금 " + ageMonths + "개월 기준 남은 아동수당 " + (156 - ageMonths) + "개월분 " + manwon(tot.child) + "을 계산했습니다. ";
+    if (care === "home") note += "가정양육이므로 부모급여를 현금으로 전액 받고, 24~85개월(62개월) 동안 가정양육수당 월 10만원을 더했습니다. ";
+    else note += "어린이집 이용 시 부모급여는 0세 보육료 58만 4천원 + 현금 41만 6천원, 1세는 50만원 전액이 보육료 바우처로 지급됩니다(1세반 보육료 51만 5천원과의 차액 1만 5천원은 별도 보육료 지원). 24개월 이후에는 가정양육수당 대신 보육료가 지원되므로 양육수당은 넣지 않았습니다. ";
+    note += "지역 추가지급(수도권 10만·비수도권 10만 5천·인구감소 우대 11만·특별 12만)은 2026년 4월부터 적용됐고, 인구감소지역에서 지역사랑상품권으로 받으면 월 1만원이 더해집니다. ";
+    note += "2026년 제도와 금액이 그대로 유지된다고 가정했습니다. 2027년 금액 변동, 지자체 출산장려금, 농어촌·장애아동 양육수당, 이미 지난 달까지 받은 금액은 반영하지 않았습니다.";
+
+    paint(r, {
+      total: fmt(tot.total),
+      sub: "2026년 12월 기준 · " + ageTxt + " · " + (care === "daycare" ? "어린이집 이용" : "가정양육") + " · " + reg.name + " 아동수당 " + fmt(rate) + "원/월" + (voucherAdd ? " (상품권 +1만 포함)" : ""),
+      curParent: curParentTxt,
+      curChild: won(cur.child),
+      curCare: cur.care > 0 ? won(cur.care) + " (현금)" : (ageMonths < 24 && care === "home" ? "없음 (24개월부터)" : (care === "daycare" ? "없음 (보육료 지원)" : "없음 (86개월 이상)")),
+      curCash: won(cur.cash),
+      curVoucher: cur.voucher > 0 ? won(cur.voucher) : "없음",
+      year2026: manwon(y2026),
+      next12: manwon(next12),
+      totChild: manwon(tot.child),
+      totParent: manwon(tot.parent),
+      totCare: manwon(tot.care),
+      totCash: manwon(tot.cash),
+      totVoucher: tot.voucher > 0 ? manwon(tot.voucher) : "없음",
+      childEnd: childEnd.y + "년 " + childEnd.m + "월 (만 13세 생일 전달)",
+      parentEnd: parentEnd.y + "년 " + parentEnd.m + "월 (24개월 직전)",
+      table: { html: rows + rows2 },
+      note: note
+    });
+  }
+
+  /* ---------------- 56. 이사 비용·중개·등기 부대비용 ---------------- */
+  var MV_BASE = [[8, 300000, 500000], [15, 500000, 800000], [24, 750000, 1250000], [34, 1050000, 1750000], [44, 1450000, 2400000], [55, 2000000, 3200000]];
+  var MV_BANDS = [["원룸 (10평 이하)", 0, 10, 300000, 500000], ["투룸 (15평 안팎)", 10, 18, 500000, 800000], ["20평대", 18, 27, 750000, 1250000], ["30평대", 27, 37, 1050000, 1750000], ["40평대", 37, 47, 1450000, 2400000], ["50평 이상", 47, 999, 2000000, 3200000]];
+  var MV_LOAD = { small: [0.9, 0.95], normal: [1, 1], large: [1.1, 1.2] };
+  var MV_WHEN = { weekday: [1, 1], weekend: [1.1, 1.2], peakw: [1.1, 1.2], peakboth: [1.2, 1.3] };
+  var MV_SALE = [[50000000, 0.006, 250000], [200000000, 0.005, 800000], [900000000, 0.004, 0], [1200000000, 0.005, 0], [1500000000, 0.006, 0], [Infinity, 0.007, 0]];
+  var MV_RENT = [[50000000, 0.005, 200000], [100000000, 0.004, 300000], [600000000, 0.003, 0], [1200000000, 0.004, 0], [1500000000, 0.005, 0], [Infinity, 0.006, 0]];
+  var MV_SALE_LABEL = ["5,000만원 미만", "5,000만~2억원 미만", "2억~9억원 미만", "9억~12억원 미만", "12억~15억원 미만", "15억원 이상"];
+  var MV_RENT_LABEL = ["5,000만원 미만", "5,000만~1억원 미만", "1억~6억원 미만", "6억~12억원 미만", "12억~15억원 미만", "15억원 이상"];
+
+  function mvBase(py) {
+    if (py <= MV_BASE[0][0]) {
+      var r0 = py / MV_BASE[0][0];
+      return [MV_BASE[0][1] * r0, MV_BASE[0][2] * r0];
+    }
+    for (var i = 0; i < MV_BASE.length - 1; i++) {
+      var a = MV_BASE[i], b = MV_BASE[i + 1];
+      if (py <= b[0]) {
+        var t = (py - a[0]) / (b[0] - a[0]);
+        return [a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+      }
+    }
+    var last = MV_BASE[MV_BASE.length - 1];
+    return [last[1], last[2]];
+  }
+
+  function mvLadder(floors) {
+    if (floors <= 5) return [120000, 180000];
+    if (floors <= 10) return [150000, 210000];
+    if (floors <= 15) return [180000, 240000];
+    if (floors <= 20) return [220000, 310000];
+    return [300000, 400000];
+  }
+
+  function mvBand(amount, table) {
+    for (var i = 0; i < table.length; i++) { if (amount < table[i][0]) return i; }
+    return table.length - 1;
+  }
+
+  function mvRound10k(n) { return Math.round(n / 10000) * 10000; }
+
+  function mvBondRatio(std, metro) {
+    if (std < 20000000) return 0;
+    if (std < 50000000) return 13;
+    if (std < 100000000) return metro ? 19 : 14;
+    if (std < 160000000) return metro ? 21 : 16;
+    if (std < 260000000) return metro ? 23 : 18;
+    if (std < 600000000) return metro ? 26 : 21;
+    return metro ? 31 : 26;
+  }
+
+  function mvLawyerBase(base) {
+    if (base <= 50000000) return 210000;
+    if (base <= 100000000) return 210000 + (base - 50000000) * 10 / 10000;
+    if (base <= 300000000) return 260000 + (base - 100000000) * 9 / 10000;
+    if (base <= 500000000) return 440000 + (base - 300000000) * 8 / 10000;
+    if (base <= 1000000000) return 600000 + (base - 500000000) * 7 / 10000;
+    if (base <= 2000000000) return 950000 + (base - 1000000000) * 5 / 10000;
+    if (base <= 20000000000) return 1450000 + (base - 2000000000) * 4 / 10000;
+    return 8650000 + (base - 20000000000) * 1 / 10000;
+  }
+
+  function calcMovingCost(f, r) {
+    var ladder = val(f, "ladder");
+    var deal = val(f, "deal");
+    showWhen(f, [deal, ladder]);
+    var labelEl = document.getElementById("mv-amount-label");
+    if (labelEl) labelEl.textContent = deal === "jeonse" ? "전세보증금" : "매매가";
+
+    var py = num(f, "pyeong"), km = num(f, "dist");
+    if (py < 3 || py > 150) return showError(r, "평수는 3~150평 사이로 입력해 주세요.");
+    if (km < 0 || km > 1000) return showError(r, "이사 거리는 0~1,000km 사이로 입력해 주세요.");
+    var loadKey = val(f, "load");
+    if (!MV_LOAD[loadKey]) loadKey = "normal";
+    var whenKey = val(f, "when");
+    if (!MV_WHEN[whenKey]) whenKey = "weekday";
+    var loadLabel = loadKey === "small" ? "짐 적음" : (loadKey === "large" ? "짐 많음" : "짐 보통");
+    var whenLabel = whenKey === "weekday" ? "평일 비수기" : (whenKey === "weekend" ? "주말·손 없는 날" : (whenKey === "peakw" ? "성수기 평일" : "성수기 주말·손 없는 날"));
+
+    var base = mvBase(py);
+    var dLow = Math.max(0, (km - 30) / 25) * 80000;
+    var dHigh = Math.max(0, (km - 30) / 25) * 120000;
+    var lad = ladder === "both" ? 2 : (ladder === "one" ? 1 : 0);
+    var floors = Math.round(num(f, "floors")) || 10;
+    var ladRange = mvLadder(floors);
+    var loadL = MV_LOAD[loadKey][0], loadH = MV_LOAD[loadKey][1], whenL = MV_WHEN[whenKey][0], whenH = MV_WHEN[whenKey][1];
+    var moveLow = mvRound10k((base[0] + dLow) * loadL * whenL + lad * ladRange[0]);
+    var moveHigh = mvRound10k((base[1] + dHigh) * loadH * whenH + lad * ladRange[1]);
+    if (moveHigh < moveLow) moveHigh = moveLow;
+    var moveMid = mvRound10k((moveLow + moveHigh) / 2);
+
+    var amount = num(f, "amount"), deposit = num(f, "deposit"), monthly = num(f, "monthly");
+    var dealAmount = 0, basis = "";
+    if (deal === "monthly") {
+      if (monthly <= 0) return showError(r, "월세를 입력해 주세요.");
+      dealAmount = deposit + monthly * 100;
+      basis = "보증금 + 월세×100";
+      if (dealAmount < 50000000) { dealAmount = deposit + monthly * 70; basis = "보증금 + 월세×70"; }
+    } else {
+      if (amount <= 0) return showError(r, "매매가 또는 전세보증금을 입력해 주세요.");
+      dealAmount = amount;
+      basis = deal === "sale" ? "매매가 기준" : "전세보증금 기준";
+    }
+
+    var tb = deal === "sale" ? MV_SALE : MV_RENT;
+    var labels = deal === "sale" ? MV_SALE_LABEL : MV_RENT_LABEL;
+    var band = mvBand(dealAmount, tb);
+    var rate = tb[band][1], limit = tb[band][2];
+    var cap = Math.floor((limit > 0 ? Math.min(dealAmount * rate, limit) : dealAmount * rate) + 1e-6);
+    var agreed = num(f, "agree");
+    var fee = agreed > 0 ? Math.floor(Math.min(dealAmount * agreed / 100, cap) + 1e-6) : cap;
+    var vatRate = num(f, "vat") / 100;
+    var vat = Math.floor(fee * vatRate + 1e-6);
+    var feeTotal = fee + vat;
+
+    var acq = 0, edu = 0, agri = 0, stamp = 0, bondBuy = 0, bondCost = 0, regFee = 0, lawyerBaseFee = 0, lawyerAgency = 0, lawyerVat = 0, lawyerTotal = 0, regTotal = 0, std = 0, ratio = 0, acqRate = 0;
+    if (deal === "sale") {
+      var price = amount;
+      std = num(f, "stdPrice") > 0 ? num(f, "stdPrice") : price;
+      acqRate = haStdRate(price);
+      acq = floor10(price * acqRate);
+      edu = floor10(acq * 0.1);
+      if (val(f, "area") === "big") agri = floor10(price * 0.002);
+      stamp = price <= 100000000 ? 0 : (price <= 1000000000 ? 150000 : 350000);
+      var metro = val(f, "region") !== "other";
+      ratio = mvBondRatio(std, metro);
+      if (ratio > 0) {
+        var raw = std * ratio / 1000;
+        bondBuy = Math.floor(raw / 10000) * 10000 + ((raw % 10000) >= 5000 ? 10000 : 0);
+        bondCost = floor10(bondBuy * num(f, "bond") / 100);
+      }
+      regFee = 15000;
+      lawyerBaseFee = Math.floor(mvLawyerBase(price));
+      lawyerAgency = 100000 + 50000 + (bondBuy > 0 ? 40000 : 0) + 40000 + 6000;
+      lawyerVat = floor10((lawyerBaseFee + lawyerAgency) * 0.1);
+      lawyerTotal = checked(f, "lawyer") ? (lawyerBaseFee + lawyerAgency + lawyerVat) : 0;
+      regTotal = acq + edu + agri + stamp + bondCost + regFee + lawyerTotal;
+    }
+    ok(r);
+    var total = moveMid + feeTotal + regTotal;
+
+    var moveRangeTxt = won(moveLow) + " ~ " + won(moveHigh) + " (중간 " + won(moveMid) + ")";
+    var moveBasisTxt = fmt(py) + "평 · " + fmt(km) + "km · " + loadLabel + " · " + whenLabel + (km > 30 ? " · 거리 추가 " + won(Math.round(dLow)) + "~" + won(Math.round(dHigh)) : " · 거리 추가 없음");
+    var ladderTxt = ladder === "none" || !lad ? "사용 안 함 (엘리베이터)" : (lad === 2 ? "양쪽 " : "한쪽 ") + floors + "층 · " + won(ladRange[0]) + "~" + won(ladRange[1]) + (lad === 2 ? " (총 " + won(ladRange[0] * 2) + "~" + won(ladRange[1] * 2) + ")" : "");
+    var feeTxt = agreed > 0 ? "협의 " + agreed + "% = " + won(fee) + " (상한 " + won(cap) + ")" : won(cap);
+
+    var rows = '<table><thead><tr><th>평수 구간</th><th>포장이사 예상 범위</th></tr></thead><tbody>';
+    MV_BANDS.forEach(function (b) {
+      var on = py >= b[1] && py < b[2];
+      rows += "<tr" + (on ? ' style="background:rgba(255,255,255,.07)"' : "") + "><td>" + b[0] + "</td><td>" + fmt(b[3]) + "원 ~ " + fmt(b[4]) + "원</td></tr>";
+    });
+    rows += "</tbody></table>";
+
+    var rows2 = '<table><thead><tr><th>거래금액</th><th>상한요율</th><th>한도액</th></tr></thead><tbody>';
+    for (var i = 0; i < labels.length; i++) {
+      rows2 += "<tr" + (i === band ? ' style="background:rgba(255,255,255,.07)"' : "") + "><td>" + labels[i] + "</td><td>" + (Math.round(tb[i][1] * 1000) / 10) + "%</td><td>" + (tb[i][2] > 0 ? fmt(tb[i][2]) + "원" : "—") + "</td></tr>";
+    }
+    rows2 += "</tbody></table>";
+
+    var rows3 = "";
+    if (deal === "sale") {
+      rows3 = '<table><thead><tr><th>1주택 취득가액</th><th>취득세율</th></tr></thead><tbody>';
+      var std6 = 0.01, std6to9 = haRateText(haStdRate(Math.min(amount, 900000000))), std9 = 0.03;
+      var curBand = amount <= 600000000 ? 0 : (amount <= 900000000 ? 1 : 2);
+      rows3 += "<tr" + (curBand === 0 ? ' style="background:rgba(255,255,255,.07)"' : "") + "><td>6억원 이하</td><td>" + haRateText(std6) + "</td></tr>";
+      rows3 += "<tr" + (curBand === 1 ? ' style="background:rgba(255,255,255,.07)"' : "") + "><td>6억원 초과 9억원 이하</td><td>(취득가액 × 2 ÷ 3억원 − 3)% · 현재 " + std6to9 + "</td></tr>";
+      rows3 += "<tr" + (curBand === 2 ? ' style="background:rgba(255,255,255,.07)"' : "") + "><td>9억원 초과</td><td>" + haRateText(std9) + "</td></tr></tbody></table>";
+    }
+
+    var note = "포장이사 범위는 2026년 이사 견적 플랫폼과 업체 공개 시세를 바탕으로 한 참고값입니다. 평수 기준 " + won(base[0]) + "~" + won(base[1]) + "에 거리 추가(30km 초과 25km당 8만~12만원), 짐·날짜 배율, 사다리차를 반영해 1만원 단위로 반올림했습니다. 실제 견적은 방문 확인 후 정해지므로 같은 조건으로 3곳 이상 비교하세요. ";
+    note += "중개보수는 " + (deal === "sale" ? "매매" : deal === "jeonse" ? "전세" : "월세") + " 거래의 " + (deal === "sale" ? "매매가" : deal === "jeonse" ? "전세보증금" : "월세 환산 거래금액(" + basis + ")") + " " + won(dealAmount) + "을 기준으로 상한요율 " + (Math.round(rate * 10000) / 100) + "%" + (limit > 0 ? "(한도 " + fmt(limit) + "원)" : "") + "를 적용해 한쪽 상한 " + won(cap) + "을 구했습니다. ";
+    if (agreed > 0) note += "입력한 협의 요율이 상한을 넘으면 상한으로 잘랐습니다. ";
+    note += "부가세는 중개사무소 과세유형에 따른 금액이고, 매매는 매도인·매수인, 임대차는 임대인·임차인이 각각 같은 기준으로 냅니다. ";
+    if (deal === "sale") {
+      note += "등기는 1주택 표준세율 기준입니다. 취득세 " + haRateText(acqRate) + "(" + won(acq) + ") + 지방교육세 " + won(edu) + (agri > 0 ? " + 농어촌특별세 " + won(agri) : "") + ", 인지세 " + (stamp > 0 ? won(stamp) : "없음(1억원 이하 면제)") + ", 국민주택채권(시가표준액 " + won(std) + " × " + ratio + "/1,000 = 매입 " + won(bondBuy) + " × 할인율 → 부담 " + won(bondCost) + ")";
+      note += ", 등기신청수수료 " + won(regFee) + ", 법무사 보수 " + (checked(f, "lawyer") ? "기본보수 상한 " + won(lawyerBaseFee) + " + 대행료 " + won(lawyerAgency) + " + 부가세 " + won(lawyerVat) + " = " + won(lawyerTotal) : "미포함(직접 등기)") + "을 더해 등기 부대비용 합계 " + won(regTotal) + "입니다. ";
+      note += "생애최초 감면·다주택 중과·법인 취득·지분 거래는 반영하지 않았습니다. 국민주택채권 할인율은 매일 바뀌므로 잔금일 우리은행 고시값을 넣으세요. ";
+    } else {
+      note += "전세·월세 거래는 소유권 이전이 없어 취득세와 등기 부대비용을 넣지 않았습니다. 전세권 설정 등기를 따로 하면 등록면허세(전세금의 0.2%)와 지방교육세(그 20%)가 들고, 대항력은 전입신고와 확정일자로 확보합니다. ";
+    }
+    note += "총 예상비용은 포장이사 중간값 + 중개보수 한쪽 합계 + 등기 부대비용 합계입니다.";
+
+    paint(r, {
+      total: fmt(total),
+      sub: "포장이사 " + fmt(moveLow) + "~" + fmt(moveHigh) + "원 · 중개 " + won(feeTotal) + (deal === "sale" ? " · 등기 " + won(regTotal) : " · 등기 없음") + " (한쪽 기준)",
+      moveRange: moveRangeTxt,
+      moveMid: won(moveMid),
+      moveBasis: moveBasisTxt,
+      ladderOut: ladderTxt,
+      dealAmount: won(dealAmount) + " (" + basis + ")",
+      rate: (Math.round(rate * 10000) / 100) + "%" + (limit > 0 ? " (한도 " + fmt(limit) + "원)" : ""),
+      fee: feeTxt,
+      vat: vat > 0 ? won(vat) + " (" + (vatRate * 100) + "%)" : "없음",
+      feeTotal: won(feeTotal) + " (양쪽 " + won(feeTotal * 2) + ")",
+      acq: deal === "sale" ? won(acq) + " (" + haRateText(acqRate) + ")" : "매매만 해당",
+      edu: deal === "sale" ? won(edu) : "매매만 해당",
+      agri: deal === "sale" ? (agri > 0 ? won(agri) : "해당 없음 (85㎡ 이하)") : "매매만 해당",
+      stamp: deal === "sale" ? (stamp > 0 ? won(stamp) : "없음 (1억원 이하 면제)") : "매매만 해당",
+      bondOut: deal === "sale" ? (bondBuy > 0 ? "매입 " + won(bondBuy) + " → 부담 " + won(bondCost) + " (" + ratio + "/1,000 · " + num(f, "bond") + "%)" : "매입 대상 아님 (2천만원 미만)") : "매매만 해당",
+      lawyerOut: deal === "sale" ? (checked(f, "lawyer") ? won(lawyerTotal) + " (기본 " + fmt(lawyerBaseFee) + " + 대행 " + fmt(lawyerAgency) + " + VAT " + fmt(lawyerVat) + ")" : "미포함 (직접 등기)") : "매매만 해당",
+      regFee: deal === "sale" ? won(regFee) + " (전자표준양식)" : "매매만 해당",
+      regTotal: deal === "sale" ? won(regTotal) : "매매만 해당",
+      table: { html: rows + rows2 + rows3 },
+      note: note
+    });
+  }
+
   var CALCS = {
     severance: calcSeverance,
     unemployment: calcUnemployment,
@@ -4138,7 +4762,11 @@
     "electricity-bill": calcElectricityBill,
     "freelancer-tax": calcFreelancerTax,
     "car-finance": calcCarFinance,
-    isa: calcIsa
+    isa: calcIsa,
+    "gas-bill": calcGasBill,
+    "water-bill": calcWaterBill,
+    "child-allowance": calcChildAllowance,
+    "moving-cost": calcMovingCost
   };
 
   function bind() {
