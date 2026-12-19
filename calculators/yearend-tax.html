@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>연말정산 환급·추가납부 계산기 2026년 귀속 — 결정세액·카드·의료비·교육비·월세·연금저축 | 하루셈</title>
+<meta name="description" content="총급여와 신용·체크카드, 현금영수증, 의료비, 교육비, 월세, 연금저축 납입액을 넣으면 2026년 귀속 예상 결정세액과 환급·추가납부액을 계산합니다.">
+<link rel="canonical" href="https://plannerday.github.io/harusem/calculators/yearend-tax.html">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="author" content="하루셈">
+<meta name="theme-color" content="#0a352b">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="하루셈">
+<meta property="og:title" content="연말정산 환급·추가납부 계산기 2026년 귀속 — 결정세액·카드·의료비·교육비·월세·연금저축 | 하루셈">
+<meta property="og:description" content="총급여와 신용·체크카드, 현금영수증, 의료비, 교육비, 월세, 연금저축 납입액을 넣으면 2026년 귀속 예상 결정세액과 환급·추가납부액을 계산합니다.">
+<meta property="og:url" content="https://plannerday.github.io/harusem/calculators/yearend-tax.html">
+<meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="연말정산 환급·추가납부 계산기 2026년 귀속 — 결정세액·카드·의료비·교육비·월세·연금저축 | 하루셈">
+<meta name="twitter:description" content="총급여와 신용·체크카드, 현금영수증, 의료비, 교육비, 월세, 연금저축 납입액을 넣으면 2026년 귀속 예상 결정세액과 환급·추가납부액을 계산합니다.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../favicon.svg">
+<link rel="stylesheet" href="../assets/css/style.css">
+<script>document.documentElement.classList.add('js');</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "WebApplication", "name": "연말정산 환급·추가납부 계산기", "url": "https://plannerday.github.io/harusem/calculators/yearend-tax.html", "applicationCategory": "FinanceApplication", "operatingSystem": "All", "inLanguage": "ko-KR", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "KRW"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "홈", "item": "https://plannerday.github.io/harusem/"}, {"@type": "ListItem", "position": 2, "name": "직장인·육아", "item": "https://plannerday.github.io/harusem/#calculators"}, {"@type": "ListItem", "position": 3, "name": "연말정산 환급·추가납부 계산기", "item": "https://plannerday.github.io/harusem/calculators/yearend-tax.html"}]}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "2026년 귀속 연말정산에는 어떤 세법이 적용되나요?", "acceptedAnswer": {"@type": "Answer", "text": "2025년 12월 23일 공포된 소득세법 개정(자녀세액공제 9세 이상·2017년생 제외, 교육비 소득요건 폐지)과 2026년 4월 21일 개정(9세 미만·초등 2학년 이하 예체능 학원비)이 적용됩니다. 2026년 12월 2일 국회를 통과한 월세 1,400만원 한도, 기본공제 300만원 완화 등은 2027년 1월 1일 시행이라 2026년 귀속에는 종전대로 월세 1,000만원 한도가 적용됩니다."}}, {"@type": "Question", "name": "2017년생 자녀는 왜 자녀세액공제가 없나요?", "acceptedAnswer": {"@type": "Answer", "text": "2026년 4월 개정 소득세법 부칙이 자녀세액공제 대상을 13세 이상으로 올리면서 해마다 한 살씩 올리는 경과 기준을 두었는데, 2017년생은 이 경과 기준에서 빠졌습니다. 그래서 2017년생은 13세가 되는 2030년 귀속분부터 다시 자녀세액공제 대상이 됩니다. 기본공제 150만원과 카드 공제 한도는 그대로 받을 수 있습니다."}}, {"@type": "Question", "name": "의료비·교육비를 받으면 표준세액공제 13만원은 못 받나요?", "acceptedAnswer": {"@type": "Answer", "text": "네. 특별소득공제(건강보험료·고용보험료 등)와 특별세액공제(의료비·교육비·기부금 등), 월세 세액공제를 하나라도 신청하면 표준세액공제 13만원은 받을 수 없습니다. 이 계산기는 두 경우를 모두 계산해 결정세액이 더 낮은 쪽을 적용합니다. 신용카드 소득공제와 자녀세액공제·연금계좌 세액공제는 표준세액공제와 함께 받을 수 있습니다."}}, {"@type": "Question", "name": "회사에서 뗀 소득세를 모르면 어떻게 하나요?", "acceptedAnswer": {"@type": "Answer", "text": "입력칸을 비워 두면 총급여를 12개월로 나눈 월급여와 공제대상 가족 수·20세 이하 자녀 수로 2026년 근로소득 간이세액표를 조회해 12개월분을 추정합니다. 회사가 간이세액표의 80~120% 범위에서 원천징수하므로 실제 뗀 세액과 차이가 날 수 있습니다. 급여명세서나 국세청 손택스의 ‘근로소득 지급명세서’에서 작년 총 원천징수세액을 확인해 넣으면 더 정확합니다."}}, {"@type": "Question", "name": "월세 세액공제는 얼마까지 받나요?", "acceptedAnswer": {"@type": "Answer", "text": "2026년 귀속은 총급여 8,000만원 이하 무주택 세대주(요건을 갖춘 세대원)로서 임대차계약서 주소와 주민등록 주소가 같은 경우, 연 월세 1,000만원까지 공제합니다. 총급여 5,500만원 이하(종합소득금액 4,500만원 이하)는 17%, 5,500만~8,000만원은 15%입니다. 2027년 지급분부터 한도가 1,400만원으로 늘어납니다."}}, {"@type": "Question", "name": "환급액이 예상과 다르게 나오는 이유는?", "acceptedAnswer": {"@type": "Answer", "text": "이 계산기는 법령상 일반 기준으로 추정합니다. 실제 회사 연말정산에서는 부양가족 소득·나이 요건, 원천징수 비율, 보험료·기부금·주택자금 공제, 의료비·교육비 한도, 국세청 간소화 자료 누락 여부에 따라 달라집니다. 특히 원천징수세액을 간이세액표로 추정한 경우 실제보다 환급액이 크거나 작게 보일 수 있습니다."}}]}]</script>
+</head>
+<body>
+<a class="skip-link" href="#main">본문으로 바로가기</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="../index.html" aria-label="하루셈 홈">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M7 7.5h10M7 12h10M7 16.5h6"/></svg></span>
+      <span class="brand-text"><strong>하루셈</strong><span>HARUSEM</span></span>
+    </a>
+    <button class="nav-toggle" type="button" data-nav-toggle aria-expanded="false" aria-label="메뉴 열기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="nav" aria-label="주요 메뉴">
+      <a href="../index.html#calculators" class="is-current">계산기</a>
+      <a href="../guide.html">이용안내</a>
+      <a href="../about.html">소개</a>
+      <a href="../privacy.html">개인정보</a>
+      <span class="nav-year">2026~2027년 요율</span>
+    </nav>
+  </div>
+</header>
+<main id="main">
+<section class="page-hero">
+  <div class="wrap">
+    <nav class="crumb" aria-label="위치"><a href="../index.html">홈</a><span class="sep">/</span><a href="../index.html#calculators">직장인·육아</a><span class="sep">/</span><span>연말정산 환급·추가납부 계산기</span></nav>
+    <h1 class="page-title">연말정산 환급·추가납부 계산기</h1>
+    <p class="page-lede">급여명세서와 카드 사용액만 있으면 2027년 2월 연말정산에서 돌려받을지 더 낼지 미리 가늠할 수 있습니다. 회사에서 뗀 소득세를 모르면 2026년 간이세액표로 추정합니다.</p>
+    <div class="meta-chips"><span class="chip">근거 소득세법 제47조·제55조·제59조의2·제59조의4, 조특법 제95조의2·제126조의2</span><span class="chip">2026년 귀속(2027년 1~2월 연말정산) · 세율 6~45% · 근로소득공제 최대 2,000만원</span><span class="chip">자녀세액공제 2026년 귀속 9세 이상 20세 이하(2017년생 제외) · 카드 한도 자녀 수별 가산</span><span class="chip">업데이트 <strong>2026-12-19</strong></span></div>
+  </div>
+</section>
+
+<section class="calc-section">
+  <div class="wrap">
+    <div class="calc-layout">
+      <div class="panel">
+<form class="calc-form" data-calc="yearend-tax" novalidate>
+  <div class="field-grid">
+    <div class="field">
+      <label for="yt-gross">총급여 (연, 세전)</label>
+      <div class="field-unit"><input class="input" type="text" inputmode="numeric" id="yt-gross" name="gross" value="50000000"><span class="unit">원</span></div>
+      <div class="presets">
+        <button class="preset" type="button" data-target="gross" data-value="30000000">3,000만</button>
+        <button class="preset" type="button" data-target="gross" data-value="50000000">5,000만</button>
+        <button class="preset" type="button" data-target="gross" data-value="70000000">7,000만</button>
+        <button class="preset" type="button" data-target="gross" data-value="100000000">1억</button>
+      </div>
+      <p class="hint">비과세(식대 월 20만원 등)를 뺀 연간 급여입니다. 2026년 근로소득공제와 세율을 적용합니다.</p>
+    </div>
+    <div class="field">
+      <label for="yt-family">공제대상 가족 수 (본인 포함)</label>
+      <select class="select" id="yt-family" name="family">
+        <option value="1">1명 (본인만)</option>
+        <option value="2">2명 (본인+배우자)</option>
+        <option value="3" selected>3명 (본인+배우자+자녀 1)</option>
+        <option value="4">4명</option>
+        <option value="5">5명</option>
+        <option value="6">6명</option>
+      </select>
+      <p class="hint">기본공제 1명당 150만원입니다. 배우자·부양가족은 연 소득금액 100만원(근로소득만 있으면 총급여 500만원) 이하여야 합니다. 2027년 귀속부터 300만원·750만원으로 넓어집니다.</p>
+    </div>
+  </div>
+  <div class="field-grid">
+    <div class="field">
+      <label for="yt-child20">20세 이하 자녀 수 (카드 공제 한도)</label>
+      <select class="select" id="yt-child20" name="child20">
+        <option value="0">없음</option>
+        <option value="1" selected>1명</option>
+        <option value="2">2명</option>
+        <option value="3">3명 이상</option>
+      </select>
+      <p class="hint">신용카드 등 소득공제 기본한도가 총급여 7,000만원 이하 300만→자녀 1명 350만·2명 이상 400만원으로 늘어납니다. 간이세액표 자녀 공제에도 씁니다.</p>
+    </div>
+    <div class="field">
+      <label for="yt-childtax">자녀세액공제 대상 자녀 수</label>
+      <select class="select" id="yt-childtax" name="childtax">
+        <option value="0">없음</option>
+        <option value="1" selected>1명</option>
+        <option value="2">2명</option>
+        <option value="3">3명</option>
+        <option value="4">4명 이상</option>
+      </select>
+      <p class="hint">2026년 귀속은 만 9세 이상 20세 이하 자녀가 대상입니다. 2017년생은 13세가 될 때까지 빠지고, 2018년생 이후는 13세가 되는 해부터 대상이 됩니다. 1명 25만·2명 55만·3명 이상 55만＋1명당 40만원.</p>
+    </div>
+  </div>
+  <div class="field-grid">
+    <div class="field">
+      <label for="yt-credit">신용카드 사용액 (연)</label>
+      <div class="field-unit"><input class="input" type="text" inputmode="numeric" id="yt-credit" name="credit" value="15000000"><span class="unit">원</span></div>
+      <p class="hint">총급여의 25%를 넘는 사용액부터 공제합니다. 1월~12월 사용분 기준입니다.</p>
+    </div>
+    <div class="field">
+      <label for="yt-debit">체크카드·현금영수증 (연)</label>
+      <div class="field-unit"><input class="input" type="text" inputmode="numeric" id="yt-debit" name="debit" value="4000000"><span class="unit">원</span></div>
+      <p class="hint">체크카드·직불카드·선불카드·현금영수증은 30% 공제율입니다. 신용카드 사용분에서 최저사용금액을 먼저 채운 뒤 나머지를 30%로 계산합니다.</p>
+    </div>
+  </div>
+  <div class="field-grid">
+    <div class="field">
+      <label for="yt-market">전통시장 사용액 (연)</label>
+      <div class="field-unit"><input class="input" type="text" inputmode="numeric" id="yt-market" name="market" value="0"><span class="unit">원</span></div>
+      <p class="hint">전통시장 40% 공제, 기본한도를 넘으면 추가한도(총급여 7,000만원 이하 300만·초과 200만원)에서 더 공제합니다.</p>
+    </div>
+    <div class="field">
+      <label for="yt-transit">대중교통 사용액 (연)</label>
+      <div class="field-unit"><input class="input" type="text" inputmode="numeric" id="yt-transit" name="transit" value="0"><span class="unit">원</span></div>
+      <p class="hint">버스·지하철·택시 등 대중교통 40% 공제입니다. 2027년 사용분부터는 별도 40% 구분이 없어집니다.</p>
+    </div>
+  </div>
+  <div class="field">
+    <label for="yt-culture">문화체육 사용액 (연)</label>
+    <div class="field-unit"><input class="input" type="text" inputmode="numeric" id="yt-culture" name="culture" value="0"><span class="unit">원</span></div>
+    <p class="hint">도서·공연·영화·박물관·체육시설 사용분 30% 공제입니다. 2026년 귀속은 총급여 7,000만원 이하만 인정합니다.</p>
+  </div>
+  <div class="field-grid">
+    <div class="field">
+      <label for="yt-medical">의료비 (연)</label>
+      <div class="field-unit"><input class="input" type="text" inputmode="numeric" id="yt-medical" name="medical" value="2000000"><span class="unit">원</span></div>
+      <p class="hint">실손보험금을 돌려받은 금액은 빼고 넣으세요. 총급여의 3%를 넘는 금액의 15%를 공제합니다. 일반 부양가족은 1인당 700만원 한도, 본인·65세 이상·장애인은 한도가 없습니다.</p>
+    </div>
+    <div class="field">
+      <label for="yt-education">교육비 (연)</label>
+      <div class="field-unit"><input class="input" type="text" inputmode="numeric" id="yt-education" name="education" value="3000000"><span class="unit">원</span></div>
+      <p class="hint">지출액의 15%를 공제합니다(본인 교육비는 한도 없음, 취학전·초중고 1인당 300만원, 대학 1인당 900만원). 2026년부터 9세 미만·초등 2학년 이하 예체능 학원비와 소득 있는 대학생 자녀 등록금도 대상입니다.</p>
+    </div>
+  </div>
+  <div class="field-grid">
+    <div class="field">
+      <label for="yt-rent">월세 (연)</label>
+      <div class="field-unit"><input class="input" type="text" inputmode="numeric" id="yt-rent" name="rent" value="0"><span class="unit">원</span></div>
+      <p class="hint">한 달 월세 × 12개월입니다. 총급여 8,000만원 이하·무주택 세대주·주민등록 주소와 임대차계약 주소가 같아야 합니다. 2026년 귀속은 연 1,000만원 한도(17% 또는 15%)이고, 1,400만원 한도는 2027년 지급분부터입니다.</p>
+    </div>
+    <div class="field">
+      <label for="yt-pension">연금저축·IRP 납입액 (연)</label>
+      <div class="field-unit"><input class="input" type="text" inputmode="numeric" id="yt-pension" name="pension" value="3000000"><span class="unit">원</span></div>
+      <p class="hint">연금저축 600만원, IRP·퇴직연금을 합쳐 900만원까지 세액공제 대상입니다. 총급여 5,500만원 이하 16.5%, 초과 13.2%(지방소득세 포함).</p>
+    </div>
+  </div>
+  <div class="field">
+    <label for="yt-withheld">올해 회사에서 뗀 소득세 (연, 지방소득세 제외)</label>
+    <div class="field-unit"><input class="input" type="text" inputmode="numeric" id="yt-withheld" name="withheld" value=""><span class="unit">원</span></div>
+    <p class="hint">급여명세서의 ‘소득세’ 12개월 합계입니다. 모르면 비워 두세요. 비워 두면 2026년 간이세액표로 뗐을 세액을 추정합니다.</p>
+  </div>
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit">환급액 계산하기</button>
+    <button class="btn btn-ghost" type="button" data-reset>초기화</button>
+  </div>
+</form>
+</div>
+      
+<aside class="result" data-result-for="yearend-tax" aria-live="polite">
+  <div class="result-head"><span class="result-eyebrow">예상 환급·추가납부 (지방소득세 포함)</span><span class="result-badge">2026년 귀속</span></div>
+  <p class="result-big"><span data-out="total">0</span><span class="unit">원</span></p>
+  <p class="result-sub" data-out="sub">계산 중</p>
+  <dl class="result-rows">
+    <div><dt>환급·추가납부 구분</dt><dd data-out="verdict">—</dd></div>
+    <div><dt>소득세 기준</dt><dd data-out="incomeDiff">—</dd></div>
+    <div><dt>지방소득세 기준</dt><dd data-out="localDiff">—</dd></div>
+    <div><dt>결정세액 (소득세)</dt><dd data-out="decision">—</dd></div>
+    <div><dt>지방소득세 (결정세액의 10%)</dt><dd data-out="decisionLocal">—</dd></div>
+    <div><dt>산출세액</dt><dd data-out="computed">—</dd></div>
+    <div><dt>과세표준</dt><dd data-out="taxable">—</dd></div>
+    <div><dt>근로소득공제</dt><dd data-out="earnedDed">—</dd></div>
+    <div><dt>인적공제 (기본공제)</dt><dd data-out="basicDed">—</dd></div>
+    <div><dt>국민연금보험료 공제</dt><dd data-out="pensionDed">—</dd></div>
+    <div><dt>건강·고용보험료 특별소득공제</dt><dd data-out="specialIns">—</dd></div>
+    <div><dt>신용카드 등 소득공제</dt><dd data-out="cardDed">—</dd></div>
+    <div><dt>세액공제 합계</dt><dd data-out="totalCredit">—</dd></div>
+    <div><dt>근로소득세액공제</dt><dd data-out="workerCredit">—</dd></div>
+    <div><dt>자녀세액공제</dt><dd data-out="childCredit">—</dd></div>
+    <div><dt>연금계좌 세액공제</dt><dd data-out="pensionCredit">—</dd></div>
+    <div><dt>월세 세액공제</dt><dd data-out="rentCredit">—</dd></div>
+    <div><dt>의료비 세액공제</dt><dd data-out="medCredit">—</dd></div>
+    <div><dt>교육비 세액공제</dt><dd data-out="eduCredit">—</dd></div>
+    <div><dt>표준세액공제</dt><dd data-out="standardCredit">—</dd></div>
+    <div><dt>기납부 소득세</dt><dd data-out="withheld">—</dd></div>
+    <div><dt>기납부 지방소득세</dt><dd data-out="withheldLocal">—</dd></div>
+  </dl>
+  <div class="result-table" data-out="table"></div>
+  <p class="month-hint">단위는 원입니다. 표를 옆으로 밀면 전체 열이 보입니다.</p>
+  <p class="result-note" data-out="note"></p>
+</aside>
+
+    </div>
+  </div>
+</section>
+
+
+<section class="article-section">
+  <div class="wrap">
+    <article class="article">
+      
+<h2>연말정산은 이 순서로 계산합니다</h2>
+<p>연말정산 환급액은 ‘한 해 동안 회사가 뗀 소득세’와 ‘법대로 다시 계산한 결정세액’을 비교해서 나옵니다. 결정세액이 적으면 차액을 돌려받고(환급), 많으면 더 냅니다(추가납부). 결정세액은 아래 순서로 줄어듭니다.</p>
+<ol>
+  <li><strong>근로소득공제</strong> — 총급여에서 먼저 빼는 금액(최대 2,000만원)</li>
+  <li><strong>인적공제·연금보험료 공제·특별소득공제·카드 소득공제</strong> — 과세표준을 줄이는 소득공제</li>
+  <li><strong>산출세액</strong> — 과세표준 × 6~45% 기본세율 − 누진공제</li>
+  <li><strong>세액공제</strong> — 산출세액에서 직접 빼는 근로소득세액공제·자녀세액공제·연금계좌·월세·의료비·교육비·표준세액공제</li>
+  <li><strong>결정세액</strong> − 기납부세액 = 환급 또는 추가납부</li>
+</ol>
+<p>이 계산기는 2026년 귀속(2027년 1~2월 회사 연말정산) 기준입니다. 2026년 12월 2일 국회를 통과한 세법개정안(월세 한도 1,400만원, 기본공제 소득요건 300만원 등)은 2027년 1월 1일 시행이라 <strong>이번 연말정산에는 적용되지 않습니다.</strong></p>
+
+<h2>2026년 귀속 세율표</h2>
+<div class="table-wrap">
+<table class="data">
+  <caption>소득세법 제55조 기본세율 (지방소득세 10% 별도)</caption>
+  <thead><tr><th>과세표준</th><th>세율</th><th class="num">누진공제</th></tr></thead>
+  <tbody>
+    <tr><td>1,400만원 이하</td><td>6%</td><td class="num">0원</td></tr>
+    <tr><td>1,400만~5,000만원 이하</td><td>15%</td><td class="num">126만원</td></tr>
+    <tr><td>5,000만~8,800만원 이하</td><td>24%</td><td class="num">576만원</td></tr>
+    <tr><td>8,800만~1억 5,000만원 이하</td><td>35%</td><td class="num">1,544만원</td></tr>
+    <tr><td>1억 5,000만~3억원 이하</td><td>38%</td><td class="num">1,994만원</td></tr>
+    <tr><td>3억~5억원 이하</td><td>40%</td><td class="num">2,594만원</td></tr>
+    <tr><td>5억~10억원 이하</td><td>42%</td><td class="num">3,594만원</td></tr>
+    <tr><td>10억원 초과</td><td>45%</td><td class="num">6,594만원</td></tr>
+  </tbody>
+</table>
+</div>
+<p>근로소득공제는 총급여 500만원 이하 70%, 500~1,500만원 350만원＋초과분 40%, 1,500~4,500만원 750만원＋초과분 15%, 4,500만~1억원 1,200만원＋초과분 5%, 1억원 초과 1,475만원＋초과분 2%이고 한도는 2,000만원입니다(소득세법 제47조).</p>
+
+<h2>2026년 귀속에서 달라진 점</h2>
+<div class="table-wrap">
+<table class="data">
+  <caption>2026년 귀속(2027년 초 연말정산)부터 적용</caption>
+  <thead><tr><th>항목</th><th>2025년 귀속</th><th>2026년 귀속</th></tr></thead>
+  <tbody>
+    <tr><td>자녀세액공제 나이</td><td>만 8세 이상</td><td>만 9세 이상(2017년생은 제외, 13세가 될 때까지 미적용)</td></tr>
+    <tr><td>신용카드 기본한도 (총급여 7,000만원 이하)</td><td>300만원</td><td>자녀 1명 350만원, 2명 이상 400만원</td></tr>
+    <tr><td>신용카드 기본한도 (7,000만원 초과)</td><td>250만원</td><td>자녀 1명 275만원, 2명 이상 300만원</td></tr>
+    <tr><td>월세 세액공제</td><td>세대당 1명</td><td>주소가 다른 무주택 주말부부는 각자 공제(부부 합산 1,000만원 한도)</td></tr>
+    <tr><td>교육비 학원비</td><td>취학 전 아동</td><td>9세 미만·초등 2학년 이하 예능학원·체육시설 추가</td></tr>
+    <tr><td>교육비 공제 대상 자녀 소득요건</td><td>소득금액 100만원 이하</td><td>폐지(아르바이트하는 대학생 자녀 등록금도 공제)</td></tr>
+    <tr><td>고향사랑기부금 10만~20만원 공제율</td><td>15%(특별재난 30%)</td><td>40%(특별재난 60%)</td></tr>
+  </tbody>
+</table>
+</div>
+<p>세율(6~45%), 근로소득공제, 근로소득세액공제 한도, 자녀세액공제 금액(1명 25만·2명 55만·3명 이상 55만＋1명당 40만), 월세 공제율(17%·15%)과 1,000만원 한도는 그대로입니다. 2027년 귀속부터는 월세 한도 1,400만원, 배우자·부양가족 기본공제 소득요건 300만원(근로소득만 있으면 750만원) 등이 바뀝니다.</p>
+
+<h2>주요 공제 한눈에 보기</h2>
+<div class="table-wrap">
+<table class="data">
+  <caption>2026년 귀속 주요 소득공제·세액공제</caption>
+  <thead><tr><th>구분</th><th>내용</th><th>한도</th></tr></thead>
+  <tbody>
+    <tr><td>기본공제</td><td>본인·배우자·부양가족 1명당 150만원 소득공제</td><td>—</td></tr>
+    <tr><td>신용카드 등 소득공제</td><td>총급여 25% 초과분 × 신용 15%·체크·현금 30%·전통시장·대중교통 40%·문화체육 30%</td><td>기본 300만(자녀 수별 350·400만) + 추가 300만(7천만 초과 200만)</td></tr>
+    <tr><td>연금계좌 세액공제</td><td>연금저축·IRP 납입액 × 16.5%(총급여 5,500만 이하) 또는 13.2%</td><td>연금저축 600만·합산 900만원</td></tr>
+    <tr><td>월세 세액공제</td><td>총급여 8,000만원 이하 무주택 세대주, 월세 × 17%(5,500만 이하) 또는 15%</td><td>연 1,000만원</td></tr>
+    <tr><td>의료비 세액공제</td><td>(의료비 − 총급여 3%) × 15%(난임 30%·미숙아 20%)</td><td>일반 부양가족 1인당 700만원, 본인·65세 이상·장애인 한도 없음</td></tr>
+    <tr><td>교육비 세액공제</td><td>지출액 × 15%</td><td>취학전·초중고 1인당 300만원, 대학 1인당 900만원, 본인 한도 없음</td></tr>
+    <tr><td>자녀세액공제</td><td>1명 25만·2명 55만·3명 이상 55만＋1명당 40만원(2026년 귀속 9세 이상)</td><td>—</td></tr>
+    <tr><td>근로소득세액공제</td><td>산출세액 130만원 이하 55%, 초과분 30%＋71.5만원</td><td>총급여에 따라 74만~20만원</td></tr>
+    <tr><td>표준세액공제</td><td>특별소득공제·특별세액공제·월세세액공제를 받지 않을 때 13만원</td><td>13만원</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>표준세액공제 13만원과 특별공제는 둘 중 유리한 쪽</h2>
+<p>건강보험료·고용보험료 같은 특별소득공제, 의료비·교육비 같은 특별세액공제, 월세 세액공제를 하나라도 받으면 표준세액공제 13만원은 받을 수 없습니다(소득세법 제59조의4 제9항). 반대로 신용카드 등 소득공제, 자녀세액공제, 연금계좌 세액공제, 근로소득세액공제, 국민연금보험료 공제는 표준세액공제와 함께 받을 수 있습니다. 이 계산기는 두 가지를 모두 계산해 결정세액이 더 적게 나오는 쪽을 적용하고, 결과 표에 나란히 보여 줍니다.</p>
+
+<h2>총급여 5,000만원 직장인 예시</h2>
+<p>총급여 5,000만원, 공제대상 가족 3명(본인·배우자·자녀 1명), 20세 이하 자녀 1명·자녀세액공제 대상 1명, 신용카드 1,500만원, 체크카드·현금영수증 400만원, 의료비 200만원, 교육비 300만원, 연금저축 300만원을 넣으면 기본값 그대로 계산됩니다. 이 경우 과세표준은 약 2,682만원, 산출세액은 약 276만원, 세액공제를 반영한 결정세액은 약 83만원으로 나옵니다. 회사에서 뗀 소득세를 간이세액표로 추정한 약 130만원과 비교해 환급액을 보여 줍니다.</p>
+<p>숫자는 부양가족 인정 여부, 회사가 원천징수한 비율(80~120%), 4대보험료 변동, 의료비·교육비 한도 초과 여부에 따라 달라집니다. 근로소득세액공제는 산출세액 안에서만 적용되고, 다른 세액공제도 결정세액을 0원 아래로 내리지 못합니다.</p>
+
+<h2>계산기가 가정하는 것</h2>
+<ul>
+  <li>2026년 귀속 세법과 2026년 4대보험 요율(국민연금 4.75%, 건강보험 3.595%, 장기요양 건보료의 13.14%, 고용보험 0.9%)로 보험료 공제를 추정했습니다. 실제 급여명세서의 공제액과 다를 수 있습니다.</li>
+  <li>의료비는 한도 없이 15%로 계산했습니다. 일반 부양가족 의료비 1인당 700만원 한도와 난임(30%)·미숙아(20%) 우대는 반영하지 않았습니다.</li>
+  <li>교육비는 15%로만 계산했습니다. 1인당 한도(300만·900만원)와 취학전 아동 학원비 구분은 반영하지 않습니다.</li>
+  <li>기부금, 보장성 보험료, 주택자금 공제, 주택청약 소득공제, ISA 전환 추가한도, 출산·입양 세액공제, 중소기업 취업자 감면은 넣지 않았습니다.</li>
+  <li>원천징수세액을 비워 두면 총급여 12등분과 공제대상 가족 수·20세 이하 자녀 수로 2026년 근로소득 간이세액표를 조회해 12개월분을 추정합니다. 실제 뗀 세액이 있으면 직접 넣으세요.</li>
+</ul>
+
+      <h2>자주 묻는 질문</h2>
+      <div class="faq"><details><summary>2026년 귀속 연말정산에는 어떤 세법이 적용되나요?</summary><p>2025년 12월 23일 공포된 소득세법 개정(자녀세액공제 9세 이상·2017년생 제외, 교육비 소득요건 폐지)과 2026년 4월 21일 개정(9세 미만·초등 2학년 이하 예체능 학원비)이 적용됩니다. 2026년 12월 2일 국회를 통과한 월세 1,400만원 한도, 기본공제 300만원 완화 등은 2027년 1월 1일 시행이라 2026년 귀속에는 종전대로 월세 1,000만원 한도가 적용됩니다.</p></details><details><summary>2017년생 자녀는 왜 자녀세액공제가 없나요?</summary><p>2026년 4월 개정 소득세법 부칙이 자녀세액공제 대상을 13세 이상으로 올리면서 해마다 한 살씩 올리는 경과 기준을 두었는데, 2017년생은 이 경과 기준에서 빠졌습니다. 그래서 2017년생은 13세가 되는 2030년 귀속분부터 다시 자녀세액공제 대상이 됩니다. 기본공제 150만원과 카드 공제 한도는 그대로 받을 수 있습니다.</p></details><details><summary>의료비·교육비를 받으면 표준세액공제 13만원은 못 받나요?</summary><p>네. 특별소득공제(건강보험료·고용보험료 등)와 특별세액공제(의료비·교육비·기부금 등), 월세 세액공제를 하나라도 신청하면 표준세액공제 13만원은 받을 수 없습니다. 이 계산기는 두 경우를 모두 계산해 결정세액이 더 낮은 쪽을 적용합니다. 신용카드 소득공제와 자녀세액공제·연금계좌 세액공제는 표준세액공제와 함께 받을 수 있습니다.</p></details><details><summary>회사에서 뗀 소득세를 모르면 어떻게 하나요?</summary><p>입력칸을 비워 두면 총급여를 12개월로 나눈 월급여와 공제대상 가족 수·20세 이하 자녀 수로 2026년 근로소득 간이세액표를 조회해 12개월분을 추정합니다. 회사가 간이세액표의 80~120% 범위에서 원천징수하므로 실제 뗀 세액과 차이가 날 수 있습니다. 급여명세서나 국세청 손택스의 ‘근로소득 지급명세서’에서 작년 총 원천징수세액을 확인해 넣으면 더 정확합니다.</p></details><details><summary>월세 세액공제는 얼마까지 받나요?</summary><p>2026년 귀속은 총급여 8,000만원 이하 무주택 세대주(요건을 갖춘 세대원)로서 임대차계약서 주소와 주민등록 주소가 같은 경우, 연 월세 1,000만원까지 공제합니다. 총급여 5,500만원 이하(종합소득금액 4,500만원 이하)는 17%, 5,500만~8,000만원은 15%입니다. 2027년 지급분부터 한도가 1,400만원으로 늘어납니다.</p></details><details><summary>환급액이 예상과 다르게 나오는 이유는?</summary><p>이 계산기는 법령상 일반 기준으로 추정합니다. 실제 회사 연말정산에서는 부양가족 소득·나이 요건, 원천징수 비율, 보험료·기부금·주택자금 공제, 의료비·교육비 한도, 국세청 간소화 자료 누락 여부에 따라 달라집니다. 특히 원천징수세액을 간이세액표로 추정한 경우 실제보다 환급액이 크거나 작게 보일 수 있습니다.</p></details></div>
+      <p class="source">근거: 「소득세법」 제47조(근로소득공제)·제55조(세율)·제59조(근로소득세액공제)·제59조의2(자녀세액공제)·제59조의3(연금계좌세액공제)·제59조의4(특별세액공제·표준세액공제), 「조세특례제한법」 제95조의2(월세 세액공제)·제126조의2(신용카드 등 소득공제), 소득세법 일부개정법률(법률 제21548호, 2026.4.21) 부칙 제2조, 「소득세법 시행령」 별표 2 2026년 근로소득 간이세액표(2026.2.27 개정), 국세청 2026년 귀속 연말정산 안내·보도자료(2026.12.16~17), 기획재정부 2026년 세법개정안(2026.12.2 국회 통과, 2027년 시행). 2026년 12월 19일 확인.<br>이 계산 결과는 참고용입니다. 실제 금액은 회사 규정, 개인의 임금 구성, 관할 기관의 심사에 따라 달라질 수 있습니다.</p>
+    </article>
+  </div>
+</section>
+
+<section class="related">
+  <div class="wrap">
+    <h2>함께 쓰면 좋은 계산기</h2>
+    <div class="related-grid"><a class="related-link" href="cardtax.html"><span>신용카드·체크카드 소득공제 계산기</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="related-link" href="irptax.html"><span>연금저축·IRP 세액공제 계산기</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="related-link" href="renttax.html"><span>월세 세액공제 계산기</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+  </div>
+</section>
+</main><script src="../assets/js/gani-table.js"></script>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a class="brand" href="../index.html">
+          <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M7 7.5h10M7 12h10M7 16.5h6"/></svg></span>
+          <span class="brand-text"><strong>하루셈</strong><span>HARUSEM</span></span>
+        </a>
+        <p>매일 쓰는 생활·급여·장사 계산을 한곳에 모았습니다. 법령과 공시를 직접 확인해 요율을 반영하고, 계산 과정을 숨기지 않습니다.</p>
+      </div>
+      <div class="footer-col">
+        <h3>직장인·육아</h3>
+        <a href="../calculators/severance.html">퇴직금</a><a href="../calculators/unemployment.html">실업급여</a><a href="../calculators/parental.html">육아휴직 급여</a><a href="../calculators/annual.html">연차·연차수당</a><a href="../calculators/halfday.html">4시간 반차 휴게</a><a href="../calculators/salary.html">연봉 실수령액</a><a href="../calculators/weeklyholiday.html">주휴수당</a><a href="../calculators/insurance4.html">4대보험</a><a href="../calculators/overtime.html">초과근무 수당</a><a href="../calculators/reverse-salary.html">실수령 역산</a><a href="../calculators/family-leave.html">경조·가족휴가</a><a href="../calculators/eitc.html">근로장려금</a><a href="../calculators/annual-leave-pay.html">연차수당</a><a href="../calculators/childcare-cost.html">양육비·교육비</a><a href="../calculators/parttime-pay.html">알바 실수령액</a><a href="../calculators/child-allowance.html">아동수당·부모급여</a><a href="../calculators/yearend-tax.html">연말정산 환급</a>
+      </div>
+      <div class="footer-col">
+        <h3>사장님·N잡러</h3>
+        <a href="../calculators/market.html">마켓 마진</a><a href="../calculators/delivery.html">배달앱 마진</a><a href="../calculators/vat.html">부가세 10%</a><a href="../calculators/withholding.html">3.3% 원천징수</a><a href="../calculators/employer-cost.html">인건비 총액</a><a href="../calculators/income-tax.html">종합소득세</a><a href="../calculators/freelancer-tax.html">프리랜서 3.3% 환급</a>
+      </div>
+      <div class="footer-col">
+        <h3>생활·금융</h3>
+        <a href="../calculators/loan.html">대출 이자</a><a href="../calculators/deposit.html">예금·적금</a><a href="../calculators/renttax.html">월세 세액공제</a><a href="../calculators/insuredep.html">피부양자 자격</a><a href="../calculators/cardtax.html">카드 소득공제</a><a href="../calculators/irptax.html">연금저축·IRP</a><a href="../calculators/hometown.html">고향사랑기부</a><a href="../calculators/medicaltax.html">의료비·교육비</a><a href="../calculators/car-acqtax.html">자동차 취득세</a><a href="../calculators/cartax.html">자동차세</a><a href="../calculators/jeonse-rent.html">전월세 전환</a><a href="../calculators/brokerage.html">중개수수료</a><a href="../calculators/house-acqtax.html">주택 취득세</a><a href="../calculators/gifttax.html">증여세</a><a href="../calculators/housing-point.html">청약가점</a><a href="../calculators/national-pension.html">국민연금 예상액</a><a href="../calculators/capital-gain.html">양도소득세</a><a href="../calculators/dividend-tax.html">배당·이자 세금</a><a href="../calculators/dsr.html">스트레스 DSR</a><a href="../calculators/inheritance-tax.html">상속세</a><a href="../calculators/nhis-local.html">지역가입자 건보</a><a href="../calculators/prepay-fee.html">중도상환수수료</a><a href="../calculators/bogeumjari.html">보금자리론</a><a href="../calculators/pension-payout.html">퇴직연금 수령</a><a href="../calculators/youth-savings.html">청년도약계좌</a><a href="../calculators/car-tax-annual.html">자동차세 연납</a><a href="../calculators/mortgage-compare.html">주담대 상환방식</a><a href="../calculators/electricity-bill.html">전기요금 누진제</a><a href="../calculators/car-finance.html">할부·리스·렌트</a><a href="../calculators/isa.html">ISA 절세</a><a href="../calculators/gas-bill.html">도시가스 요금</a><a href="../calculators/water-bill.html">수도·하수도요금</a><a href="../calculators/moving-cost.html">이사·중개·등기 비용</a><a href="../calculators/credit-score-loan.html">신용점수 금리</a><a href="../calculators/housing-subscription-fee.html">청약 예치금</a><a href="../calculators/child-support-guide.html">양육비 산정</a>
+      </div>
+      <div class="footer-col">
+        <h3>하루셈</h3>
+        <a href="../guide.html">이용안내</a>
+        <a href="../about.html">소개</a>
+        <a href="../privacy.html">개인정보처리방침</a>
+        <a href="https://github.com/plannerday/harusem/issues" rel="noopener" target="_blank">오류 제보</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>© 2026 하루셈. 이 사이트의 계산 결과는 참고용이며 법적 효력이 없습니다. 실제 급여·세액·수급액은 회사 규정, 개인 상황, 관할 기관의 심사에 따라 달라질 수 있습니다.</p>
+      <p>요율 확인일 2026-12-19</p>
+    </div>
+  </div>
+</footer>
+<script src="../assets/js/app.js"></script>
+</body>
+</html>

@@ -4709,6 +4709,498 @@
     });
   }
 
+  /* ---------------- 57. 연말정산 환급·추가납부 ---------------- */
+  var YT_BRACKETS = [
+    [14000000, 0.06, 0],
+    [50000000, 0.15, 1260000],
+    [88000000, 0.24, 5760000],
+    [150000000, 0.35, 15440000],
+    [300000000, 0.38, 19940000],
+    [500000000, 0.40, 25940000],
+    [1000000000, 0.42, 35940000],
+    [Infinity, 0.45, 65940000]
+  ];
+  function ytBracketTax(base) {
+    for (var i = 0; i < YT_BRACKETS.length; i++) {
+      var b = YT_BRACKETS[i];
+      if (base <= b[0]) return Math.max(0, Math.floor(base * b[1] - b[2]));
+    }
+    return 0;
+  }
+
+  function calcYearendTax(f, r) {
+    var gross = num(f, "gross");
+    if (gross <= 0) return showError(r, "총급여를 입력해 주세요.");
+    if (gross > 2000000000) return showError(r, "총급여는 20억원 이하로 입력해 주세요.");
+    var family = Math.max(1, Math.min(11, Math.round(num(f, "family")) || 1));
+    var child20 = Math.max(0, Math.min(10, Math.round(num(f, "child20")) || 0));
+    var childtax = Math.max(0, Math.min(10, Math.round(num(f, "childtax")) || 0));
+    var credit = Math.max(0, num(f, "credit"));
+    var debit = Math.max(0, num(f, "debit"));
+    var market = Math.max(0, num(f, "market"));
+    var transit = Math.max(0, num(f, "transit"));
+    var cultureInput = Math.max(0, num(f, "culture"));
+    var medical = Math.max(0, num(f, "medical"));
+    var education = Math.max(0, num(f, "education"));
+    var rentInput = Math.max(0, num(f, "rent"));
+    var pensionInput = Math.max(0, num(f, "pension"));
+    var withheldIn = Math.max(0, num(f, "withheld"));
+
+    /* 근로소득공제 (소득세법 제47조) */
+    var wd;
+    if (gross <= 5000000) wd = gross * 0.7;
+    else if (gross <= 15000000) wd = 3500000 + (gross - 5000000) * 0.4;
+    else if (gross <= 45000000) wd = 7500000 + (gross - 15000000) * 0.15;
+    else if (gross <= 100000000) wd = 12000000 + (gross - 45000000) * 0.05;
+    else wd = 14750000 + (gross - 100000000) * 0.02;
+    wd = Math.floor(Math.min(wd, 20000000));
+    var earned = gross - wd;
+
+    /* 4대보험 근로자 부담 — 2026년 요율(급여 실수령액 계산기와 같은 방식) */
+    var monthly = gross / 12;
+    var pensionBase = Math.min(Math.max(Math.floor(monthly / 1000) * 1000, 410000), 6590000);
+    var pensionM = floor10(pensionBase * 0.0475);
+    var healthRaw = Math.floor(monthly * 0.0719);
+    var healthTotalM = Math.min(Math.max(healthRaw, 20160), 9183480);
+    var healthM = Math.floor(healthTotalM / 2);
+    var careM = floor10(healthM * 0.9448 / 7.19);
+    var employM = floor10(monthly * 0.009);
+    var pensionDed = pensionM * 12;
+    var specialIns = (healthM + careM + employM) * 12;
+
+    var basicDed = 1500000 * family;
+
+    /* 신용카드 등 소득공제 (2026년 사용분) */
+    var under70 = gross <= 70000000;
+    var culture = under70 ? cultureInput : 0;
+    var threshold = Math.floor(gross * 0.25);
+    var totalUse = credit + debit + market + transit + culture;
+    var appliedCard = credit * 0.15 + debit * 0.30 + culture * 0.30 + market * 0.40 + transit * 0.40;
+    var cut = 0.15 * Math.min(threshold, credit);
+    var left = Math.max(0, threshold - credit);
+    cut += 0.30 * Math.min(left, debit + culture);
+    left = Math.max(0, left - debit - culture);
+    cut += 0.40 * Math.min(left, market + transit);
+    var rawCard = Math.max(0, appliedCard - cut);
+    var cardBase = under70
+      ? (child20 === 0 ? 3000000 : child20 === 1 ? 3500000 : 4000000)
+      : (child20 === 0 ? 2500000 : child20 === 1 ? 2750000 : 3000000);
+    var cardExtraCap = under70 ? 3000000 : 2000000;
+    var cardExtraAvail = market * 0.40 + transit * 0.40 + culture * 0.30;
+    var cardExtra = Math.min(Math.max(rawCard - cardBase, 0), Math.min(cardExtraCap, cardExtraAvail));
+    var cardDed = Math.floor(Math.min(rawCard, cardBase) + cardExtra);
+
+    /* 자녀세액공제 (2026년 귀속: 만 9세 이상 20세 이하, 2017년생 제외) */
+    var childCredit = 0;
+    if (childtax === 1) childCredit = 250000;
+    else if (childtax === 2) childCredit = 550000;
+    else if (childtax >= 3) childCredit = 550000 + (childtax - 2) * 400000;
+
+    /* 연금계좌 세액공제 */
+    var lowRate = gross <= 55000000;
+    var pensionCap = Math.min(pensionInput, 9000000);
+    var pensionCredit = Math.floor(pensionCap * (lowRate ? 0.165 : 0.132));
+
+    /* 월세 세액공제 (2026년 귀속 연 1,000만원 한도) */
+    var rentEligible = gross <= 80000000;
+    var rentBase = rentEligible ? Math.min(rentInput, 10000000) : 0;
+    var rentRate = gross <= 55000000 ? 0.17 : 0.15;
+    var rentCredit = Math.floor(rentBase * rentRate);
+
+    /* 의료비·교육비 세액공제 */
+    var medFloor = Math.floor(gross * 0.03);
+    var medBase = Math.max(0, medical - medFloor);
+    var medCredit = Math.floor(medBase * 0.15);
+    var eduCredit = Math.floor(education * 0.15);
+
+    function ytOption(useSpecial) {
+      var taxable = Math.max(0, Math.floor(earned - basicDed - pensionDed - (useSpecial ? specialIns : 0) - cardDed));
+      var computed = ytBracketTax(taxable);
+      var wcRaw = computed <= 1300000 ? computed * 0.55 : 715000 + (computed - 1300000) * 0.30;
+      var wcLimit;
+      if (gross <= 33000000) wcLimit = 740000;
+      else if (gross <= 70000000) wcLimit = Math.max(660000, 740000 - (gross - 33000000) * 0.008);
+      else if (gross <= 120000000) wcLimit = Math.max(500000, 660000 - (gross - 70000000) * 0.5);
+      else wcLimit = Math.max(200000, 500000 - (gross - 120000000) * 0.5);
+      var workerCredit = Math.floor(Math.min(wcRaw, wcLimit));
+      var credits = workerCredit + childCredit + pensionCredit + (useSpecial ? (rentCredit + medCredit + eduCredit) : 130000);
+      var creditApplied = Math.min(credits, computed);
+      return { taxable: taxable, computed: computed, workerCredit: workerCredit, credits: credits, creditApplied: creditApplied, decision: computed - creditApplied };
+    }
+    var optA = ytOption(true);
+    var optB = ytOption(false);
+    var useSpecial = optA.decision <= optB.decision;
+    var chosen = useSpecial ? optA : optB;
+    ok(r);
+
+    /* 기납부세액 — 입력이 없으면 2026년 간이세액표로 추정 */
+    var found = ganiLookup(monthly, family);
+    var childCut = child20 === 1 ? 20830 : child20 === 2 ? 45830 : child20 >= 3 ? 45830 + (child20 - 2) * 33330 : 0;
+    var monthTax = Math.max(0, found.tax - childCut);
+    var estWithheld = monthTax * 12;
+    var withheldIsEst = withheldIn <= 0;
+    var withheld = withheldIsEst ? estWithheld : withheldIn;
+    var withheldLocal = Math.floor(withheld * 0.1);
+    var decisionLocal = Math.floor(chosen.decision * 0.1);
+    var diff = withheld - chosen.decision;
+    var diffLocal = withheldLocal - decisionLocal;
+    var diffTotal = diff + diffLocal;
+
+    var verdict = diffTotal > 0 ? "예상 환급" : diffTotal < 0 ? "예상 추가납부" : "환급·추가납부 없음";
+    function ytSigned(n) { return n > 0 ? "환급 " + won(n) : n < 0 ? "추가납부 " + won(-n) : "0원"; }
+
+    var rows = '<table><thead><tr><th>구분</th><th>특별공제 적용</th><th>표준세액공제 13만원</th></tr></thead><tbody>';
+    rows += "<tr><td>과세표준</td><td>" + fmt(optA.taxable) + "</td><td>" + fmt(optB.taxable) + "</td></tr>";
+    rows += "<tr><td>산출세액</td><td>" + fmt(optA.computed) + "</td><td>" + fmt(optB.computed) + "</td></tr>";
+    rows += "<tr><td>근로소득세액공제</td><td>" + fmt(optA.workerCredit) + "</td><td>" + fmt(optB.workerCredit) + "</td></tr>";
+    rows += "<tr><td>세액공제 합계</td><td>" + fmt(optA.creditApplied) + "</td><td>" + fmt(optB.creditApplied) + "</td></tr>";
+    rows += "<tr" + (useSpecial ? ' style="background:rgba(255,255,255,.07)"' : "") + "><td>결정세액</td><td>" + fmt(optA.decision) + "</td><td>" + fmt(optB.decision) + "</td></tr>";
+    rows += "</tbody></table>";
+
+    var note = "2026년 귀속(2027년 1~2월 연말정산) 기준으로 계산한 추정치입니다. ";
+    note += useSpecial
+      ? "특별소득공제(건강·장기요양·고용보험료)와 특별세액공제를 적용하는 편이 표준세액공제 13만원보다 유리해 그쪽을 적용했습니다. "
+      : "표준세액공제 13만원을 적용하는 편이 더 유리해 특별소득공제와 의료비·교육비·월세 세액공제는 빼고 계산했습니다. ";
+    note += "4대보험료 공제는 2026년 요율로 추정했고(국민연금 " + won(pensionDed) + ", 건강·장기요양·고용 " + won(specialIns) + "), ";
+    if (withheldIsEst) note += "기납부 소득세는 " + found.source + " 기준으로 월 " + won(monthTax) + " × 12개월을 추정했습니다. ";
+    else note += "기납부 소득세는 입력한 금액 " + won(withheld) + "을 썼습니다. ";
+    if (rentInput > 0 && !rentEligible) note += "총급여가 8,000만원을 넘어 월세 세액공제는 적용되지 않았습니다. ";
+    if (!lowRate && pensionInput > 0) note += "총급여가 5,500만원을 넘어 연금계좌 세액공제율 13.2%를 적용했습니다. ";
+    if (childtax > 0) note += "자녀세액공제는 2026년 귀속 대상(만 9세 이상 20세 이하, 2017년생 제외) " + childtax + "명 기준 " + won(childCredit) + "입니다. ";
+    if (!under70 && cultureInput > 0) note += "총급여 7,000만원 초과로 문화체육 사용분 " + won(cultureInput) + "은 카드 공제에서 빠졌습니다. ";
+    if (totalUse <= threshold) note += "신용카드 등 사용액이 최저사용금액 " + won(threshold) + "에 못 미쳐 카드 소득공제는 0원입니다. ";
+    note += "기부금·보장성 보험료·주택자금 공제, 의료비·교육비 한도는 반영하지 않았습니다. 실제 결정세액은 회사 연말정산과 국세청 간소화 자료에 따라 달라질 수 있습니다.";
+
+    paint(r, {
+      total: fmt(Math.abs(diffTotal)),
+      sub: verdict + " · 결정세액 " + won(chosen.decision) + " · 기납부 " + won(withheld) + (withheldIsEst ? " (간이세액표 추정)" : " (입력값)"),
+      verdict: verdict,
+      incomeDiff: ytSigned(diff),
+      localDiff: ytSigned(diffLocal),
+      decision: won(chosen.decision),
+      decisionLocal: won(decisionLocal),
+      computed: won(chosen.computed),
+      taxable: won(chosen.taxable),
+      earnedDed: won(wd),
+      basicDed: won(basicDed) + " (" + family + "명 × 150만원)",
+      pensionDed: won(pensionDed) + " (추정)",
+      specialIns: useSpecial ? won(specialIns) + " (추정)" : "0원 (표준세액공제 선택)",
+      cardDed: won(cardDed),
+      totalCredit: won(chosen.creditApplied),
+      workerCredit: won(chosen.workerCredit),
+      childCredit: childtax > 0 ? won(childCredit) : "0원",
+      pensionCredit: won(pensionCredit) + (pensionInput > 9000000 ? " (900만원 한도)" : ""),
+      rentCredit: rentCredit > 0 ? won(rentCredit) : "0원",
+      medCredit: medCredit > 0 ? won(medCredit) : "0원",
+      eduCredit: eduCredit > 0 ? won(eduCredit) : "0원",
+      standardCredit: useSpecial ? "0원 (특별공제 적용)" : "130,000원",
+      withheld: won(withheld) + (withheldIsEst ? " (간이세액표 추정)" : " (입력값)"),
+      withheldLocal: won(withheldLocal),
+      table: { html: rows },
+      note: note
+    });
+  }
+
+  /* ---------------- 58. 신용점수·대출 금리 차이 ---------------- */
+  var CS_BANDS = [
+    { label: "900점 초과", min: 901, bank: 6.42, savings: 12.94 },
+    { label: "801~900점", min: 801, bank: 7.16, savings: 13.90 },
+    { label: "701~800점", min: 701, bank: 8.10, savings: 14.55 },
+    { label: "601~700점", min: 601, bank: 9.27, savings: 14.73 },
+    { label: "501~600점", min: 501, bank: 9.07, savings: 15.65 },
+    { label: "401~500점", min: 401, bank: 8.86, savings: 19.67 },
+    { label: "301~400점", min: 301, bank: 10.78, savings: 17.80 },
+    { label: "300점 이하", min: 0, bank: 9.36, savings: 17.12 }
+  ];
+
+  function csMonthly(P, annualRate, n, method) {
+    var r = annualRate / 100 / 12;
+    var monthly, totalInterest;
+    if (method === "principal") {
+      monthly = P / n + P * r;
+      totalInterest = P * r * (n + 1) / 2;
+    } else if (method === "bullet") {
+      monthly = P * r;
+      totalInterest = P * r * n;
+    } else {
+      monthly = r > 0 ? P * r / (1 - Math.pow(1 + r, -n)) : P / n;
+      totalInterest = monthly * n - P;
+    }
+    return { monthly: monthly, totalInterest: Math.max(0, totalInterest) };
+  }
+
+  function calcCreditScoreLoan(f, r) {
+    var amount = num(f, "amount"), term = Math.round(num(f, "term")), score = num(f, "score");
+    if (amount <= 0) return showError(r, "대출 금액을 입력해 주세요.");
+    if (term < 1 || term > 40) return showError(r, "대출 기간은 1~40년 사이로 입력해 주세요.");
+    if (score < 0 || score > 1000) return showError(r, "신용점수는 0~1,000점 사이로 입력해 주세요.");
+    var myRateIn = num(f, "myRate");
+    if (myRateIn < 0 || myRateIn > 40) return showError(r, "실제 금리는 0~40% 사이로 입력해 주세요.");
+    var n = term * 12;
+    var method = val(f, "method");
+    if (method !== "principal" && method !== "bullet") method = "equal";
+    var methodName = method === "principal" ? "원금균등" : method === "bullet" ? "만기일시" : "원리금균등";
+    var isBank = val(f, "sector") !== "savings";
+    var sectorName = isBank ? "은행권" : "저축은행";
+    var band = CS_BANDS[CS_BANDS.length - 1];
+    for (var i = 0; i < CS_BANDS.length; i++) {
+      if (score >= CS_BANDS[i].min) { band = CS_BANDS[i]; break; }
+    }
+    var rate = isBank ? band.bank : band.savings;
+    var topRate = isBank ? CS_BANDS[0].bank : CS_BANDS[0].savings;
+    var otherRate = isBank ? band.savings : band.bank;
+    var otherName = isBank ? "저축은행" : "은행권";
+    var my = csMonthly(amount, rate, n, method);
+    var top = csMonthly(amount, topRate, n, method);
+    var other = csMonthly(amount, otherRate, n, method);
+    var plus1 = csMonthly(amount, rate + 1, n, method);
+    var actualOut = "입력 안 함";
+    if (myRateIn > 0) {
+      var actual = csMonthly(amount, myRateIn, n, method);
+      var ad = actual.totalInterest - my.totalInterest;
+      actualOut = "연 " + myRateIn + "% · 월 " + won(actual.monthly) + " · 총이자 " + won(actual.totalInterest) + " (구간 중앙값 대비 " + (ad > 0 ? "+" : ad < 0 ? "−" : "") + won(Math.abs(ad)) + ")";
+    }
+    ok(r);
+
+    var rows = '<table><thead><tr><th>신용점수 구간</th><th>금리</th><th>월 상환액</th><th>총 이자</th><th>내 구간 대비 총이자</th></tr></thead><tbody>';
+    CS_BANDS.forEach(function (b) {
+      var br = isBank ? b.bank : b.savings;
+      var c = csMonthly(amount, br, n, method);
+      var d = c.totalInterest - my.totalInterest;
+      rows += "<tr" + (b === band ? ' style="background:rgba(255,255,255,.07)"' : "") + "><td>" + b.label + "</td><td>" + br.toFixed(2) + "%</td><td>" + fmt(c.monthly) + "원</td><td>" + fmt(c.totalInterest) + "원</td><td>" + (Math.abs(d) < 1 ? "—" : (d > 0 ? "+" : "−") + fmt(Math.abs(d)) + "원") + "</td></tr>";
+    });
+    rows += "</tbody></table>";
+
+    var note = "2026년 11월 금융감독원 금융상품통합비교공시 개인신용대출의 신용점수 구간별 대출금리 중앙값으로 계산했습니다. " + sectorName + " " + band.label + " 구간은 연 " + rate.toFixed(2) + "%입니다. ";
+    if (method === "principal") note += "원금균등은 첫 달 상환액을 표시하고 매달 조금씩 줄어듭니다. ";
+    if (method === "bullet") note += "만기일시는 매달 이자만 내고 마지막 달에 원금과 이자를 함께 냅니다. ";
+    note += "표의 ‘내 구간 대비 총이자’는 내 구간보다 많으면 +, 적으면 −입니다. 공시 금리는 해당 구간에 실제 취급된 대출의 평균적 수준이고, 실제 금리는 소득·직장·재직기간·기존 부채·우대조건에 따라 달라집니다. KCB와 NICE 점수는 서로 다를 수 있습니다.";
+
+    paint(r, {
+      total: fmt(my.monthly),
+      sub: "신용점수 " + Math.round(score) + "점 · " + band.label + " · " + sectorName + " 중앙값 연 " + rate.toFixed(2) + "% · " + term + "년 " + methodName + (method === "principal" ? " · 첫 달 기준" : method === "bullet" ? " · 이자 기준" : ""),
+      bandOut: band.label + " (" + Math.round(score) + "점)",
+      rateOut: "연 " + rate.toFixed(2) + "% (" + sectorName + " 중앙값)",
+      monthlyOut: won(my.monthly) + (method === "principal" ? " (첫 달)" : method === "bullet" ? " (월 이자)" : ""),
+      interestOut: won(my.totalInterest),
+      totalOut: won(amount + my.totalInterest),
+      topRate: "연 " + topRate.toFixed(2) + "%",
+      topDiffMonth: Math.abs(my.monthly - top.monthly) < 1 ? "0원 (최상위 구간)" : "+" + won(my.monthly - top.monthly) + " 더 냄",
+      topDiffTotal: Math.abs(my.totalInterest - top.totalInterest) < 1 ? "0원 (최상위 구간)" : "+" + won(my.totalInterest - top.totalInterest) + " 더 씀",
+      onePcTotal: "+" + won(plus1.totalInterest - my.totalInterest) + " (연 " + (rate + 1).toFixed(2) + "% 기준)",
+      otherOut: "연 " + otherRate.toFixed(2) + "% · 월 " + won(other.monthly) + " · 총이자 " + won(other.totalInterest) + " (" + otherName + ")",
+      myRateOut: actualOut,
+      table: { html: rows },
+      note: note
+    });
+  }
+
+  /* ---------------- 59. 청약 예치금·월납입 인정액 ---------------- */
+  var HS_DEPOSIT = {
+    seoul: [3000000, 6000000, 10000000, 15000000],
+    metro: [2500000, 4000000, 7000000, 10000000],
+    city: [2000000, 3000000, 4000000, 5000000]
+  };
+  var HS_REGION_LABEL = { seoul: "서울·부산", metro: "기타 광역시", city: "기타 시·군" };
+  var HS_AREA_LABEL = ["85㎡ 이하", "102㎡ 이하", "135㎡ 이하", "모든 면적"];
+  var HS_AREA_IDX = { "85": 0, "102": 1, "135": 2, all: 3 };
+  var HS_ZONE = {
+    capital: { label: "수도권", months: 12, pays: 12 },
+    noncapital: { label: "수도권 외", months: 6, pays: 6 },
+    regulated: { label: "투기과열지구·청약과열지역", months: 24, pays: 24 }
+  };
+
+  function calcHousingSubscriptionFee(f, r) {
+    var monthly = num(f, "monthly"), months = Math.round(num(f, "months"));
+    if (monthly < 20000 || monthly > 500000) return showError(r, "월 납입액은 2만원 이상 50만원 이하로 입력해 주세요.");
+    if (months < 1 || months > 600) return showError(r, "납입 기간은 1~600개월 사이로 입력해 주세요.");
+    var region = val(f, "region");
+    if (!HS_DEPOSIT[region]) region = "seoul";
+    var areaKey = val(f, "area");
+    if (HS_AREA_IDX[areaKey] === undefined) areaKey = "85";
+    var areaIdx = HS_AREA_IDX[areaKey];
+    var zoneKey = val(f, "zone");
+    if (!HS_ZONE[zoneKey]) zoneKey = "capital";
+    var zone = HS_ZONE[zoneKey];
+    ok(r);
+
+    var paid = monthly * months;
+    var recMonthly = Math.min(monthly, 250000);
+    var recTotal = recMonthly * months;
+    var excessMonthly = Math.max(0, monthly - 250000);
+    var excessTotal = paid - recTotal;
+    var need = HS_DEPOSIT[region][areaIdx];
+    var short = Math.max(0, need - paid);
+    var monthsToNeed = short > 0 ? Math.ceil(short / monthly) : 0;
+    var reached = paid >= need;
+    var periodOk = months >= zone.months && months >= zone.pays;
+    var future5 = recMonthly * 60;
+    var annualPaid = Math.min(monthly * 12, 3000000);
+    var taxDeduct = Math.floor(annualPaid * 0.4);
+
+    var rows = '<table><thead><tr><th>전용면적</th><th>서울·부산</th><th>기타 광역시</th><th>기타 시·군</th></tr></thead><tbody>';
+    for (var a = 0; a < 4; a++) {
+      rows += "<tr" + (a === areaIdx ? ' style="background:rgba(255,255,255,.07)"' : "") + "><td>" + HS_AREA_LABEL[a] + "</td>";
+      ["seoul", "metro", "city"].forEach(function (rg) {
+        rows += "<td" + (rg === region && a === areaIdx ? ' style="font-weight:700"' : "") + ">" + fmt(HS_DEPOSIT[rg][a]) + "원</td>";
+      });
+      rows += "</tr>";
+    }
+    rows += "</tbody></table>";
+
+    var rows2 = '<table><thead><tr><th>월 납입액</th><th>월 인정액</th><th>5년(60회) 인정액</th><th>10년(120회) 인정액</th></tr></thead><tbody>';
+    [100000, 200000, 250000, 300000, 500000].forEach(function (m) {
+      var rec = Math.min(m, 250000);
+      rows2 += "<tr" + (m === Math.round(monthly) ? ' style="background:rgba(255,255,255,.07)"' : "") + "><td>" + fmt(m) + "원</td><td>" + fmt(rec) + "원</td><td>" + fmt(rec * 60) + "원</td><td>" + fmt(rec * 120) + "원</td></tr>";
+    });
+    rows2 += "</tbody></table>";
+
+    var note = "2026년 현행 「주택공급에 관한 규칙」 기준입니다. 국민주택 저축총액은 월납입금 25만원까지만 인정되어 실제 납입 " + won(paid) + " 중 " + won(recTotal) + "이 인정됩니다." + (excessTotal > 0 ? " 한도 때문에 " + won(excessTotal) + "은 인정되지 않습니다. " : " ");
+    note += "민영주택 예치기준은 " + HS_REGION_LABEL[region] + " 거주자 " + HS_AREA_LABEL[areaIdx] + " 기준 " + won(need) + "이며, 통장 잔액(넣은 금액 전액)을 기준으로 봅니다. ";
+    if (reached) note += "현재 납입액으로 예치금 요건은 충족합니다. ";
+    else note += "예치금까지 " + won(short) + "이 부족합니다. ";
+    if (!periodOk) note += "1순위 가입기간·납입횟수 요건이 아직 부족합니다. ";
+    note += "이자, 선납·연체 처리, 2024년 11월 1일 이전 10만원 한도 회차, 미성년자 60회·가점 5년 한도는 반영하지 않았습니다.";
+
+    paint(r, {
+      total: fmt(recTotal),
+      sub: "실제 납입 " + won(paid) + " · 월 인정 " + won(recMonthly) + " × " + months + "개월 · 민영 예치기준 " + won(need) + (reached ? " 충족" : "까지 " + won(short) + " 부족"),
+      paid: won(paid),
+      recMonthly: won(recMonthly) + (monthly > 250000 ? " (한도 적용)" : ""),
+      excessMonthly: excessMonthly > 0 ? won(excessMonthly) : "없음",
+      recTotal: won(recTotal),
+      excessTotal: excessTotal > 0 ? won(excessTotal) : "없음",
+      regionArea: HS_REGION_LABEL[region] + " · " + HS_AREA_LABEL[areaIdx],
+      need: won(need),
+      status: reached ? "충족 (잔액 " + won(paid) + ")" : "부족 (" + won(short) + " 모자람)",
+      short: reached ? "없음" : won(short),
+      monthsToNeed: reached ? "이미 충족" : "약 " + monthsToNeed + "개월 (월 " + won(monthly) + "씩)",
+      zoneReq: zone.label + " " + zone.months + "개월·" + zone.pays + "회 이상",
+      periodStatus: periodOk ? "충족 (" + months + "개월·" + months + "회)" : "부족 (" + Math.max(0, zone.months - months) + "개월·" + Math.max(0, zone.pays - months) + "회 부족)",
+      future5: won(future5) + " (월 " + won(recMonthly) + " × 60개월)",
+      taxDeduct: "최대 " + won(taxDeduct) + " (연 납입 " + won(monthly * 12) + "의 40%, 300만원 한도)",
+      table: { html: rows + rows2 },
+      note: note
+    });
+  }
+
+  /* ---------------- 60. 양육비 산정기준표 ---------------- */
+  var CP_AVG = [
+    [621000, 752000, 945000, 1098000, 1245000, 1401000, 1582000, 1789000, 1997000, 2095000, 2207000],
+    [631000, 759000, 949000, 1113000, 1266000, 1422000, 1598000, 1807000, 2017000, 2116000, 2245000],
+    [648000, 767000, 959000, 1140000, 1292000, 1479000, 1614000, 1850000, 2065000, 2137000, 2312000],
+    [667000, 782000, 988000, 1163000, 1318000, 1494000, 1630000, 1887000, 2137000, 2180000, 2405000],
+    [679000, 790000, 998000, 1280000, 1423000, 1598000, 1711000, 1984000, 2159000, 2223000, 2476000],
+    [703000, 957000, 1227000, 1402000, 1604000, 1794000, 1964000, 2163000, 2246000, 2540000, 2883000]
+  ];
+  var CP_LOW = [
+    [264000, 687000, 849000, 1022000, 1172000, 1324000, 1492000, 1686000, 1894000, 2047000, 2152000],
+    [268000, 696000, 855000, 1032000, 1190000, 1345000, 1511000, 1703000, 1913000, 2067000, 2181000],
+    [272000, 708000, 864000, 1050000, 1217000, 1386000, 1547000, 1733000, 1958000, 2102000, 2225000],
+    [281000, 725000, 886000, 1076000, 1241000, 1407000, 1563000, 1759000, 2013000, 2159000, 2293000],
+    [295000, 735000, 895000, 1140000, 1352000, 1511000, 1655000, 1848000, 2072000, 2192000, 2350000],
+    [319000, 831000, 1093000, 1315000, 1504000, 1700000, 1880000, 2064000, 2205000, 2394000, 2712000]
+  ];
+  var CP_HIGH = [
+    [686000, 848000, 1021000, 1171000, 1323000, 1491000, 1685000, 1893000, 2046000, 2151000, null],
+    [695000, 854000, 1031000, 1189000, 1344000, 1510000, 1702000, 1912000, 2066000, 2180000, null],
+    [707000, 863000, 1049000, 1216000, 1385000, 1546000, 1732000, 1957000, 2101000, 2224000, null],
+    [724000, 885000, 1075000, 1240000, 1406000, 1562000, 1758000, 2012000, 2158000, 2292000, null],
+    [734000, 894000, 1139000, 1351000, 1510000, 1654000, 1847000, 2071000, 2191000, 2349000, null],
+    [830000, 1092000, 1314000, 1503000, 1699000, 1879000, 2063000, 2204000, 2393000, 2711000, null]
+  ];
+  var CP_AGE_LABEL = ["0~2세", "3~5세", "6~8세", "9~11세", "12~14세", "15~18세"];
+  var CP_BAND_LABEL = ["200만원 미만", "200~300만원 미만", "300~400만원 미만", "400~500만원 미만", "500~600만원 미만", "600~700만원 미만", "700~800만원 미만", "800~900만원 미만", "900~1,000만원 미만", "1,000~1,200만원 미만", "1,200만원 이상"];
+  var CP_MIN = [264000, 268000, 272000, 281000, 295000, 319000];
+
+  function cpAgeIndex(age) { return age <= 2 ? 0 : age <= 5 ? 1 : age <= 8 ? 2 : age <= 11 ? 3 : age <= 14 ? 4 : 5; }
+
+  function calcChildSupportGuide(f, r) {
+    var payer = Math.max(0, num(f, "payer")), carer = Math.max(0, num(f, "carer"));
+    if (payer + carer <= 0) return showError(r, "부모의 월 세전 소득을 입력해 주세요.");
+    var ages = [];
+    var a1 = Math.round(num(f, "age1")), a2 = Math.round(num(f, "age2")), a3 = Math.round(num(f, "age3"));
+    if (a1 >= 0 && a1 <= 18) ages.push(a1);
+    if (a2 >= 0 && a2 <= 18) ages.push(a2);
+    if (a3 >= 0 && a3 <= 18) ages.push(a3);
+    if (!ages.length) return showError(r, "자녀 나이를 선택해 주세요.");
+    var region = val(f, "region");
+    var regionFactor = region === "city" ? 1.079 : region === "rural" ? 0.835 : 1;
+    var regionOut = region === "city" ? "도시 ×1.079 (해설서 참고)" : region === "rural" ? "농어촌 ×0.835 (해설서 참고)" : "적용 안 함 (×1)";
+    var addon = Math.max(0, num(f, "medical")) + Math.max(0, num(f, "education"));
+    ok(r);
+
+    var combined = payer + carer;
+    var band;
+    if (combined < 2000000) band = 0;
+    else if (combined < 12000000) band = Math.min(9, Math.floor(combined / 1000000) - 1);
+    else band = 10;
+
+    var sumAvg = 0, sumLow = 0, sumHigh = 0, highOpen = false;
+    var usedIdx = [];
+    var childRows = '<table><thead><tr><th>자녀</th><th>나이 구간</th><th>표준양육비(평균)</th><th>양육비 구간</th></tr></thead><tbody>';
+    ages.forEach(function (age, idx) {
+      var ai = cpAgeIndex(age);
+      usedIdx.push(ai);
+      var avg = CP_AVG[ai][band], low = CP_LOW[ai][band], high = CP_HIGH[ai][band];
+      sumAvg += avg;
+      sumLow += low;
+      if (high === null) highOpen = true; else sumHigh += high;
+      childRows += "<tr><td>자녀 " + (idx + 1) + " (만 " + age + "세)</td><td>" + CP_AGE_LABEL[ai] + "</td><td>" + fmt(avg) + "원</td><td>" + fmt(low) + "원 ~ " + (high === null ? "이상" : fmt(high) + "원") + "</td></tr>";
+    });
+    childRows += "</tbody></table>";
+    if (highOpen) sumHigh = sumAvg;
+
+    var countFactor = ages.length === 1 ? 1.065 : ages.length >= 3 ? 0.783 : 1;
+    var adjustedTotal = Math.round(sumAvg * countFactor * regionFactor + addon);
+    var lowerTotal = sumLow * countFactor * regionFactor + addon;
+    var upperTotal = sumHigh * countFactor * regionFactor + addon;
+    var share = payer / combined;
+    var sharePct = Math.round(share * 1000) / 10;
+    var payerAmt = Math.round(adjustedTotal * share);
+    var carerAmt = adjustedTotal - payerAmt;
+    var rangeLow = Math.round(lowerTotal * share);
+    var rangeHigh = Math.round(upperTotal * share);
+    var minSupport = 0;
+    usedIdx.forEach(function (ai) { minSupport += CP_MIN[ai]; });
+
+    var rows2 = '<table><thead><tr><th>자녀 나이 구간</th><th>표준양육비(평균)</th><th>양육비 구간</th></tr></thead><tbody>';
+    for (var ai = 0; ai < 6; ai++) {
+      var h = CP_HIGH[ai][band];
+      rows2 += "<tr" + (usedIdx.indexOf(ai) >= 0 ? ' style="background:rgba(255,255,255,.07)"' : "") + "><td>" + CP_AGE_LABEL[ai] + "</td><td>" + fmt(CP_AVG[ai][band]) + "원</td><td>" + fmt(CP_LOW[ai][band]) + "원 ~ " + (h === null ? "이상" : fmt(h) + "원") + "</td></tr>";
+    }
+    rows2 += "</tbody></table>";
+
+    var note = "서울가정법원 2021년 양육비 산정기준표(2022.3.1 시행, 2026년 현행)를 기준으로 계산한 참고액입니다. ";
+    note += "부모 합산 월 세전소득 " + won(combined) + "은 " + CP_BAND_LABEL[band] + " 구간이라 자녀별 평균양육비 합계 " + won(sumAvg) + "을 썼습니다. ";
+    if (countFactor !== 1) note += "자녀 " + ages.length + "명에 따라 자녀 수 계수 ×" + countFactor + "를 반영했습니다. ";
+    if (region !== "none") note += "거주지역 참고계수 ×" + regionFactor + "를 반영했습니다(해설서는 실제 물가 자료로 가감하는 것이 바람직하다고 봅니다). ";
+    if (addon > 0) note += "고액 치료·교육비 " + won(addon) + "을 총액에 더했습니다. ";
+    note += "비양육자 소득 비율 " + sharePct + "%(" + won(payer) + " ÷ " + won(combined) + ")를 곱한 금액이 비양육자 월 부담액입니다. ";
+    if (payer <= 0 || carer <= 0) note += "한쪽 소득이 0원이면 실제로는 추정소득을 인정하거나 최저양육비 분담을 검토해야 하므로 이 결과를 그대로 쓰지 마세요. ";
+    note += "산정기준표는 법적 구속력이 없고, 재산상황·개인회생·특수비용 등에 따라 법원이 달리 정할 수 있습니다.";
+
+    paint(r, {
+      total: fmt(payerAmt),
+      sub: "부모 합산 " + manwon(combined) + " · 자녀 " + ages.length + "명(" + ages.map(function (a) { return "만 " + a + "세"; }).join("·") + ") · 비양육자 분담 " + sharePct + "% · 조정 후 양육비 " + manwon(adjustedTotal),
+      combined: won(combined) + " (비양육자 " + won(payer) + " + 양육자 " + won(carer) + ")",
+      bandOut: CP_BAND_LABEL[band],
+      shareOut: sharePct + "% (" + won(payer) + " ÷ " + won(combined) + ")",
+      stdSum: won(sumAvg) + " (자녀 1명당 평균 합계)",
+      childFactor: ages.length + "명 → ×" + countFactor + (ages.length === 1 ? " (1명 가산)" : ages.length >= 3 ? " (3명 이상 감산)" : " (2명 기준)"),
+      regionOut: regionOut,
+      addon: addon > 0 ? won(addon) : "없음",
+      totalSupport: won(adjustedTotal),
+      payerAmount: won(payerAmt),
+      carerAmount: won(carerAmt),
+      rangeOut: "비양육자 " + won(rangeLow) + " ~ " + won(rangeHigh) + (highOpen ? " (1,200만원 이상 구간은 상한 없음)" : ""),
+      annual: won(payerAmt * 12),
+      minSupport: won(minSupport) + " (자녀별 최저양육비 합계)",
+      table: { html: childRows + rows2 },
+      note: note
+    });
+  }
+
   var CALCS = {
     severance: calcSeverance,
     unemployment: calcUnemployment,
@@ -4766,7 +5258,11 @@
     "gas-bill": calcGasBill,
     "water-bill": calcWaterBill,
     "child-allowance": calcChildAllowance,
-    "moving-cost": calcMovingCost
+    "moving-cost": calcMovingCost,
+    "yearend-tax": calcYearendTax,
+    "credit-score-loan": calcCreditScoreLoan,
+    "housing-subscription-fee": calcHousingSubscriptionFee,
+    "child-support-guide": calcChildSupportGuide
   };
 
   function bind() {
