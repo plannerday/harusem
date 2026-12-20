@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>퇴직연금 DB형 vs DC형 계산기 2026 — 예상 수령액·손익분기 수익률 비교 | 하루셈</title>
+<meta name="description" content="첫해 연봉과 근속 기간, 임금상승률, DC 운용수익률을 넣으면 확정급여형(DB)과 확정기여형(DC) 퇴직연금 예상 수령액을 비교합니다. DC가 DB를 이기려면 필요한 수익률과 연차별 적립금도 보여 줍니다.">
+<link rel="canonical" href="https://plannerday.github.io/harusem/calculators/pension-db-dc.html">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="author" content="하루셈">
+<meta name="theme-color" content="#0a352b">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="하루셈">
+<meta property="og:title" content="퇴직연금 DB형 vs DC형 계산기 2026 — 예상 수령액·손익분기 수익률 비교 | 하루셈">
+<meta property="og:description" content="첫해 연봉과 근속 기간, 임금상승률, DC 운용수익률을 넣으면 확정급여형(DB)과 확정기여형(DC) 퇴직연금 예상 수령액을 비교합니다. DC가 DB를 이기려면 필요한 수익률과 연차별 적립금도 보여 줍니다.">
+<meta property="og:url" content="https://plannerday.github.io/harusem/calculators/pension-db-dc.html">
+<meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="퇴직연금 DB형 vs DC형 계산기 2026 — 예상 수령액·손익분기 수익률 비교 | 하루셈">
+<meta name="twitter:description" content="첫해 연봉과 근속 기간, 임금상승률, DC 운용수익률을 넣으면 확정급여형(DB)과 확정기여형(DC) 퇴직연금 예상 수령액을 비교합니다. DC가 DB를 이기려면 필요한 수익률과 연차별 적립금도 보여 줍니다.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../favicon.svg">
+<link rel="stylesheet" href="../assets/css/style.css">
+<script>document.documentElement.classList.add('js');</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "WebApplication", "name": "퇴직연금 DB형 vs DC형 예상 수령액 비교 계산기", "url": "https://plannerday.github.io/harusem/calculators/pension-db-dc.html", "applicationCategory": "FinanceApplication", "operatingSystem": "All", "inLanguage": "ko-KR", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "KRW"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "홈", "item": "https://plannerday.github.io/harusem/"}, {"@type": "ListItem", "position": 2, "name": "생활·금융", "item": "https://plannerday.github.io/harusem/#calculators"}, {"@type": "ListItem", "position": 3, "name": "퇴직연금 DB형 vs DC형 예상 수령액 비교 계산기", "item": "https://plannerday.github.io/harusem/calculators/pension-db-dc.html"}]}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "DB형과 DC형 중 뭐가 유리한가요?", "acceptedAnswer": {"@type": "Answer", "text": "임금상승률과 운용수익률에 따라 갈립니다. 기본값(연봉 5,000만원, 15년, 임금상승률 3.0%, 운용수익률 5.0%)에서는 DC형이 16,461,950원 더 많습니다. DC형이 DB형과 같아지는 손익분기 운용수익률은 연 2.81%입니다. 임금이 가파르게 오르거나 운용수익률이 임금상승률보다 낮을 것 같으면 DB형이 유리합니다."}}, {"@type": "Question", "name": "DC형 부담금은 얼마인가요?", "acceptedAnswer": {"@type": "Answer", "text": "근로자퇴직급여 보장법 제20조에 따라 회사는 가입자의 연간 임금총액의 12분의 1 이상을 현금으로 DC 계정에 넣어야 합니다. 연봉 5,000만원이면 연 416만 6,667원, 월 약 34만 7,222원입니다. 임금총액에는 기본급뿐 아니라 상여와 수당도 들어갑니다."}}, {"@type": "Question", "name": "DB형 퇴직금은 어떻게 계산하나요?", "acceptedAnswer": {"@type": "Answer", "text": "퇴직일 전 3개월 평균임금으로 1일 평균임금을 구한 뒤 30일 × 근속연수만큼 지급합니다(근로자퇴직급여 보장법 제15조). 월 평균임금 × 근속연수로 근사하며, 이 계산기는 마지막 해 월 임금에 근속연수를 곱했습니다. 평균임금이 통상임금보다 적으면 통상임금을 평균임금으로 봅니다."}}, {"@type": "Question", "name": "DB형에서 DC형으로 바꿀 수 있나요?", "acceptedAnswer": {"@type": "Answer", "text": "네. DB형에서 DC형으로의 전환은 가능하지만 DC형에서 DB형으로는 되돌릴 수 없습니다. 전환은 사용자가 근로자 과반수 동의를 받아 제도를 바꾸는 절차를 거쳐야 하므로, 회사 퇴직연금 담당 부서에 가능 여부를 확인하세요."}}, {"@type": "Question", "name": "DC형 운용수익률이 마이너스면 어떻게 되나요?", "acceptedAnswer": {"@type": "Answer", "text": "적립금이 줄어듭니다. DC형은 운용 결과를 근로자가 부담하기 때문입니다. 계산기에서 수익률을 0%나 마이너스로 넣어 보면 DB형보다 적어지는 것을 확인할 수 있습니다. 그래서 DC형은 원리금보장형과 실적배당형의 비중을 조절하는 것이 중요합니다."}}, {"@type": "Question", "name": "퇴직연금 세금은 DB형과 DC형이 다른가요?", "acceptedAnswer": {"@type": "Answer", "text": "아니요. 퇴직소득세는 제도와 관계없이 같은 방식으로 매깁니다. 퇴직금을 IRP에 두고 55세 이후 연금으로 나눠 받으면 과세가 이연되고 수령 기간에 따라 30~50% 감면됩니다. 이 계산기는 세전 금액 기준입니다."}}]}]</script>
+</head>
+<body>
+<a class="skip-link" href="#main">본문으로 바로가기</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="../index.html" aria-label="하루셈 홈">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M7 7.5h10M7 12h10M7 16.5h6"/></svg></span>
+      <span class="brand-text"><strong>하루셈</strong><span>HARUSEM</span></span>
+    </a>
+    <button class="nav-toggle" type="button" data-nav-toggle aria-expanded="false" aria-label="메뉴 열기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="nav" aria-label="주요 메뉴">
+      <a href="../index.html#calculators" class="is-current">계산기</a>
+      <a href="../guide.html">이용안내</a>
+      <a href="../about.html">소개</a>
+      <a href="../privacy.html">개인정보</a>
+      <span class="nav-year">2026~2027년 요율</span>
+    </nav>
+  </div>
+</header>
+<main id="main">
+<section class="page-hero">
+  <div class="wrap">
+    <nav class="crumb" aria-label="위치"><a href="../index.html">홈</a><span class="sep">/</span><a href="../index.html#calculators">생활·금융</a><span class="sep">/</span><span>퇴직연금 DB형 vs DC형 예상 수령액 비교 계산기</span></nav>
+    <h1 class="page-title">퇴직연금 DB형 vs DC형 예상 수령액 비교 계산기</h1>
+    <p class="page-lede">같은 연봉과 근속 기간이라도 임금상승률과 운용수익률에 따라 DB형과 DC형 중 유리한 쪽이 갈립니다. 내 조건으로 퇴직 때 받는 돈을 나란히 비교해 보세요.</p>
+    <div class="meta-chips"><span class="chip">근거 근로자퇴직급여 보장법 제15조(DB)·제20조(DC) · 2026.9.18 시행 개정 반영</span><span class="chip">DB 퇴직금 = 30일분 이상 평균임금 × 근속연수 · DC 부담금 = 연간 임금총액의 1/12 이상</span><span class="chip">손익분기 운용수익률 · 연차별 적립금 · 세전 기준</span><span class="chip">업데이트 <strong>2026-12-20</strong></span></div>
+  </div>
+</section>
+
+<section class="calc-section">
+  <div class="wrap">
+    <div class="calc-layout">
+      <div class="panel">
+<form class="calc-form" data-calc="pension-db-dc" novalidate>
+  <div class="field-grid">
+    <div class="field">
+      <label for="pd-salary">첫해 연봉 <small>세전, 연 임금총액</small></label>
+      <div class="field-unit"><input class="input" type="text" inputmode="numeric" id="pd-salary" name="salary" value="50000000"><span class="unit">원</span></div>
+      <div class="presets">
+        <button class="preset" type="button" data-target="salary" data-value="40000000">4,000만</button>
+        <button class="preset" type="button" data-target="salary" data-value="50000000">5,000만</button>
+        <button class="preset" type="button" data-target="salary" data-value="60000000">6,000만</button>
+        <button class="preset" type="button" data-target="salary" data-value="80000000">8,000만</button>
+      </div>
+      <p class="hint">지금부터 퇴직까지 남은 기간을 계산합니다. 첫해 임금총액은 상여·수당을 포함한 세전 연봉입니다.</p>
+    </div>
+    <div class="field">
+      <label for="pd-years">앞으로 근속 기간</label>
+      <div class="field-unit"><input class="input" type="text" inputmode="numeric" id="pd-years" name="years" value="15"><span class="unit">년</span></div>
+      <p class="hint">1~40년까지 계산합니다. 지금까지 일한 기간이 아니라 앞으로 이 제도에 남아 있는 기간입니다.</p>
+    </div>
+  </div>
+  <div class="field-grid">
+    <div class="field">
+      <label for="pd-growth">연 임금상승률</label>
+      <div class="field-unit"><input class="input" type="text" inputmode="decimal" id="pd-growth" name="growth" value="3.0"><span class="unit">%</span></div>
+      <p class="hint">매년 임금총액이 오르는 비율입니다. 호봉·승진·물가상승을 합쳐 2~4%로 잡는 경우가 많습니다.</p>
+    </div>
+    <div class="field">
+      <label for="pd-ret">DC형 연 운용수익률</label>
+      <div class="field-unit"><input class="input" type="text" inputmode="decimal" id="pd-ret" name="ret" value="5.0"><span class="unit">%</span></div>
+      <p class="hint">퇴직연금 적립금을 운용해서 얻는 연 수익률입니다. 원리금보장형은 2~3%, 실적배당형은 5~8%를 기대하지만 손실도 납니다. 수수료 차감 전입니다.</p>
+    </div>
+  </div>
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit">DB형 vs DC형 비교하기</button>
+    <button class="btn btn-ghost" type="button" data-reset>초기화</button>
+  </div>
+</form>
+</div>
+      
+<aside class="result" data-result-for="pension-db-dc" aria-live="polite">
+  <div class="result-head"><span class="result-eyebrow">DC형 − DB형 차이</span><span class="result-badge">세전</span></div>
+  <p class="result-big"><span data-out="total">0</span><span class="unit">원</span></p>
+  <p class="result-sub" data-out="sub">계산 중</p>
+  <dl class="result-rows">
+    <div><dt>DB형 예상 퇴직금</dt><dd data-out="dbOut">—</dd></div>
+    <div><dt>DC형 예상 적립금</dt><dd data-out="dcOut">—</dd></div>
+    <div><dt>차이 (DC − DB)</dt><dd data-out="diffOut">—</dd></div>
+    <div><dt>퇴직 직전 월 임금 (DB 기준)</dt><dd data-out="finalMonthly">—</dd></div>
+    <div><dt>DC 사업주 부담금 합계</dt><dd data-out="contribOut">—</dd></div>
+    <div><dt>DC 운용수익</dt><dd data-out="gainOut">—</dd></div>
+    <div><dt>DC가 DB를 이기려면 필요한 수익률</dt><dd data-out="breakEven">—</dd></div>
+    <div><dt>임금상승률 대비 운용수익률</dt><dd data-out="spreadOut">—</dd></div>
+    <div><dt>수익률 = 임금상승률이면</dt><dd data-out="sameRateOut">—</dd></div>
+  </dl>
+  <div class="result-table" data-out="table"></div>
+  <p class="month-hint">연차별 적립금입니다. 옆으로 밀면 전체 열이 보입니다.</p>
+  <p class="result-note" data-out="note"></p>
+</aside>
+
+    </div>
+  </div>
+</section>
+
+
+<section class="article-section">
+  <div class="wrap">
+    <article class="article">
+      
+<h2>DB형과 DC형, 무엇이 다른가요</h2>
+<p>퇴직연금은 회사가 근로자의 퇴직급여를 금융회사에 맡겨 두는 제도입니다. 근로자퇴직급여 보장법은 <strong>확정급여형(DB)</strong>과 <strong>확정기여형(DC)</strong>으로 나눕니다. 이름 그대로 DB는 <em>받을 급여</em>가 정해져 있고, DC는 <em>회사가 낼 돈</em>이 정해져 있습니다.</p>
+<div class="table-wrap">
+<table class="data">
+  <thead><tr><th>구분</th><th>확정급여형 (DB)</th><th>확정기여형 (DC)</th></tr></thead>
+  <tbody>
+    <tr><td>정해지는 것</td><td>퇴직 때 받을 급여 수준</td><td>매년 회사가 넣는 부담금</td></tr>
+    <tr><td>법정 기준</td><td>계속근로 1년당 30일분 이상 평균임금(제15조)</td><td>연간 임금총액의 1/12 이상(제20조)</td></tr>
+    <tr><td>운용 책임</td><td>회사(운용손실도 회사 부담)</td><td>근로자(운용성과에 따라 퇴직급여 변동)</td></tr>
+    <tr><td>근로자 추가납입</td><td>불가</td><td>가능</td></tr>
+    <tr><td>중도인출</td><td>불가(퇴직 시 지급)</td><td>무주택 주택구입·6개월 이상 요양 등 사유 시 가능</td></tr>
+    <tr><td>잘 맞는 경우</td><td>장기근속·호봉 상승·임금인상이 꾸준한 직장</td><td>이직이 잦거나 임금 상승이 정체된 직장, 운용을 잘할 자신이 있을 때</td></tr>
+  </tbody>
+</table>
+</div>
+<p>DB형은 퇴직 시점의 임금이 기준이라 임금이 오를수록 퇴직금도 커집니다. DC형은 매년 그 해 임금총액의 1/12를 계정에 넣고, 그 돈을 근로자가 직접 굴려 퇴직 때의 적립금을 받습니다. DB에서 DC로는 바꿀 수 있지만, DC에서 DB로는 되돌릴 수 없습니다.</p>
+
+<h2>예상 수령액은 이렇게 계산합니다</h2>
+<div class="formula">
+  <b>DB형 퇴직금</b> = 퇴직 직전 1일 평균임금 × 30일 × 근속연수<br>
+  <span style="font-size:.92em">(월 평균임금 × 근속연수로 근사합니다. 실제로는 퇴직 전 3개월 평균임금을 씁니다)</span><br>
+  <b>DC형 적립금</b> = 매달 (그 해 연간 임금총액 ÷ 12 ÷ 12)을 넣고 월 수익률로 운용한 누적액<br>
+  <b>DC 연 부담금</b> = 그 해 연간 임금총액 ÷ 12 &nbsp;(상여·수당 포함)
+</div>
+<p>기본값(첫해 연봉 5,000만원, 15년 근속, 임금상승률 연 3.0%, DC 운용수익률 연 5.0%)으로 계산하면 이렇습니다. 마지막 해 연봉은 5,000만원 × 1.03<sup>14</sup> = 7,562만 9,486원이고 월 임금은 6,302,457원입니다. DB형 퇴직금은 6,302,457원 × 15년 = <strong>94,536,858원</strong>입니다. DC형은 15년 동안 사업주 부담금 합계 7,749만 5,475원에 운용수익 3,350만 3,334원이 더해져 <strong>110,998,808원</strong>이 됩니다. DC형이 <strong>16,461,950원</strong> 더 많습니다.</p>
+<p>같은 조건에서 DC형이 DB형과 같아지려면 운용수익률이 연 <strong>2.81%</strong>만 넘으면 됩니다. 임금상승률 3.0%보다 조금 낮아도 DC가 유리한 이유는, DC 부담금이 매달 들어가 15년 동안 이자가 붙는 반면 DB 퇴직금은 마지막 임금에 근속연수를 곱하는 구조라서입니다. 운용수익률이 0%라면 DC형은 부담금 합계 7,749만 5,475원으로 DB형(9,453만 6,858원)보다 1,704만원 적습니다.</p>
+
+<h2>임금상승률과 운용수익률, 어느 쪽이 이기나</h2>
+<p>두 제도의 승부는 <strong>앞으로 임금이 오르는 속도</strong>와 <strong>내가 굴리는 수익률</strong>에서 갈립니다. 임금이 매년 꾸준히 오르는 대기업·공기업·호봉제 직장은 DB형이 유리한 경우가 많고, 이직이 잦거나 임금 상승이 정체된 곳, 실적배당형으로 수익률을 높일 자신이 있으면 DC형이 유리합니다.</p>
+<ul>
+  <li><strong>DB형이 유리한 경우</strong>: 장기근속·승진·호봉 인상으로 임금이 가파르게 오르거나, 운용에 신경 쓸 시간이 없고 원금 보장을 원할 때. 회사가 운용손실을 대신 안아 줍니다.</li>
+  <li><strong>DC형이 유리한 경우</strong>: 임금 상승률보다 시장 수익률이 높을 것 같거나, 이직·휴직으로 근속이 끊길 가능성이 클 때. DC형은 이직해도 적립금을 IRP로 들고 가 운용을 이어갈 수 있습니다.</li>
+  <li><strong>중간에 바꿀 수 있습니다</strong>: DB형 가입자도 퇴직 전에 DC형으로 전환할 수 있지만, 그 반대는 안 됩니다. 전환은 회사 규약과 근로자대표 동의 등 절차를 거칩니다.</li>
+</ul>
+
+<h2>2026년 제도에서 꼭 알아둘 것</h2>
+<ul>
+  <li><strong>DC 부담금 미납 시 지연이자</strong>: 회사가 규약 기일까지 부담금을 넣지 않으면 다음 날부터 지연이자(지급사유 발생 후 14일까지 연 10%, 그 뒤 연 20%)가 붙습니다.</li>
+  <li><strong>퇴직금 IRP 이전 의무</strong>: 2026년 9월 18일 시행 개정으로 퇴직금은 근로자가 지정한 IRP 계정 등으로 이전하는 방식으로 지급됩니다(55세 이후 퇴직 등 예외). DC형도 퇴직 후 IRP로 옮겨 운용을 이어가는 것이 일반적입니다.</li>
+  <li><strong>DB 최소적립비율 100%</strong>: DB형 회사는 매 사업연도 말 최소적립금 이상을 쌓아야 합니다. 회사 재무가 불안하면 DB라도 지급이 흔들릴 수 있으니 적립 상태를 확인하세요.</li>
+  <li><strong>사전지정운용제도(디폴트옵션)</strong>: DC·IRP 가입자가 운용을 지정하지 않으면 회사가 정한 디폴트옵션으로 자동 운용됩니다. 방치하면 내 의도와 다른 상품에 투자될 수 있습니다.</li>
+  <li><strong>중도인출</strong>: DC형은 무주택자의 주택구입·전세보증금, 6개월 이상 요양, 천재지변, 개인회생 등 법정 사유에만 꺼낼 수 있습니다.</li>
+</ul>
+
+<h2>세금은 DB든 DC든 같습니다</h2>
+<p>퇴직연금을 받을 때 내는 <strong>퇴직소득세</strong>는 DB형과 DC형이 같습니다. 근속연수공제와 환산급여공제를 적용한 뒤 기본세율로 계산합니다. 퇴직금을 바로 받지 않고 IRP에 두었다가 55세 이후 연금으로 나눠 받으면 과세가 이연되고, 연금 수령 기간에 따라 퇴직소득세를 30%·40%·50% 감면받습니다(연금 수령 1~10년차 70%, 11~20년차 60%, 21년차부터 50%). 이자·운용수익은 연금 수령 시 연금소득세 3.3~5.5%가 붙습니다.</p>
+<p>이 계산기는 <strong>세전</strong> 예상 수령액 비교입니다. 유형 선택이 세금을 바꾸지는 않으므로, 임금상승률·운용수익률·근속 가능성으로 판단하고, 세후 수령액은 퇴직연금 수령 비교 계산기에서 확인하세요.</p>
+
+      <h2>자주 묻는 질문</h2>
+      <div class="faq"><details><summary>DB형과 DC형 중 뭐가 유리한가요?</summary><p>임금상승률과 운용수익률에 따라 갈립니다. 기본값(연봉 5,000만원, 15년, 임금상승률 3.0%, 운용수익률 5.0%)에서는 DC형이 16,461,950원 더 많습니다. DC형이 DB형과 같아지는 손익분기 운용수익률은 연 2.81%입니다. 임금이 가파르게 오르거나 운용수익률이 임금상승률보다 낮을 것 같으면 DB형이 유리합니다.</p></details><details><summary>DC형 부담금은 얼마인가요?</summary><p>근로자퇴직급여 보장법 제20조에 따라 회사는 가입자의 연간 임금총액의 12분의 1 이상을 현금으로 DC 계정에 넣어야 합니다. 연봉 5,000만원이면 연 416만 6,667원, 월 약 34만 7,222원입니다. 임금총액에는 기본급뿐 아니라 상여와 수당도 들어갑니다.</p></details><details><summary>DB형 퇴직금은 어떻게 계산하나요?</summary><p>퇴직일 전 3개월 평균임금으로 1일 평균임금을 구한 뒤 30일 × 근속연수만큼 지급합니다(근로자퇴직급여 보장법 제15조). 월 평균임금 × 근속연수로 근사하며, 이 계산기는 마지막 해 월 임금에 근속연수를 곱했습니다. 평균임금이 통상임금보다 적으면 통상임금을 평균임금으로 봅니다.</p></details><details><summary>DB형에서 DC형으로 바꿀 수 있나요?</summary><p>네. DB형에서 DC형으로의 전환은 가능하지만 DC형에서 DB형으로는 되돌릴 수 없습니다. 전환은 사용자가 근로자 과반수 동의를 받아 제도를 바꾸는 절차를 거쳐야 하므로, 회사 퇴직연금 담당 부서에 가능 여부를 확인하세요.</p></details><details><summary>DC형 운용수익률이 마이너스면 어떻게 되나요?</summary><p>적립금이 줄어듭니다. DC형은 운용 결과를 근로자가 부담하기 때문입니다. 계산기에서 수익률을 0%나 마이너스로 넣어 보면 DB형보다 적어지는 것을 확인할 수 있습니다. 그래서 DC형은 원리금보장형과 실적배당형의 비중을 조절하는 것이 중요합니다.</p></details><details><summary>퇴직연금 세금은 DB형과 DC형이 다른가요?</summary><p>아니요. 퇴직소득세는 제도와 관계없이 같은 방식으로 매깁니다. 퇴직금을 IRP에 두고 55세 이후 연금으로 나눠 받으면 과세가 이연되고 수령 기간에 따라 30~50% 감면됩니다. 이 계산기는 세전 금액 기준입니다.</p></details></div>
+      <p class="source">근거: 「근로자퇴직급여 보장법」(2026. 9. 18. 시행, 법률 제21475호) 제15조(DB 퇴직급여 30일분 이상 평균임금), 제20조(DC 부담금 연간 임금총액의 1/12 이상, 미납 지연이자), 제9조(퇴직금 IRP 이전, 2026.9.18 시행), 제25조(기업형 IRP). 금융감독원 통합연금포털 퇴직연금 안내. 2026년 12월 20일 확인.<br>이 계산 결과는 참고용입니다. 실제 퇴직급여는 퇴직 전 3개월 평균임금, 상여·수당의 임금성, 회사 규약, 운용 상품 수익률과 수수료, 이직·중도인출 여부에 따라 달라집니다.<br>이 계산 결과는 참고용입니다. 실제 금액은 회사 규정, 개인의 임금 구성, 관할 기관의 심사에 따라 달라질 수 있습니다.</p>
+    </article>
+  </div>
+</section>
+
+<section class="related">
+  <div class="wrap">
+    <h2>함께 쓰면 좋은 계산기</h2>
+    <div class="related-grid"><a class="related-link" href="pension-payout.html"><span>퇴직연금 수령 비교 계산기 (일시금 vs 연금)</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="related-link" href="severance.html"><span>퇴직금 계산기</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="related-link" href="irptax.html"><span>연금저축·IRP 세액공제 계산기</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+  </div>
+</section>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a class="brand" href="../index.html">
+          <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M7 7.5h10M7 12h10M7 16.5h6"/></svg></span>
+          <span class="brand-text"><strong>하루셈</strong><span>HARUSEM</span></span>
+        </a>
+        <p>매일 쓰는 생활·급여·장사 계산을 한곳에 모았습니다. 법령과 공시를 직접 확인해 요율을 반영하고, 계산 과정을 숨기지 않습니다.</p>
+      </div>
+      <div class="footer-col">
+        <h3>직장인·육아</h3>
+        <a href="../calculators/severance.html">퇴직금</a><a href="../calculators/unemployment.html">실업급여</a><a href="../calculators/parental.html">육아휴직 급여</a><a href="../calculators/annual.html">연차·연차수당</a><a href="../calculators/halfday.html">4시간 반차 휴게</a><a href="../calculators/salary.html">연봉 실수령액</a><a href="../calculators/weeklyholiday.html">주휴수당</a><a href="../calculators/insurance4.html">4대보험</a><a href="../calculators/overtime.html">초과근무 수당</a><a href="../calculators/reverse-salary.html">실수령 역산</a><a href="../calculators/family-leave.html">경조·가족휴가</a><a href="../calculators/eitc.html">근로장려금</a><a href="../calculators/annual-leave-pay.html">연차수당</a><a href="../calculators/childcare-cost.html">양육비·교육비</a><a href="../calculators/parttime-pay.html">알바 실수령액</a><a href="../calculators/child-allowance.html">아동수당·부모급여</a><a href="../calculators/yearend-tax.html">연말정산 환급</a>
+      </div>
+      <div class="footer-col">
+        <h3>사장님·N잡러</h3>
+        <a href="../calculators/market.html">마켓 마진</a><a href="../calculators/delivery.html">배달앱 마진</a><a href="../calculators/vat.html">부가세 10%</a><a href="../calculators/withholding.html">3.3% 원천징수</a><a href="../calculators/employer-cost.html">인건비 총액</a><a href="../calculators/income-tax.html">종합소득세</a><a href="../calculators/freelancer-tax.html">프리랜서 3.3% 환급</a>
+      </div>
+      <div class="footer-col">
+        <h3>생활·금융</h3>
+        <a href="../calculators/loan.html">대출 이자</a><a href="../calculators/deposit.html">예금·적금</a><a href="../calculators/renttax.html">월세 세액공제</a><a href="../calculators/insuredep.html">피부양자 자격</a><a href="../calculators/cardtax.html">카드 소득공제</a><a href="../calculators/irptax.html">연금저축·IRP</a><a href="../calculators/hometown.html">고향사랑기부</a><a href="../calculators/medicaltax.html">의료비·교육비</a><a href="../calculators/car-acqtax.html">자동차 취득세</a><a href="../calculators/cartax.html">자동차세</a><a href="../calculators/jeonse-rent.html">전월세 전환</a><a href="../calculators/brokerage.html">중개수수료</a><a href="../calculators/house-acqtax.html">주택 취득세</a><a href="../calculators/gifttax.html">증여세</a><a href="../calculators/housing-point.html">청약가점</a><a href="../calculators/national-pension.html">국민연금 예상액</a><a href="../calculators/capital-gain.html">양도소득세</a><a href="../calculators/dividend-tax.html">배당·이자 세금</a><a href="../calculators/dsr.html">스트레스 DSR</a><a href="../calculators/inheritance-tax.html">상속세</a><a href="../calculators/nhis-local.html">지역가입자 건보</a><a href="../calculators/prepay-fee.html">중도상환수수료</a><a href="../calculators/bogeumjari.html">보금자리론</a><a href="../calculators/pension-payout.html">퇴직연금 수령</a><a href="../calculators/youth-savings.html">청년도약계좌</a><a href="../calculators/car-tax-annual.html">자동차세 연납</a><a href="../calculators/mortgage-compare.html">주담대 상환방식</a><a href="../calculators/electricity-bill.html">전기요금 누진제</a><a href="../calculators/car-finance.html">할부·리스·렌트</a><a href="../calculators/isa.html">ISA 절세</a><a href="../calculators/gas-bill.html">도시가스 요금</a><a href="../calculators/water-bill.html">수도·하수도요금</a><a href="../calculators/moving-cost.html">이사·중개·등기 비용</a><a href="../calculators/credit-score-loan.html">신용점수 금리</a><a href="../calculators/housing-subscription-fee.html">청약 예치금</a><a href="../calculators/child-support-guide.html">양육비 산정</a><a href="../calculators/ev-vs-gas.html">전기차 vs 유류비</a><a href="../calculators/savings-windmill.html">풍차돌리기 적금</a><a href="../calculators/emergency-fund.html">비상금 목표</a><a href="../calculators/pension-db-dc.html">퇴직연금 DB·DC</a>
+      </div>
+      <div class="footer-col">
+        <h3>하루셈</h3>
+        <a href="../guide.html">이용안내</a>
+        <a href="../about.html">소개</a>
+        <a href="../privacy.html">개인정보처리방침</a>
+        <a href="https://github.com/plannerday/harusem/issues" rel="noopener" target="_blank">오류 제보</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>© 2026 하루셈. 이 사이트의 계산 결과는 참고용이며 법적 효력이 없습니다. 실제 급여·세액·수급액은 회사 규정, 개인 상황, 관할 기관의 심사에 따라 달라질 수 있습니다.</p>
+      <p>요율 확인일 2026-12-20</p>
+    </div>
+  </div>
+</footer>
+<script src="../assets/js/app.js"></script>
+</body>
+</html>

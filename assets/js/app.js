@@ -5201,6 +5201,367 @@
     });
   }
 
+  /* ---------------- 61. 전기차 충전비 vs 주유비·유지비 ---------------- */
+  var VG_PRESET = {
+    slow: { label: "공공 완속(30kW 미만)", rate: 295.0 },
+    mid: { label: "공공 중속(30~50kW)", rate: 307.2 },
+    fast: { label: "공공 급속(50~100kW)", rate: 325.6 },
+    fast2: { label: "공공 급속(100~200kW)", rate: 348.4 },
+    ultra: { label: "공공 초급속(200kW 이상)", rate: 393.1 }
+  };
+  var VG_SEASON = { other: "기타계절", summer: "하계(7~8월)", winter: "동계(12~2월)" };
+
+  function vgHome(houseUse, evMonthly, season) {
+    var before = ebCompute("low", season, houseUse, 5.0);
+    var after = ebCompute("low", season, houseUse + evMonthly, 5.0);
+    var inc = after.total - before.total;
+    return { before: before.total, after: after.total, delta: inc, rate: evMonthly > 0 ? inc / evMonthly : 0 };
+  }
+
+  function calcEvVsGas(f, r) {
+    var charge = val(f, "charge") || "slow";
+    showWhen(f, [charge]);
+    var km = num(f, "km");
+    var years = Math.round(num(f, "years"));
+    var eff = num(f, "eff");
+    var iceEff = num(f, "iceEff");
+    var fuelPrice = num(f, "fuelPrice");
+    var cc = Math.round(num(f, "cc"));
+    var icIns = num(f, "icIns"), evIns = num(f, "evIns");
+    var maint = num(f, "maint"), evMaint = num(f, "evMaint");
+    if (km <= 0 || km > 200000) return showError(r, "연 주행거리는 1~200,000km 사이로 입력해 주세요.");
+    if (years < 1) years = 1;
+    if (eff <= 0 || eff > 20) return showError(r, "전비는 0~20km/kWh 사이로 입력해 주세요.");
+    if (iceEff <= 0 || iceEff > 60) return showError(r, "내연기관 연비는 0~60km/L 사이로 입력해 주세요.");
+    if (fuelPrice <= 0) return showError(r, "유류 단가를 입력해 주세요.");
+    if (cc < 500 || cc > 7000) return showError(r, "배기량은 500~7,000cc 사이로 입력해 주세요.");
+    if (icIns < 0 || evIns < 0 || maint < 0 || evMaint < 0) return showError(r, "보험료·정비비는 0원 이상이어야 합니다.");
+
+    var evMonthlyKwh = km / eff / 12;
+    var season = val(f, "season");
+    if (!VG_SEASON[season]) season = "other";
+    var houseUse = num(f, "houseUse");
+    var evRate, evRateText, homeInfo = null;
+    if (charge === "home") {
+      if (houseUse <= 0 || houseUse > 5000) return showError(r, "우리 집 월 전기사용량은 1~5,000kWh 사이로 입력해 주세요.");
+      if (houseUse + evMonthlyKwh > 20000) return showError(r, "월 전기사용량이 너무 큽니다. 주행거리나 사용량을 확인해 주세요.");
+      homeInfo = vgHome(houseUse, evMonthlyKwh, season);
+      evRate = homeInfo.rate;
+      evRateText = "집 충전 환산 " + evRate.toFixed(1) + "원/kWh (" + VG_SEASON[season] + " · 월 " + fmt(houseUse) + "kWh → " + fmt(houseUse + evMonthlyKwh) + "kWh)";
+    } else if (charge === "custom") {
+      evRate = num(f, "rate");
+      if (evRate <= 0 || evRate > 2000) return showError(r, "충전 단가는 0~2,000원/kWh 사이로 입력해 주세요.");
+      evRateText = "직접 입력 " + evRate.toFixed(1) + "원/kWh";
+    } else {
+      var pre = VG_PRESET[charge] || VG_PRESET.slow;
+      evRate = pre.rate;
+      evRateText = pre.label + " " + pre.rate.toFixed(1) + "원/kWh";
+    }
+    ok(r);
+
+    var evKwh = km / eff;
+    var evEnergyYear = evKwh * evRate;
+    var iceL = km / iceEff;
+    var icEnergyYear = iceL * fuelPrice;
+    var evTax = 130000;
+    var perCc = cc <= 1000 ? 80 : (cc <= 1600 ? 140 : 200);
+    var icBase = cc * perCc;
+    var icEdu = floor10(icBase * 0.3);
+    var icTax = icBase + icEdu;
+
+    var evYear = evEnergyYear + evTax + evIns + evMaint;
+    var icYear = icEnergyYear + icTax + icIns + maint;
+    var evTotal = evYear * years, icTotal = icYear * years;
+    var save = icTotal - evTotal;
+    var energyDiff = icEnergyYear - evEnergyYear;
+    var evKm = evYear / km, icKm = icYear / km;
+
+    var homeUseForTable = houseUse >= 1 ? houseUse : 350;
+    var homeRow = vgHome(homeUseForTable, evMonthlyKwh, season);
+    var tableRows = [
+      { key: "slow", label: "공공 완속 (30kW 미만)", rate: VG_PRESET.slow.rate },
+      { key: "mid", label: "공공 중속 (30~50kW)", rate: VG_PRESET.mid.rate },
+      { key: "fast", label: "공공 급속 (50~100kW)", rate: VG_PRESET.fast.rate },
+      { key: "fast2", label: "공공 급속 (100~200kW)", rate: VG_PRESET.fast2.rate },
+      { key: "ultra", label: "공공 초급속 (200kW 이상)", rate: VG_PRESET.ultra.rate },
+      { key: "home", label: "집 충전 (주택용 누진 반영)", rate: homeRow.rate }
+    ];
+    var tbl = '<table><thead><tr><th>충전 방법</th><th>단가</th><th>연 충전비</th><th>' + years + '년 충전비</th><th>연 유류비 대비</th></tr></thead><tbody>';
+    tableRows.forEach(function (row) {
+      var yCost = evKwh * row.rate;
+      var d = icEnergyYear - yCost;
+      tbl += "<tr" + (charge === row.key ? ' style="background:rgba(255,255,255,.07)"' : "") + "><td>" + row.label + "</td><td>" + row.rate.toFixed(1) + "원</td><td>" + fmt(yCost) + "원</td><td>" + fmt(yCost * years) + "원</td><td>" + (d >= 0 ? "−" : "+") + fmt(Math.abs(d)) + "원</td></tr>";
+    });
+    tbl += "</tbody></table>";
+
+    var note = "연 " + fmt(km) + "km 주행 기준입니다. 전기차는 " + fmt(evKwh) + "kWh(전비 " + eff + "km/kWh), 내연기관은 " + fmt(iceL) + "L(연비 " + iceEff + "km/L)를 씁니다. ";
+    if (charge === "home" && homeInfo) {
+      note += "집 충전은 월 " + fmt(houseUse) + "kWh에서 " + fmt(houseUse + evMonthlyKwh) + "kWh로 늘었을 때 전기요금이 " + won(homeInfo.before) + "에서 " + won(homeInfo.after) + "로 " + won(homeInfo.delta) + " 늘어난 것을 충전량으로 나눈 단가입니다. ";
+    }
+    note += "전기차 자동차세는 본세 10만원 + 지방교육세 3만원 = 13만원, 내연기관 자동차세는 " + fmt(cc) + "cc × " + perCc + "원 + 지방교육세 30% = " + won(icTax) + "입니다. ";
+    note += "보험료·정비비는 입력한 참고값이고 차값·보조금·감가상각·할부이자는 넣지 않았습니다. 겨울철 전비 하락(20~30%)과 유가 변동은 직접 값을 바꿔 확인하세요. ";
+    note += "전기차 취득세는 2026년 12월 31일까지 최대 140만원 감면됩니다.";
+
+    paint(r, {
+      eyebrow: save >= 0 ? "비교 기간 전기차 절감액" : "비교 기간 전기차 추가 비용",
+      total: fmt(Math.abs(save)),
+      sub: years + "년 총 유지비 전기차 " + won(evTotal) + " vs 내연기관 " + won(icTotal) + " · 연 " + fmt(km) + "km 기준",
+      evRateOut: evRateText,
+      evEnergy: won(evEnergyYear) + " (연 " + fmt(evKwh) + "kWh × " + evRate.toFixed(1) + "원)",
+      icEnergy: won(icEnergyYear) + " (연 " + fmt(iceL) + "L × " + fmt(fuelPrice) + "원)",
+      energyDiff: energyDiff >= 0 ? "전기차가 연 " + won(energyDiff) + " 적음" : "전기차가 연 " + won(-energyDiff) + " 많음",
+      evTax: won(evTax) + " (본세 10만 + 교육세 3만)",
+      icTax: won(icTax) + " (" + fmt(cc) + "cc × " + perCc + "원 + 교육세 30%)",
+      evYear: won(evYear) + " (충전 " + won(evEnergyYear) + " + 세금 " + won(evTax) + " + 보험 " + won(evIns) + " + 정비 " + won(evMaint) + ")",
+      icYear: won(icYear) + " (유류 " + won(icEnergyYear) + " + 세금 " + won(icTax) + " + 보험 " + won(icIns) + " + 정비 " + won(maint) + ")",
+      perKm: Math.round(evKm) + "원 / " + Math.round(icKm) + "원",
+      evTotal: won(evTotal) + " (" + years + "년)",
+      icTotal: won(icTotal) + " (" + years + "년)",
+      monthly: won(evYear / 12) + " / " + won(icYear / 12),
+      acq: "최대 1,400,000원 (2026.12.31까지)",
+      table: { html: tbl },
+      note: note
+    });
+  }
+
+  /* ---------------- 62. 풍차돌리기 적금 ---------------- */
+  function calcWindmill(f, r) {
+    var P = num(f, "monthly");
+    var annual = num(f, "rate");
+    var N = Math.round(num(f, "months"));
+    var compound = val(f, "rateMode") === "compound";
+    var taxKey = val(f, "tax") || "general";
+    if (P <= 0) return showError(r, "매달 새로 넣는 돈을 입력해 주세요.");
+    if (annual < 0 || annual > 20) return showError(r, "연 이자율은 0~20% 사이로 입력해 주세요.");
+    if (N < 1 || N > 60) return showError(r, "총 가입 기간은 1~60개월 사이로 입력해 주세요.");
+    ok(r);
+
+    var term = 12;
+    var rm = annual / 100 / 12;
+    var acctPrincipal = P * term;
+    var acctInterest;
+    if (rm <= 0) acctInterest = 0;
+    else if (compound) acctInterest = P * (1 + rm) * (Math.pow(1 + rm, term) - 1) / rm - acctPrincipal;
+    else acctInterest = P * rm * term * (term + 1) / 2;
+    acctInterest = Math.max(0, acctInterest);
+    var tAcct = depTax(acctInterest, taxKey);
+    var acctNet = acctInterest - tAcct.tax;
+    var acctTotal = acctPrincipal + acctNet;
+
+    var totalPrincipal = acctPrincipal * N;
+    var totalInterest = acctInterest * N;
+    var totalTax = tAcct.tax * N;
+    var totalNet = acctNet * N;
+    var grandTotal = totalPrincipal + totalNet;
+    var taxRate = taxKey === "exempt" ? 0 : taxKey === "general" ? 0.154 : taxKey === "ts95" ? 0.095 : 0.059;
+    var afterTaxAnnual = annual * (1 - taxRate);
+    var afterRate = totalPrincipal > 0 ? totalNet / totalPrincipal * 100 * 12 / term : 0;
+
+    var rowsHtml = '<table><thead><tr><th>회차</th><th>가입</th><th>만기</th><th>납입 원금</th><th>세전 이자</th><th>이자소득세</th><th>세후 이자</th><th>만기 수령액</th></tr></thead><tbody>';
+    for (var i = 1; i <= N; i++) {
+      rowsHtml += "<tr" + (i === 1 ? ' style="background:rgba(255,255,255,.07)"' : "") + "><td>" + i + "호기</td><td>" + i + "개월차</td><td>" + (i + term) + "개월차</td><td>" + fmt(acctPrincipal) + "원</td><td>" + fmt(acctInterest) + "원</td><td>" + fmt(tAcct.tax) + "원</td><td>" + fmt(acctNet) + "원</td><td>" + fmt(acctTotal) + "원</td></tr>";
+    }
+    rowsHtml += "</tbody></table>";
+
+    var note = "매달 " + won(P) + "씩 1년 만기 적금을 새로 만들어 총 " + N + "개를 부으면, 13개월차부터 매달 " + won(acctTotal) + "이 들어옵니다. ";
+    note += "이자 방식은 " + (compound ? "월복리" : "단리(만기일시)") + ", 이자율은 연 " + annual + "%이고, 이자에 " + (taxKey === "exempt" ? "세금을 떼지 않았습니다(비과세)." : (taxRate * 100).toFixed(1) + "%를 뗍니다.") + " ";
+    note += "적금 1개의 세전 이자는 " + won(acctInterest) + ", 세금은 " + won(tAcct.tax) + ", 세후 이자는 " + won(acctNet) + "입니다. ";
+    note += "같은 금액을 같은 기간 예치하면 평균 예치기간이 같아 일반 적금과 이자 차이는 거의 없고, 대신 1년 뒤부터 매달 목돈이 들어옵니다. 만기금을 다시 넣지 않으면 풍차는 멈춥니다. 중도해지하면 약정이율을 받지 못하고, 같은 금융회사 예금자보호 한도는 1인당 원금과 이자를 합쳐 5,000만원입니다.";
+
+    paint(r, {
+      total: fmt(acctTotal),
+      sub: "월 " + won(P) + " × 12개월 · 세후 이자 " + won(acctNet) + " · 총 " + N + "개 적금이면 총 납입 " + manwon(totalPrincipal),
+      monthlyOut: won(P) + " (매달 1개 적금)",
+      acctPrincipal: won(acctPrincipal) + " (" + fmt(P) + "원 × 12개월)",
+      acctInterest: won(acctInterest),
+      acctTax: won(tAcct.tax) + " (" + (taxKey === "exempt" ? "비과세" : "세율 " + (taxRate * 100).toFixed(1) + "%") + ")",
+      acctNet: won(acctNet),
+      firstMaturity: "가입 13개월차 (1호기 만기) · 이후 매달",
+      countOut: N + "개 (매달 1개씩)",
+      totalPrincipal: won(totalPrincipal),
+      totalInterest: won(totalInterest),
+      totalTax: won(totalTax),
+      totalNet: won(totalNet),
+      grandTotal: won(grandTotal),
+      afterTaxRate: annual + "% → " + afterTaxAnnual.toFixed(2) + "% (세후)",
+      afterRate: afterRate.toFixed(2) + "% (1호기 납입 원금 기준)",
+      table: { html: rowsHtml },
+      note: note
+    });
+  }
+
+  /* ---------------- 63. 비상금·목돈 모으기 목표 ---------------- */
+  function efRequired(goal, current, annual, n) {
+    var rm = annual / 100 / 12;
+    var fvCur = current * Math.pow(1 + rm, n);
+    var remain = goal - fvCur;
+    if (remain <= 0) return 0;
+    if (rm <= 0) return remain / n;
+    return remain * rm / (Math.pow(1 + rm, n) - 1);
+  }
+  function efFuture(current, monthly, annual, n) {
+    var rm = annual / 100 / 12;
+    if (rm <= 0) return current + monthly * n;
+    return current * Math.pow(1 + rm, n) + monthly * ((Math.pow(1 + rm, n) - 1) / rm);
+  }
+  function calcEmergencyFund(f, r) {
+    var goal = num(f, "goal"), current = num(f, "current");
+    var months = Math.round(num(f, "months")), annual = num(f, "rate");
+    var income = num(f, "income"), save = num(f, "save");
+    if (goal <= 0) return showError(r, "목표 금액을 입력해 주세요.");
+    if (current < 0) return showError(r, "이미 모은 금액은 0원 이상이어야 합니다.");
+    if (months < 1 || months > 600) return showError(r, "목표 기간은 1~600개월 사이로 입력해 주세요.");
+    if (annual < 0 || annual > 20) return showError(r, "연 수익률은 0~20% 사이로 입력해 주세요.");
+    if (income < 0 || save < 0) return showError(r, "월 생활비와 저축 가능액은 0원 이상이어야 합니다.");
+    ok(r);
+
+    var rm = annual / 100 / 12;
+    var already = current >= goal;
+    var pmt = already ? 0 : efRequired(goal, current, annual, months);
+    var projected = already ? current * Math.pow(1 + rm, months) : efFuture(current, pmt, annual, months);
+    var interest = already ? projected - current : goal - current - pmt * months;
+
+    var saveMonths = null, saveBal = current;
+    if (already) { saveMonths = 0; saveBal = current; }
+    else if (save > 0) {
+      for (var m = 1; m <= 1200; m++) {
+        saveBal = saveBal * (1 + rm) + save;
+        if (saveBal >= goal) { saveMonths = m; break; }
+      }
+    }
+    var saveInterest = saveMonths !== null ? saveBal - current - save * saveMonths : 0;
+    var saveText;
+    if (saveMonths === 0) saveText = "이미 목표를 채웠습니다";
+    else if (saveMonths === null) saveText = save > 0 ? "1,200개월(100년)로도 부족" : "월 저축 가능액을 입력해 주세요";
+    else {
+      var done = addMonths(new Date(), saveMonths);
+      var yr = Math.floor(saveMonths / 12), mo = saveMonths % 12;
+      var span = (yr ? yr + "년 " : "") + (mo ? mo + "개월" : "") || "0개월";
+      saveText = saveMonths + "개월 (약 " + span.trim() + " 후 · " + done.getFullYear() + "년 " + (done.getMonth() + 1) + "월)";
+    }
+
+    var rec3 = income * 3, rec6 = income * 6;
+    var hurry = efRequired(goal, current, annual, 12);
+
+    var tbl = '<table><thead><tr><th>목표 기간</th><th>매달 모아야 할 금액</th><th>총 납입액</th><th>목표 시점 이자</th></tr></thead><tbody>';
+    [6, 12, 24, 36, 60].forEach(function (n) {
+      var req = already ? 0 : efRequired(goal, current, annual, n);
+      var tot = req * n;
+      var it = already ? current * Math.pow(1 + rm, n) - current : goal - current - tot;
+      tbl += "<tr" + (n === months ? ' style="background:rgba(255,255,255,.07)"' : "") + "><td>" + n + "개월" + (n % 12 === 0 ? " (" + (n / 12) + "년)" : "") + "</td><td>" + fmt(req) + "원</td><td>" + fmt(tot) + "원</td><td>" + fmt(it) + "원</td></tr>";
+    });
+    tbl += "</tbody></table>";
+
+    var note = already
+      ? "이미 목표 금액을 채웠습니다. 지금 돈을 그대로 두면 " + months + "개월 뒤 " + won(projected) + "이 됩니다. "
+      : "목표 " + won(goal) + "까지 " + months + "개월 남았고, 이미 모은 " + won(current) + "에 연 " + annual + "% 수익률을 적용하면 매달 " + won(pmt) + "씩 모아야 합니다. ";
+    note += "이 계산은 매달 말 납입·월 복리 가정이고 이자소득세 15.4%는 떼지 않았습니다. ";
+    if (income > 0) note += "월 생활비 " + won(income) + " 기준 권장 비상금은 3개월치 " + won(rec3) + ", 6개월치 " + won(rec6) + "입니다. 이 목표 금액은 월 생활비의 " + (goal / income).toFixed(1) + "개월치입니다. ";
+    if (!already && save > 0 && saveMonths !== null) note += "매달 " + won(save) + "을 넣으면 " + saveMonths + "개월 뒤 목표를 넘어서고, 그때까지 이자는 약 " + won(saveInterest) + "입니다. ";
+    note += "비상금은 파킹통장·MMF·수시입출금 예금처럼 바로 꺼낼 수 있는 곳에 두고, 예금자보호 한도(금융회사별 1인당 5,000만원)를 확인하세요.";
+
+    paint(r, {
+      total: fmt(pmt),
+      sub: already ? "이미 목표 금액을 채웠습니다 · " + months + "개월 뒤 " + won(projected) : months + "개월 후 " + won(goal) + " 목표 · 현재 " + won(current) + " + 이자 " + won(interest),
+      goalOut: won(goal),
+      currentOut: won(current),
+      remainOut: won(Math.max(0, goal - current)),
+      monthsOut: months + "개월",
+      interestOut: won(interest),
+      projectedOut: won(projected),
+      saveMonthsOut: saveText,
+      saveInterestOut: saveMonths === null ? "—" : won(saveInterest),
+      emergencyOut: "3개월 " + won(rec3) + " / 6개월 " + won(rec6),
+      coverOut: income > 0 ? (goal / income).toFixed(1) + "개월치" : "월 생활비를 입력하세요",
+      hurryOut: "매달 " + won(hurry),
+      table: { html: tbl },
+      note: note
+    });
+  }
+
+  /* ---------------- 64. 퇴직연금 DB형 vs DC형 ---------------- */
+  function pdDcAt(salary, years, g, rate) {
+    var rm = Math.pow(1 + rate, 1 / 12) - 1;
+    var bal = 0;
+    for (var y = 1; y <= years; y++) {
+      var dep = salary * Math.pow(1 + g, y - 1) / 144;
+      for (var m = 0; m < 12; m++) bal = bal * (1 + rm) + dep;
+    }
+    return bal;
+  }
+  function calcPensionDbDc(f, r) {
+    var salary = num(f, "salary");
+    var years = Math.round(num(f, "years"));
+    var gIn = num(f, "growth"), rIn = num(f, "ret");
+    if (salary <= 0) return showError(r, "첫해 연봉을 입력해 주세요.");
+    if (years < 1 || years > 40) return showError(r, "근속 기간은 1~40년 사이로 입력해 주세요.");
+    if (gIn < -10 || gIn > 20) return showError(r, "임금상승률은 -10~20% 사이로 입력해 주세요.");
+    if (rIn < -10 || rIn > 30) return showError(r, "운용수익률은 -10~30% 사이로 입력해 주세요.");
+    ok(r);
+
+    var g = gIn / 100, rA = rIn / 100;
+    var rm = Math.pow(1 + rA, 1 / 12) - 1;
+    var balance = 0, contrib = 0;
+    var yearly = [];
+    for (var y = 1; y <= years; y++) {
+      var annualWage = salary * Math.pow(1 + g, y - 1);
+      var monthlyWage = annualWage / 12;
+      var dep = monthlyWage / 12;
+      var yearContrib = 0;
+      for (var m = 0; m < 12; m++) {
+        balance = balance * (1 + rm) + dep;
+        yearContrib += dep;
+      }
+      contrib += yearContrib;
+      yearly.push({ year: y, wage: annualWage, contrib: yearContrib, balance: balance, db: monthlyWage * y });
+    }
+    var finalMonthly = salary * Math.pow(1 + g, years - 1) / 12;
+    var db = finalMonthly * years;
+    var dc = balance;
+    var diff = dc - db;
+    var gain = dc - contrib;
+
+    var lo = -0.5, hi = 0.5, breakEven = null;
+    if (pdDcAt(salary, years, g, hi) >= db && pdDcAt(salary, years, g, lo) <= db) {
+      for (var it = 0; it < 80; it++) {
+        var mid = (lo + hi) / 2;
+        if (pdDcAt(salary, years, g, mid) < db) lo = mid; else hi = mid;
+      }
+      breakEven = (lo + hi) / 2 * 100;
+    }
+    var sameRate = pdDcAt(salary, years, g, g) - db;
+    var spread = rIn - gIn;
+
+    var tbl = '<table><thead><tr><th>연차</th><th>연 임금총액</th><th>DC 연 부담금</th><th>DC 누적 적립금</th><th>그 해 퇴직 시 DB 퇴직금</th></tr></thead><tbody>';
+    yearly.forEach(function (row) {
+      tbl += "<tr" + (row.year === years ? ' style="background:rgba(255,255,255,.07)"' : "") + "><td>" + row.year + "년차</td><td>" + fmt(row.wage) + "원</td><td>" + fmt(row.contrib) + "원</td><td>" + fmt(row.balance) + "원</td><td>" + fmt(row.db) + "원</td></tr>";
+    });
+    tbl += "</tbody></table>";
+
+    var note = "첫해 연봉 " + won(salary) + ", " + years + "년 근속, 임금상승률 연 " + gIn + "%, DC 운용수익률 연 " + rIn + "% 가정입니다. ";
+    note += "DB형은 마지막 해 월 임금 " + won(finalMonthly) + " × " + years + "년 = " + won(db) + "이고, DC형은 사업주 부담금 " + won(contrib) + "에 운용수익 " + won(gain) + "이 더해진 " + won(dc) + "입니다. ";
+    if (breakEven !== null) note += "DC형이 DB형과 같아지는 운용수익률은 연 " + breakEven.toFixed(2) + "%입니다. ";
+    if (diff >= 0) note += "운용수익률이 임금상승률보다 높으면 DC형이, 낮으면 DB형이 유리해집니다. ";
+    else note += "이 조건에서는 임금이 오르는 속도가 운용수익률보다 빨라 DB형이 더 많습니다. ";
+    note += "DB형은 회사가 운용 책임을 지고(최소적립비율 100%), DC형은 근로자가 운용 책임을 집니다(연간 임금총액의 1/12 이상 사업주 납입). DB→DC 전환은 가능하지만 DC→DB는 안 됩니다. 세전 기준이며 퇴직소득세·IRP 이전·연금 수령 감면은 두 유형이 같습니다.";
+
+    paint(r, {
+      total: fmt(Math.abs(diff)),
+      sub: (diff >= 0 ? "DC형이 " : "DB형이 ") + won(Math.abs(diff)) + " 더 많아요 · DB형 " + manwon(db) + " vs DC형 " + manwon(dc),
+      dbOut: won(db) + " (" + years + "년 × 월 " + won(finalMonthly) + ")",
+      dcOut: won(dc),
+      diffOut: (diff >= 0 ? "+" : "−") + won(Math.abs(diff)) + " (DC − DB)",
+      finalMonthly: won(finalMonthly) + " (" + years + "년차 월 임금)",
+      contribOut: won(contrib) + " (연간 임금총액의 1/12)",
+      gainOut: gain >= 0 ? won(gain) + " (수익률 연 " + rIn + "%)" : "−" + won(-gain) + " (운용손실)",
+      breakEven: breakEven === null ? "—" : "연 " + breakEven.toFixed(2) + "%",
+      spreadOut: (spread > 0 ? "+" : "") + spread.toFixed(1) + "%p (" + (spread > 0 ? "운용수익률이 더 높음" : spread < 0 ? "임금상승률이 더 높음" : "같음") + ")",
+      sameRateOut: "DC " + won(db + sameRate) + " (DB 대비 " + (sameRate >= 0 ? "+" : "−") + won(Math.abs(sameRate)) + ")",
+      table: { html: tbl },
+      note: note
+    });
+  }
+
   var CALCS = {
     severance: calcSeverance,
     unemployment: calcUnemployment,
@@ -5262,7 +5623,11 @@
     "yearend-tax": calcYearendTax,
     "credit-score-loan": calcCreditScoreLoan,
     "housing-subscription-fee": calcHousingSubscriptionFee,
-    "child-support-guide": calcChildSupportGuide
+    "child-support-guide": calcChildSupportGuide,
+    "ev-vs-gas": calcEvVsGas,
+    "savings-windmill": calcWindmill,
+    "emergency-fund": calcEmergencyFund,
+    "pension-db-dc": calcPensionDbDc
   };
 
   function bind() {
