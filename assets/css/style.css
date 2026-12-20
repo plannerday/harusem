@@ -524,32 +524,3 @@ table.data tfoot td { background: #f7f9f4; font-weight: 700; }
   .result { position: static; box-shadow: none; }
   .calc-layout { grid-template-columns: 1fr 1fr; }
 }
-
-/* ---------- 도움 배너 (보험·연금·건보료 계산기 → 프라임에셋 227본부 간편 문의) ---------- */
-.calc-help { padding: 8px 0 4px; }
-.help-banner {
-  display: flex; align-items: center; justify-content: space-between; gap: 14px 20px; flex-wrap: wrap;
-  padding: 14px 18px; border: 1px solid var(--line); border-left: 3px solid var(--emerald-600);
-  border-radius: var(--radius-sm); background: linear-gradient(180deg, #fff, var(--ivory-2) 140%);
-  box-shadow: var(--shadow-sm);
-}
-.help-banner-text { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; }
-.help-tag {
-  flex: none; font-size: 11px; font-weight: 800; letter-spacing: .02em;
-  color: var(--emerald-700); background: var(--mint); border-radius: 999px; padding: 4px 10px;
-}
-.help-banner-text p { font-size: 13.5px; font-weight: 600; color: var(--ink-2); letter-spacing: -0.02em; }
-.help-banner-link {
-  flex: none; display: inline-flex; align-items: center; gap: 5px;
-  font-size: 13px; font-weight: 800; color: var(--emerald-700);
-  padding: 8px 12px; border-radius: 10px; border: 1px solid var(--mint-3); background: #fff;
-}
-.help-banner-link:hover { background: var(--mint); color: var(--emerald-800); }
-@media (max-width: 640px) {
-  .help-banner { padding: 13px 14px; }
-  .help-banner-text p { font-size: 13px; }
-  .help-banner-link { width: 100%; justify-content: center; }
-}
-@media print {
-  .calc-help { display: none !important; }
-}

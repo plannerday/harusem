@@ -5562,6 +5562,528 @@
     });
   }
 
+
+  /* ---------------- 65. 실손의료비 1~4세대 자기부담금 ---------------- */
+  function smCalc(gen, sub, visit, org, g, n, already) {
+    var res = { gSelf: 0, nSelf: 0, method: "", cap: "" };
+    var total = g + n;
+    var fx3 = org === "clinic" ? 10000 : org === "hospital" ? 15000 : org === "general" ? 15000 : org === "tertiary" ? 20000 : 8000;
+    function alloc(d) {
+      d = Math.max(0, Math.min(d, total));
+      if (total > 0) { res.gSelf = d * g / total; res.nSelf = d * n / total; }
+    }
+    if (gen === "gen4") {
+      if (visit === "inpatient") {
+        var gs = g * 0.20, ns = n * 0.30;
+        var rem = Math.max(0, 2000000 - already);
+        if (gs > rem) { gs = Math.min(g, rem); res.cap = "급여 입원 자기부담 연간 200만원 한도"; }
+        res.gSelf = gs; res.nSelf = ns;
+        res.method = "급여 20% · 비급여 30% (입원은 최소공제 없음)";
+      } else {
+        var fx4 = (org === "general" || org === "tertiary") ? 20000 : 10000;
+        var gs4 = Math.min(g, Math.max(g * 0.20, fx4));
+        var ns4 = Math.min(n, Math.max(n * 0.30, 30000));
+        if (g - gs4 > 200000) gs4 = g - 200000;
+        if (n - ns4 > 200000) ns4 = n - 200000;
+        res.gSelf = gs4; res.nSelf = ns4;
+        res.method = "급여 max(20%, " + fmt(fx4) + "원) · 비급여 max(30%, 30,000원)";
+        if (g - gs4 >= 200000 || n - ns4 >= 200000) res.cap = "통원 회당 보장한도 20만원";
+      }
+      return res;
+    }
+    if (gen === "gen1") {
+      var r1 = sub === "life" ? 0.20 : 0;
+      res.gSelf = g * r1; res.nSelf = n * r1;
+      res.method = r1 ? "급여·비급여 합산 20% (가입 상품별 상이)" : "자기부담 0% (손해보험사 · 가입 상품별 상이)";
+      return res;
+    }
+    var rg, rn, fixedOnly = false;
+    if (gen === "gen3") {
+      rg = sub === "sel2" ? 0.20 : 0.10; rn = 0.20;
+    } else if (sub === "sel1") {
+      rg = 0.10; rn = 0.10; fixedOnly = visit !== "inpatient";
+    } else if (sub === "std") {
+      rg = 0.20; rn = 0.20;
+    } else {
+      rg = 0.10; rn = 0.20;
+    }
+    if (visit === "inpatient") {
+      var d = g * rg + n * rn;
+      if (d > 2000000) { d = 2000000; res.cap = "입원 자기부담 연간 200만원 한도"; }
+      alloc(d);
+      res.method = "급여 " + Math.round(rg * 100) + "% · 비급여 " + Math.round(rn * 100) + "% (입원 · 연 200만원 한도)";
+    } else {
+      var rateD = g * rg + n * rn;
+      var raw = fixedOnly ? fx3 : Math.max(fx3, rateD);
+      if (total - raw > 300000) { raw = Math.max(0, total - 300000); res.cap = "통원 회당 보장한도 30만원"; }
+      alloc(raw);
+      res.method = fixedOnly ? ("통원 정액 공제 " + fmt(fx3) + "원")
+        : ("통원 max(정액 " + fmt(fx3) + "원, 급여 " + Math.round(rg * 100) + "% + 비급여 " + Math.round(rn * 100) + "%)");
+    }
+    return res;
+  }
+
+  function smGrade(p) {
+    if (p <= 0) return "1등급 · 할인 약 5% (직전 1년 비급여 보험금 없음)";
+    if (p < 1000000) return "2등급 · 유지 (100만원 미만, 할인·할증 없음)";
+    if (p < 1500000) return "3등급 · 할증 +100% (100만~150만원)";
+    if (p < 3000000) return "4등급 · 할증 +200% (150만~300만원)";
+    return "5등급 · 할증 +300% (300만원 이상)";
+  }
+
+  function calcSilsonMedical(f, r) {
+    var gen = val(f, "gen") || "gen4";
+    var visit = val(f, "visit") || "outpatient";
+    showWhen(f, [gen, visit]);
+    var sub = "";
+    if (gen === "gen1") sub = val(f, "gen1") || "som";
+    else if (gen === "gen2") sub = val(f, "gen2") || "std";
+    else if (gen === "gen3") sub = val(f, "gen3") || "std";
+    var org = val(f, "org") || "clinic";
+    var cov = Math.max(0, num(f, "covered"));
+    var non = Math.max(0, num(f, "noncovered"));
+    if (cov <= 0 && non <= 0) return showError(r, "급여 또는 비급여 본인부담금을 입력해 주세요.");
+    if (cov > 100000000 || non > 100000000) return showError(r, "진료비는 각각 1억원 이하로 입력해 주세요.");
+    var already = gen === "gen4" && visit === "inpatient" ? Math.max(0, num(f, "already")) : 0;
+    var paid = Math.max(0, num(f, "paid"));
+    ok(r);
+
+    var total = cov + non;
+    var cur = smCalc(gen, sub, visit, org, cov, non, already);
+    var self = cur.gSelf + cur.nSelf;
+    var claim = Math.max(0, total - self);
+    var eff = total > 0 ? self / total * 100 : 0;
+    var gLabel = gen === "gen1" ? (sub === "life" ? "1세대 생명보험(20%)" : "1세대 손해보험(0%)")
+      : gen === "gen2" ? (sub === "sel1" ? "2세대 선택형Ⅰ(10%)" : sub === "std" ? "2세대 표준형(20%)" : "2세대 선택형Ⅱ(급여10·비급여20)")
+      : gen === "gen3" ? (sub === "sel2" ? "3세대 선택형Ⅱ(급여20·비급여20)" : "3세대 기본형(급여10·비급여20)")
+      : "4세대(급여20·비급여30)";
+    var vLabel = visit === "inpatient" ? "입원" : "통원";
+
+    var combos = [
+      ["1세대 손해보험(0%)", "gen1", "som"],
+      ["1세대 생명보험(20%)", "gen1", "life"],
+      ["2세대 선택형Ⅰ(10%)", "gen2", "sel1"],
+      ["2세대 표준형(20%)", "gen2", "std"],
+      ["2세대 선택형Ⅱ(급여10·비급여20)", "gen2", "sel2"],
+      ["3세대 기본형(급여10·비급여20)", "gen3", "std"],
+      ["3세대 선택형Ⅱ(급여20·비급여20)", "gen3", "sel2"],
+      ["4세대(급여20·비급여30)", "gen4", ""]
+    ];
+    var tbl = '<table><thead><tr><th>세대·유형</th><th>자기부담금</th><th>예상 청구액</th></tr></thead><tbody>';
+    for (var i = 0; i < combos.length; i++) {
+      var cb = combos[i];
+      var rr = smCalc(cb[1], cb[2], visit, org, cov, non, already);
+      var ss = rr.gSelf + rr.nSelf;
+      var cc = Math.max(0, total - ss);
+      var on = (gen === cb[1] && (gen === "gen4" || sub === cb[2]));
+      tbl += "<tr" + (on ? ' style="background:rgba(255,255,255,.07);font-weight:700"' : "") + "><td>" + cb[0] + "</td><td>" + won(ss) + "</td><td>" + won(cc) + "</td></tr>";
+    }
+    tbl += "</tbody></table>";
+
+    var note = gLabel + " · " + vLabel + " 기준입니다. 보상대상 진료비 " + won(cov) + "(급여) + " + won(non) + "(비급여) = " + won(total) + "에서 ";
+    note += "공제금액 " + won(self) + "을 빼고 " + won(claim) + "을 청구할 수 있습니다(실효 자기부담률 " + pct1(eff) + "). ";
+    note += "공제 방식은 " + cur.method + "입니다. ";
+    if (cur.cap) note += cur.cap + "이 적용되었습니다. ";
+    if (gen === "gen4") note += "최근 1년 비급여 보험금 " + won(paid) + " 기준 비급여 특약 보험료 등급은 " + smGrade(paid) + "이며, 할증은 전체 보험료가 아니라 비급여 특약 보험료(전체의 60% 수준)에만 붙습니다. ";
+    if (gen === "gen3") note += "도수치료·비급여 주사·비급여 MRI 같은 3대 비급여 특약은 자기부담 max(2만원, 30%)로 따로 계산하므로 이 결과에 넣지 않았습니다. ";
+    if (gen === "gen1" || gen === "gen2") note += "1·2세대는 가입 시기와 상품마다 공제 기준이 달라, 가입 약관의 자기부담금 표를 함께 확인하세요. ";
+    note += "본인부담상한제로 공단에서 돌려받은 금액은 실손 보상 대상에서 빠집니다.";
+
+    paint(r, {
+      total: fmt(claim),
+      sub: "자기부담금 " + won(self) + " · 총 진료비 " + won(total) + " (" + gLabel + " · " + vLabel + ")",
+      totalCost: won(total) + " (급여 " + won(cov) + " + 비급여 " + won(non) + ")",
+      self: won(self) + " (" + pct1(eff) + ")",
+      claim: won(claim),
+      gSelf: won(cur.gSelf) + " / 청구 " + won(cov - cur.gSelf),
+      nSelf: won(cur.nSelf) + " / 청구 " + won(non - cur.nSelf),
+      method: cur.method,
+      cap: cur.cap || "해당 없음",
+      grade: gen === "gen4" ? smGrade(paid) : "— (4세대 비급여 특약만 적용)",
+      table: { html: tbl },
+      note: note
+    });
+  }
+
+  /* ---------------- 66. 신생아 특례 디딤돌·버팀목 대출 ---------------- */
+  var NL_DIDIMDOL = [
+    { up: 20000000, rates: [1.80, 1.90, 2.00, 2.05] },
+    { up: 40000000, rates: [2.15, 2.25, 2.35, 2.40] },
+    { up: 60000000, rates: [2.40, 2.50, 2.60, 2.65] },
+    { up: 85000000, rates: [2.65, 2.75, 2.85, 2.90] },
+    { up: 100000000, rates: [2.90, 3.00, 3.10, 3.20] },
+    { up: 130000000, rates: [3.20, 3.30, 3.40, 3.50] },
+    { up: 150000000, rates: [3.50, 3.60, 3.70, 3.80], dual: true },
+    { up: 170000000, rates: [3.85, 3.95, 4.05, 4.15], dual: true },
+    { up: 200000000, rates: [4.20, 4.30, 4.40, 4.50], dual: true }
+  ];
+  var NL_BEOTIMOK = [
+    { up: 20000000, rates: [1.30, 1.40, 1.50, 1.60] },
+    { up: 40000000, rates: [1.60, 1.70, 1.80, 1.90] },
+    { up: 60000000, rates: [1.90, 2.00, 2.10, 2.20] },
+    { up: 75000000, rates: [2.20, 2.30, 2.40, 2.50] },
+    { up: 100000000, rates: [2.55, 2.65, 2.75, 2.85] },
+    { up: 130000000, rates: [2.90, 3.00, 3.10, 3.20] },
+    { up: 150000000, rates: [3.25, 3.35, 3.45, 3.55], dual: true },
+    { up: 170000000, rates: [3.60, 3.70, 3.80, 3.90], dual: true },
+    { up: 200000000, rates: [4.00, 4.10, 4.20, 4.30], dual: true }
+  ];
+
+  function nlBracket(table, income, dual) {
+    for (var i = 0; i < table.length; i++) {
+      if (income <= table[i].up && (!table[i].dual || dual)) return table[i];
+    }
+    return null;
+  }
+
+  function calcNewbornLoan(f, r) {
+    var product = val(f, "product") || "didimdol";
+    showWhen(f, [product]);
+    var region = val(f, "region") || "metro";
+    var dual = val(f, "earner") === "dual";
+    var birthOk = val(f, "birth") !== "no";
+    var income = Math.max(0, num(f, "income"));
+    var asset = Math.max(0, num(f, "asset"));
+    var price = Math.max(0, num(f, "price"));
+    var area = Math.max(0, num(f, "area"));
+    if (income <= 0) return showError(r, "부부합산 연소득을 입력해 주세요.");
+    if (asset <= 0) return showError(r, "부부합산 순자산을 입력해 주세요.");
+    if (price <= 0) return showError(r, "주택가격 또는 임차보증금을 입력해 주세요.");
+    if (area <= 0 || area > 300) return showError(r, "전용면적은 1~300㎡ 사이로 입력해 주세요.");
+    ok(r);
+
+    var isD = product === "didimdol";
+    var yearsSel = Math.round(num(f, "years")) || 20;
+    var yearsIdx = yearsSel === 10 ? 0 : yearsSel === 15 ? 1 : yearsSel === 20 ? 2 : 3;
+    var extra = Math.max(0, Math.round(num(f, "extra")) || 0);
+    var first = checked(f, "first");
+    var table = isD ? NL_DIDIMDOL : NL_BEOTIMOK;
+    var row = nlBracket(table, income, dual);
+    var incomeOk = !!row;
+    var rateRow = row || table[dual ? 8 : 5];
+    var depIdx = price <= 50000000 ? 0 : price <= 100000000 ? 1 : price <= 150000000 ? 2 : 3;
+    var baseRate = isD ? rateRow.rates[yearsIdx] : rateRow.rates[depIdx];
+    var disc = region === "local" ? 0.2 : 0;
+    var floorRate = isD ? 1.2 : 1.0;
+    var rate = Math.max(floorRate, Math.round((baseRate - disc) * 100) / 100);
+
+    var assetLimit = isD ? 511000000 : 345000000;
+    var assetOk = asset <= assetLimit;
+    var priceLimit = isD ? 900000000 : (region === "metro" ? 500000000 : 400000000);
+    var priceOk = price <= priceLimit;
+    var areaOk = area <= 85 ? 1 : area <= 100 ? 0.5 : 0;
+
+    var checks = [
+      ["출산 요건(2023.1.1. 이후 출생아 · 대출접수일 기준 2년 내)", birthOk],
+      ["부부합산 연소득 " + (dual ? "2억원 이하(각 1.3억원 이하)" : "1.3억원 이하"), incomeOk],
+      ["부부합산 순자산 " + (isD ? "5.11억원" : "3.45억원") + " 이하", assetOk],
+      [isD ? "담보주택 평가액 9억원 이하" : "임차보증금 " + (region === "metro" ? "수도권 5억원" : "수도권 외 4억원") + " 이하", priceOk],
+      ["전용면적 85㎡ 이하(읍·면 100㎡)", areaOk === 1]
+    ];
+    var fail = 0, chkText = "";
+    for (var i = 0; i < checks.length; i++) {
+      if (!checks[i][1]) fail++;
+      chkText += (i ? " · " : "") + (checks[i][1] ? "✓ " : "✗ ") + checks[i][0];
+    }
+
+    var years = isD ? yearsSel : 2;
+    var n = years * 12;
+    var rm = rate / 100 / 12;
+    var limit, ltv = 0, ltvLimit = 0, dtiLimit = 0;
+    if (isD) {
+      ltv = (first && region !== "metro") ? 0.80 : 0.70;
+      ltvLimit = price * ltv;
+      var payCap = income * 0.60 / 12;
+      dtiLimit = rm > 0 ? payCap * (1 - Math.pow(1 + rm, -n)) / rm : payCap * n;
+      limit = Math.min(400000000, ltvLimit, dtiLimit, price);
+    } else {
+      limit = Math.min(240000000, price * 0.80);
+    }
+    limit = Math.floor(limit / 10) * 10;
+    var loanIn = Math.max(0, num(f, "loan"));
+    var overLimit = loanIn > 0 && loanIn > limit;
+    var loan = loanIn > 0 ? Math.min(loanIn, limit) : limit;
+
+    var monthlyPay, totalInt, totalPay, repayAtMaturity;
+    if (isD) {
+      monthlyPay = rm > 0 ? loan * rm / (1 - Math.pow(1 + rm, -n)) : loan / n;
+      totalPay = monthlyPay * n;
+      totalInt = totalPay - loan;
+      repayAtMaturity = loan;
+    } else {
+      monthlyPay = loan * rate / 100 / 12;
+      totalInt = monthlyPay * 24;
+      totalPay = monthlyPay * 12;
+      repayAtMaturity = loan;
+    }
+    var baseSpecial = isD ? 5 : 4, maxSpecial = isD ? 20 : 12;
+    var specialYears = Math.min(maxSpecial, baseSpecial + extra * baseSpecial);
+    var specialInterest = isD ? 0 : loan * rate / 100 * specialYears;
+
+    var rt = '<table><thead><tr><th>부부합산 연소득</th><th>' + (isD ? "10년" : "보증금 5천 이하") + '</th><th>' + (isD ? "15년" : "1억 이하") + '</th><th>' + (isD ? "20년" : "1.5억 이하") + '</th><th>' + (isD ? "30년" : "1.5억 초과") + '</th></tr></thead><tbody>';
+    function incomeLabel(t, idx) {
+      var lo = idx === 0 ? 0 : table[idx - 1].up;
+      if (t.dual) {
+        if (idx === 6) return "맞벌이 1.3억~1.5억";
+        if (idx === 7) return "맞벌이 1.5억~1.7억";
+        return "맞벌이 1.7억~2억";
+      }
+      if (idx === 0) return "2천만원 이하";
+      if (idx <= 2) return fmt(lo / 10000) + "만원 초과~" + fmt(t.up / 10000) + "만원";
+      return fmt(lo / 10000) + "만원 초과~" + (t.up >= 100000000 ? (t.up / 100000000) + "억원" : fmt(t.up / 10000) + "만원");
+    }
+    for (var j = 0; j < table.length; j++) {
+      var t = table[j];
+      var hi = row === t;
+      rt += "<tr" + (hi ? ' style="background:rgba(255,255,255,.07);font-weight:700"' : "") + "><td>" + incomeLabel(t, j) + "</td>";
+      for (var k = 0; k < 4; k++) rt += "<td>" + t.rates[k].toFixed(2) + "%</td>";
+      rt += "</tr>";
+    }
+    rt += "</tbody></table>";
+
+    var verdict = fail === 0 ? "신청 가능(요건 충족)" : "요건 확인 필요(" + fail + "개 미충족)";
+    var note = (isD ? "신생아 특례 디딤돌대출" : "신생아 특례 버팀목대출") + " 기준입니다. 부부합산 연소득 " + won(income) + (dual ? "(맞벌이)" : "(외벌이)") + " 구간 특례금리는 연 " + baseRate.toFixed(2) + "%이고, ";
+    note += region === "local" ? "수도권 외 지역 0.2%p 인하를 반영해 연 " + rate.toFixed(2) + "%가 됩니다. " : "수도권으로 0.2%p 인하가 없어 연 " + rate.toFixed(2) + "%가 됩니다. ";
+    note += "우대금리(청약저축·전자계약·추가출산 등, 합계 최대 0.5%p)는 넣지 않았고 최저 " + (isD ? "1.2%" : "1.0%") + " 아래로는 내려가지 않습니다. ";
+    note += "예상 한도는 " + (isD ? "한도 4억원 · LTV " + Math.round(ltv * 100) + "%(" + won(ltvLimit) + ") · DTI 60%(" + won(dtiLimit) + ")" : "한도 2.4억원과 보증금의 80%(" + won(price * 0.80) + ")") + " 중 가장 작은 " + won(limit) + "입니다. ";
+    note += "특례금리는 " + (extra ? "기본 " + baseSpecial + "년에 추가 출산 " + extra + "명분 " + (extra * baseSpecial) + "년을 더해 최대 " + specialYears + "년" : "기본 " + baseSpecial + "년(최대 " + maxSpecial + "년까지 연장 가능)") + " 동안 적용되고, 그 뒤에는 신혼부부 금리 등으로 바뀝니다. ";
+    if (overLimit) note += "입력한 희망 대출금액이 한도를 넘어 한도까지만 계산했습니다. ";
+    note += "자산심사(공단 아니라 주택도시보증공사) 결과와 2025.6.27. 이전 계약 여부에 따라 한도가 달라질 수 있습니다.";
+
+    paint(r, {
+      total: fmt(monthlyPay),
+      sub: (isD ? "월 원리금균등 상환액 · " + years + "년 · 특례금리 " + rate.toFixed(2) + "%" : "월 이자(만기일시) · 2년 · 특례금리 " + rate.toFixed(2) + "%") + " · " + won(limit) + " 한도",
+      verdict: verdict,
+      rate: "연 " + rate.toFixed(2) + "% (기본 " + baseRate.toFixed(2) + "%" + (disc ? " − 지방 0.2%p" : "") + ")",
+      limit: won(limit),
+      loan: won(loan) + (overLimit ? " (한도로 조정)" : ""),
+      monthly: won(monthlyPay) + (isD ? " (원리금균등)" : " (이자만)"),
+      totalInt: won(totalInt) + (isD ? " (" + years + "년 총 이자)" : " (2년 이자 · 특례 " + specialYears + "년이면 " + won(specialInterest) + ")"),
+      totalPay: isD ? won(totalPay) + " (" + years + "년 총 상환액)" : won(totalPay) + " (연 이자)",
+      repay: isD ? "— (매달 원금+이자 상환)" : won(repayAtMaturity) + " (2년 만기 일시상환)",
+      special: specialYears + "년 (기본 " + baseSpecial + "년" + (extra ? " + 추가출산 " + extra + "명 × " + baseSpecial + "년" : "") + " · 최장 " + maxSpecial + "년)",
+      incomeChk: (incomeOk ? "충족" : "초과") + " · " + won(income),
+      assetChk: (assetOk ? "충족" : "초과") + " · " + won(asset) + " (기준 " + manwon(assetLimit) + ")",
+      priceChk: (priceOk ? "충족" : "초과") + " · " + won(price) + " (기준 " + manwon(priceLimit) + ")",
+      areaChk: areaOk === 1 ? "충족 · " + area + "㎡" : (areaOk === 0.5 ? "읍·면 지역만 가능 · " + area + "㎡" : "초과 · " + area + "㎡"),
+      ltvLimit: isD ? "LTV " + Math.round(ltv * 100) + "% → " + won(Math.floor(ltvLimit)) + " · DTI 60% → " + won(Math.floor(dtiLimit)) : "보증금 80% → " + won(Math.floor(price * 0.80)),
+      checklist: chkText,
+      table: { html: rt },
+      note: note
+    });
+  }
+
+  /* ---------------- 67. 국가건강검진 대상자 조회 ---------------- */
+  function hcTargets(year, birth, sex, kind, liver, lung) {
+    var age = year - birth;
+    var parity = (year % 2) === (birth % 2);
+    var general = false, reason = "";
+    if (age < 20) { reason = "연 나이 " + age + "세(20세 미만)"; }
+    else if (kind === "nonoffice") { general = true; reason = "사무직이 아닌 직장가입자 · 매년"; }
+    else if (kind === "office") { general = parity; reason = parity ? "직장가입자 사무직 · 출생연도와 같은 짝/홀" : "직장가입자 사무직 · 2년 주기(다음 " + (year + 1) + "년)"; }
+    else if (kind === "local_head") { general = parity; reason = parity ? "지역가입자 세대주 · 짝/홀 일치" : "지역가입자 세대주 · 2년 주기(다음 " + (year + 1) + "년)"; }
+    else if (kind === "local_member") { general = parity; reason = parity ? "20세 이상 지역가입자·피부양자 · 짝/홀 일치" : "20세 이상 지역가입자·피부양자 · 2년 주기(다음 " + (year + 1) + "년)"; }
+    else { general = parity && age <= 64; reason = age > 64 ? "의료급여수급자 일반검진은 20~64세" : (parity ? "의료급여수급자 · 짝/홀 일치" : "의료급여수급자 · 2년 주기(다음 " + (year + 1) + "년)"); }
+    var list = [
+      { name: "위암", on: age >= 40 && parity, cond: "40세 이상 남·여 · 2년", how: "위내시경(또는 위장조영검사)" },
+      { name: "대장암", on: age >= 50, cond: "50세 이상 남·여 · 매년", how: "분변잠혈검사(이상 시 대장내시경)" },
+      { name: "간암", on: age >= 40 && liver, cond: "40세 이상 고위험군 · 6개월", how: "간초음파 + 혈청알파태아단백" },
+      { name: "유방암", on: sex === "female" && age >= 40 && parity, cond: "40세 이상 여성 · 2년", how: "유방촬영술" },
+      { name: "자궁경부암", on: sex === "female" && age >= 20 && parity, cond: "20세 이상 여성 · 2년", how: "자궁경부세포검사" },
+      { name: "폐암", on: age >= 54 && age <= 74 && lung && parity, cond: "54~74세 고위험군 · 2년", how: "저선량 흉부CT" }
+    ];
+    return { age: age, parity: parity, general: general, reason: reason, cancers: list };
+  }
+
+  function hcItems(age, sex) {
+    var it = ["진찰·상담", "신체계측(키·몸무게·허리둘레·BMI)", "시력·청력", "혈압", "흉부X선", "혈액검사(혈색소·공복혈당·간기능·신장기능)", "요단백", "구강검진"];
+    if ((sex === "male" && age >= 24) || (sex === "female" && age >= 40)) it.push("이상지질혈증(4년마다)");
+    if (age === 40) it.push("B형간염 항원·항체");
+    if (age === 56) it.push("C형간염 항체");
+    if (sex === "female" && (age === 54 || age === 60 || age === 66)) it.push("골밀도");
+    if (age === 56 || age === 66) it.push("폐기능");
+    if (age >= 66) it.push("인지기능장애(2년마다)");
+    if ((age >= 20 && age <= 34) || (age >= 35 && age <= 79)) it.push("우울증 선별검사");
+    if (age >= 20 && age <= 34) it.push("조기정신증(2년마다)");
+    if (age === 40 || age === 50 || age === 60 || age === 70) it.push("생활습관평가");
+    if (age === 66 || age === 70 || age === 80) it.push("노인신체기능검사");
+    return it;
+  }
+
+  function calcHealthCheckup(f, r) {
+    var birth = Math.round(num(f, "birth"));
+    if (birth < 1900 || birth > 2026) return showError(r, "출생연도를 4자리로 입력해 주세요. (예: 1987)");
+    var sex = val(f, "sex") || "female";
+    var kind = val(f, "kind") || "office";
+    var liver = checked(f, "liver"), lung = checked(f, "lung");
+    var year = Math.round(num(f, "year"));
+    if (year !== 2026 && year !== 2027) year = 2026;
+    ok(r);
+
+    var cur = hcTargets(year, birth, sex, kind, liver, lung);
+    var y26 = hcTargets(2026, birth, sex, kind, liver, lung);
+    var y27 = hcTargets(2027, birth, sex, kind, liver, lung);
+    var y28 = hcTargets(2028, birth, sex, kind, liver, lung);
+    var cancerNames = [];
+    for (var i = 0; i < cur.cancers.length; i++) if (cur.cancers[i].on) cancerNames.push(cur.cancers[i].name);
+    var any = cur.general || cancerNames.length > 0;
+    var headline = cur.general ? "일반검진 대상" : (cancerNames.length ? "암검진만 대상" : "해당 없음");
+    var nextGen;
+    if (cur.general) nextGen = (kind === "nonoffice") ? (year + 1) + "년 (매년)" : (year + 2) + "년";
+    else if (!cur.parity) nextGen = (year + 1) + "년";
+    else if (cur.age < 20) nextGen = "20세가 되는 해 이후(짝/홀 해당 해)";
+    else nextGen = "— (연령 요건 밖)";
+
+    var items = hcItems(cur.age, sex);
+    var ct = '<table><thead><tr><th>암종</th><th>대상 기준</th><th>내 해당</th><th>검사</th></tr></thead><tbody>';
+    for (var j = 0; j < cur.cancers.length; j++) {
+      var c = cur.cancers[j];
+      ct += "<tr" + (c.on ? ' style="background:rgba(255,255,255,.07);font-weight:700"' : "") + "><td>" + c.name + "</td><td>" + c.cond + "</td><td>" + (c.on ? "대상" : "비대상") + "</td><td>" + c.how + "</td></tr>";
+    }
+    ct += "</tbody></table>";
+    var yt = '<table><thead><tr><th>연도</th><th>연 나이</th><th>일반검진</th><th>암검진</th></tr></thead><tbody>';
+    var ys = [[2026, y26], [2027, y27], [2028, y28]];
+    for (var k = 0; k < ys.length; k++) {
+      var yy = ys[k][0], tt = ys[k][1], cnames = [];
+      for (var m = 0; m < tt.cancers.length; m++) if (tt.cancers[m].on) cnames.push(tt.cancers[m].name);
+      yt += "<tr" + (yy === year ? ' style="background:rgba(255,255,255,.07);font-weight:700"' : "") + "><td>" + yy + "년</td><td>" + tt.age + "세</td><td>" + (tt.general ? "대상" : "비대상") + "</td><td>" + (cnames.length ? cnames.join(", ") : "없음") + "</td></tr>";
+    }
+    yt += "</tbody></table>";
+
+    var note = year + "년 기준 연 나이 " + cur.age + "세(" + year + " − " + birth + "), " + (birth % 2 ? "홀수" : "짝수") + " 해 출생입니다. ";
+    note += "일반건강검진은 2년마다 짝수 해에는 짝수 해 출생자, 홀수 해에는 홀수 해 출생자가 대상이 되고(비사무직 직장가입자는 매년), 암검진 중 2년 주기인 위·유방·자궁경부·폐암도 같은 짝/홀 기준을 따릅니다. ";
+    note += cur.general ? ("일반검진 항목: " + items.join(" · ") + ". ") : "";
+    if (cancerNames.length) note += "암검진 대상: " + cancerNames.join(", ") + ". ";
+    note += "공단 나이는 그해 연도에서 출생연도를 뺀 연 나이로 계산하므로 생일과 관계없이 같습니다. 해외 체류·자격 변동·검진 유예로 사람마다 다를 수 있으니 국민건강보험공단 검진대상 조회(1577-1000)로 최종 확인하세요. ";
+    note += "대상 해에 못 받은 검진은 다음 해 12월 31일까지 추가 신청할 수 있다고 공단이 안내합니다(개인별 대상 조회 필요). 대장암은 2028년부터 45세부터 대장내시경을 10년 주기로 받는 개편이 추진 중이며, 2026년 현재는 50세 이상 매년 분변잠혈검사입니다.";
+
+    paint(r, {
+      total: any ? headline : "해당 없음",
+      sub: year + "년 · 연 나이 " + cur.age + "세 · " + (birth % 2 ? "홀수" : "짝수") + " 해 출생 · " + (cur.parity ? "짝/홀 일치" : "짝/홀 불일치"),
+      general: (cur.general ? "대상" : "비대상") + " · " + cur.reason,
+      nextGen: nextGen,
+      y2027: y27.general ? "대상" : "비대상",
+      cancers: cancerNames.length ? cancerNames.join(", ") + " (" + cancerNames.length + "종)" : "해당 없음",
+      items: cur.general ? items.join(" · ") : "일반검진 비대상",
+      y2026: y26.general ? "대상" : "비대상",
+      table: { html: ct + '<p class="month-hint" style="margin-top:10px">연도별 일반검진 대상입니다. 옆으로 밀면 전체 열이 보입니다.</p>' + yt },
+      note: note
+    });
+  }
+
+  /* ---------------- 68. 직장인 월급 vs 3.3% 프리랜서 손익분기 ---------------- */
+  function calcSalaryVs33(f, r) {
+    var monthly = num(f, "monthly");
+    if (monthly <= 0) return showError(r, "직장 월급(세전)을 입력해 주세요.");
+    if (monthly > 100000000) return showError(r, "월급은 1억원 이하로 입력해 주세요.");
+    ok(r);
+    var family = Math.max(1, Math.min(11, Math.round(num(f, "family")) || 1));
+    var child = Math.max(0, Math.round(num(f, "child")) || 0);
+    var years = Math.max(0, num(f, "years"));
+    var rateIn = num(f, "rate");
+    if (rateIn <= 0 || rateIn > 100) rateIn = 64.1;
+    var property = Math.max(0, num(f, "property"));
+
+    var sp = salaryParts(monthly, 0, family, child);
+    var monthlyNet = sp.net;
+    var annualNet = monthlyNet * 12;
+    var leaveDays = years >= 1 ? Math.min(25, 15 + Math.floor((years - 1) / 2)) : 11;
+    var dailyOrdinary = monthly / 209 * 8;
+    var leavePay = Math.floor(leaveDays * dailyOrdinary);
+    var severance = years >= 1 ? Math.floor(monthly) : 0;
+    var employeeTotal = annualNet + severance + leavePay;
+
+    function freeAt(monthIncome) {
+      var income = monthIncome * 12;
+      var baseRate = rateIn / 100;
+      var overRate = Math.abs(rateIn - 64.1) < 0.001 ? 0.497 : baseRate;
+      var part1 = Math.min(income, 40000000), part2 = Math.max(income - 40000000, 0);
+      var expense = Math.floor(part1 * baseRate + part2 * overRate + 1e-7);
+      var biz = income - expense;
+      var pensionBase = Math.min(Math.max(Math.floor(biz / 12 / 1000) * 1000, 410000), 6590000);
+      var pensionM = floor10(pensionBase * 0.095);
+      var pensionY = pensionM * 12;
+      var incomeMonth = biz / 12;
+      var incPrem = Math.floor(incomeMonth * 0.0719 / 10) * 10;
+      var propBase = Math.max(0, property - 100000000);
+      var g = propBase > 0 ? nhisGrade(propBase / 10000) : { grade: 0, score: 0 };
+      var propPrem = Math.floor(g.score * 211.5 / 10) * 10;
+      var health = Math.min(Math.max(incPrem + propPrem, 20160), 4591740);
+      var care = Math.floor(health * 0.9448 / 7.19 / 10) * 10;
+      var healthY = (health + care) * 12;
+      var personal = 1500000 * family;
+      var base = Math.max(0, biz - personal - pensionY);
+      var b = IT_BRACKETS[0];
+      for (var i = 0; i < IT_BRACKETS.length; i++) {
+        if (base <= IT_BRACKETS[i].up) { b = IT_BRACKETS[i]; break; }
+        b = IT_BRACKETS[i];
+      }
+      var tax = base > 0 ? Math.max(0, Math.floor((base * b.rate - b.cut) / 10 + 1e-7) * 10) : 0;
+      var std = Math.min(70000, tax);
+      var det = Math.max(0, tax - std);
+      var local = Math.floor(det * 0.1 / 10 + 1e-7) * 10;
+      var totalTax = det + local;
+      var paid = Math.floor(income * 0.033);
+      var settle = totalTax - paid;
+      var netY = income - totalTax - pensionY - healthY;
+      return { income: income, expense: expense, biz: biz, pensionM: pensionM, pensionY: pensionY, health: health, care: care, healthY: healthY, totalTax: totalTax, paid: paid, settle: settle, netY: netY, base: base, tax: tax, rate: b.rate };
+    }
+
+    var fs = freeAt(monthly);
+    var diff = employeeTotal - fs.netY;
+    var lo, hi, mid, it;
+    lo = 0; hi = 50000000;
+    for (it = 0; it < 70; it++) { mid = (lo + hi) / 2; if (freeAt(mid).netY < employeeTotal) lo = mid; else hi = mid; }
+    var bepTotal = Math.ceil(hi / 1000) * 1000;
+    lo = 0; hi = 50000000;
+    for (it = 0; it < 70; it++) { mid = (lo + hi) / 2; if (freeAt(mid).netY < annualNet) lo = mid; else hi = mid; }
+    var bepCash = Math.ceil(hi / 1000) * 1000;
+
+    var tbl = '<table><thead><tr><th>항목</th><th>직장인(4대보험)</th><th>프리랜서(3.3%)</th></tr></thead><tbody>';
+    tbl += "<tr><td>월 세전 금액</td><td>" + won(monthly) + "</td><td>" + won(monthly) + "</td></tr>";
+    tbl += "<tr><td>4대보험(본인)</td><td>" + won(sp.insurance) + " (연금 " + fmt(sp.pension) + "·건강 " + fmt(sp.health) + "·요양 " + fmt(sp.care) + "·고용 " + fmt(sp.employ) + ")</td><td>국민연금 " + won(fs.pensionM) + " + 건보·요양 " + won(fs.health + fs.care) + " (지역)</td></tr>";
+    tbl += "<tr><td>소득세</td><td>" + won(sp.tax + sp.localTax) + " (매월 원천징수)</td><td>" + won(fs.totalTax / 12) + " (연 " + fmt(fs.totalTax) + " ÷ 12, 5월 정산)</td></tr>";
+    tbl += "<tr><td>월 수령액</td><td>" + won(monthlyNet) + "</td><td>" + won(monthly * 0.967) + " (3.3% 원천징수 후)</td></tr>";
+    tbl += "<tr><td>연 순수령</td><td>" + won(annualNet) + "</td><td>" + won(fs.netY) + " (보험료·종소세 정산 후)</td></tr>";
+    tbl += "<tr><td>퇴직금 적립(연)</td><td>" + won(severance) + " (1년당 월급 1개월)</td><td>없음</td></tr>";
+    tbl += "<tr><td>연차수당 상당(연)</td><td>" + won(leavePay) + " (" + leaveDays + "일)</td><td>없음</td></tr>";
+    tbl += "<tr><td>연 총보상</td><td>" + won(employeeTotal) + "</td><td>" + won(fs.netY) + "</td></tr>";
+    tbl += "</tbody></table>";
+
+    var sign = diff >= 0 ? "직장인이" : "프리랜서가";
+    var note = "월 세전 " + won(monthly) + " 기준입니다. 직장인은 2026년 요율로 4대보험 본인분 " + won(sp.insurance) + "과 간이세액표 소득세 " + won(sp.tax + sp.localTax) + "를 떼고 월 " + won(monthlyNet) + "(연 " + won(annualNet) + ")을 받습니다. ";
+    note += "여기에 1년 근속 시 쌓이는 퇴직금 " + won(severance) + "(세전)과 연차 " + leaveDays + "일분 수당 상당 " + won(leavePay) + "을 더하면 연 총보상은 " + won(employeeTotal) + "입니다. ";
+    note += "프리랜서는 연 수입 " + won(fs.income) + "에서 필요경비 " + won(fs.expense) + "를 빼 소득금액 " + won(fs.biz) + "이 잡히고, 지역 국민연금 9.5%(연 " + won(fs.pensionY) + "), 지역 건강보험 7.19%·장기요양(연 " + won(fs.healthY) + "), 종합소득세 " + won(fs.totalTax) + "을 냅니다. ";
+    note += "3.3%로 미리 낸 " + won(fs.paid) + "을 빼면 종합소득세 " + (fs.settle >= 0 ? "추가 납부 " + won(fs.settle) : "환급 " + won(-fs.settle)) + "이 발생하고, 연 순수령은 " + won(fs.netY) + "입니다. ";
+    note += "결과적으로 연 " + won(Math.abs(diff)) + "(" + sign + " 월 " + won(Math.abs(diff) / 12) + ") 차이입니다. ";
+    note += "직장인 총보상과 같아지려면 프리랜서 월 계약금액이 " + won(bepTotal) + "(직장 월급의 " + (bepTotal / monthly * 100).toFixed(1) + "%), 당장 현금 실수령만 같게 하려면 " + won(bepCash) + "이어야 합니다. ";
+    note += "필요경비율은 인적용역 단순경비율 64.1%(4,000만원 초과분 49.7%)를 가정했고, 직전 연도 수입 3,600만원 이상이거나 실제 경비가 적으면 기준경비율·장부 신고로 세금이 늘어 프리랜서가 불리해집니다. 재산 보험료는 재산 과세표준을 넣은 경우에만 반영했고, 퇴직금·연차수당은 세전 금액입니다.";
+
+    paint(r, {
+      total: fmt(Math.abs(diff)),
+      sub: sign + " 연 " + won(Math.abs(diff)) + " 더 많아요 · 월 " + won(Math.abs(diff) / 12) + " 차이 (직장인 총보상 " + manwon(employeeTotal) + " vs 프리랜서 " + manwon(fs.netY) + ")",
+      empMonthlyNet: won(monthlyNet) + " (4대보험 " + won(sp.insurance) + " · 세금 " + won(sp.tax + sp.localTax) + " 공제)",
+      empAnnualNet: won(annualNet),
+      severance: severance ? won(severance) + " (1년당 월급 1개월)" : "없음 (1년 미만)",
+      leavePay: won(leavePay) + " (" + leaveDays + "일 × " + won(dailyOrdinary) + ")",
+      empTotal: won(employeeTotal),
+      freeNetMonthly: won(monthly * 0.967) + " (3.3% 공제 후)",
+      freeIncome: won(fs.income) + " (월 " + won(monthly) + " × 12)",
+      freeExpense: won(fs.expense) + " (" + rateIn + "% 단순경비율)",
+      freeBiz: won(fs.biz),
+      freePension: won(fs.pensionY) + " (월 " + won(fs.pensionM) + " · 9.5%)",
+      freeHealth: won(fs.healthY) + " (월 " + won(fs.health + fs.care) + ")",
+      freeSettle: fs.settle >= 0 ? "추가 납부 " + won(fs.settle) : "환급 " + won(-fs.settle),
+      freeTotalTax: won(fs.totalTax) + " (3.3% 기납부 " + won(fs.paid) + ")",
+      freeNet: won(fs.netY),
+      diffMonthly: won(Math.abs(diff) / 12),
+      bepTotal: won(bepTotal) + " (직장 월급의 " + (bepTotal / monthly * 100).toFixed(1) + "%)",
+      bepCash: won(bepCash),
+      table: { html: tbl },
+      note: note
+    });
+  }
+
   var CALCS = {
     severance: calcSeverance,
     unemployment: calcUnemployment,
@@ -5627,7 +6149,11 @@
     "ev-vs-gas": calcEvVsGas,
     "savings-windmill": calcWindmill,
     "emergency-fund": calcEmergencyFund,
-    "pension-db-dc": calcPensionDbDc
+    "pension-db-dc": calcPensionDbDc,
+    "silson-medical": calcSilsonMedical,
+    "newborn-loan": calcNewbornLoan,
+    "health-checkup": calcHealthCheckup,
+    "salary-vs-33": calcSalaryVs33
   };
 
   function bind() {
