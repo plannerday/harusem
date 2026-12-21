@@ -6406,6 +6406,549 @@
     });
   }
 
+  /* ---------------- 73. 전세보증보험 보증료 (HUG·HF·SGI) ---------------- */
+  var JG_HUG = {
+    apt: [[0.097, 0.117, 0.137], [0.102, 0.124, 0.146], [0.107, 0.131, 0.154], [0.113, 0.138, 0.164]],
+    other: [[0.111, 0.142, 0.172], [0.117, 0.151, 0.184], [0.124, 0.161, 0.197], [0.132, 0.172, 0.211]]
+  };
+  var JG_HUG_BRACKET = ["1억원 이하", "1억 초과~2억원 이하", "2억 초과~5억원 이하", "5억원 초과"];
+  var JG_HUG_RATIO = ["부채비율 70% 이하", "부채비율 70% 초과~80% 이하", "부채비율 80% 초과"];
+
+  function calcJeonseGuarantee(f, r) {
+    var debtMode = val(f, "debtMode") || "auto";
+    showWhen(f, [debtMode]);
+    var deposit = Math.max(0, num(f, "deposit"));
+    var price = Math.max(0, num(f, "price"));
+    var senior = Math.max(0, num(f, "senior"));
+    if (deposit <= 0) return showError(r, "전세보증금을 입력해 주세요.");
+    if (price <= 0) return showError(r, "주택가격(시세 또는 공시가격)을 입력해 주세요.");
+    ok(r);
+    var type = val(f, "type") || "apt";
+    var region = val(f, "region") || "metro";
+    var years = Math.max(1, num(f, "years") || 2);
+    var days = years * 365;
+    var houseVal = price * 0.9;
+    var debtRatio = debtMode === "manual" ? Math.max(0, num(f, "debt")) : (senior + deposit) / houseVal * 100;
+    var isApt = type === "apt";
+    var bracket = deposit <= 100000000 ? 0 : deposit <= 200000000 ? 1 : deposit <= 500000000 ? 2 : 3;
+    var ratioIdx = debtRatio <= 70 ? 0 : debtRatio <= 80 ? 1 : 2;
+    var hugRate = JG_HUG[isApt ? "apt" : "other"][bracket][ratioIdx];
+    var hugRaw = Math.round(deposit * hugRate / 100 * days / 365);
+    var surcharge = senior > houseVal * 0.5 ? 0.1 : 0;
+    var hugSurcharged = Math.round(hugRaw * (1 + surcharge));
+    var discMap = { none: 0, newlywed: 0.4, multichild: 0.4, lowincome: 0.6, singleparent: 0.6, senior65: 0.6 };
+    var discLabelMap = { none: "없음", newlywed: "신혼부부 40%", multichild: "다자녀 40%", lowincome: "저소득 60%", singleparent: "한부모 60%", senior65: "1인 고령 60%" };
+    var discKey = val(f, "discount") || "none";
+    var disc = discMap[discKey] || 0;
+    var ec = checked(f, "ec");
+    var hugFinal = Math.round(hugSurcharged * (1 - disc) * (ec ? 0.97 : 1));
+
+    var ltv = (senior + deposit) / price * 100;
+    var hfRate = ltv <= 70 ? 0.04 : ltv <= 80 ? 0.11 : ltv <= 90 ? 0.18 : 0;
+    var hfFee = hfRate > 0 ? Math.round(deposit * hfRate / 100 * days / 365) : 0;
+    var sgiFactor = ltv <= 50 ? 0.7 : ltv <= 60 ? 0.8 : ltv <= 80 ? 1.0 : ltv <= 90 ? 1.2 : 0;
+    var sgiBase = isApt ? 0.229 : 0.260;
+    var sgiRate = sgiBase * sgiFactor;
+    var sgiFee = sgiFactor > 0 ? Math.round(deposit * sgiRate / 100 * days / 365) : 0;
+
+    var regionCap = region === "metro" ? 700000000 : 500000000;
+    var hugLimit = Math.max(0, Math.min(regionCap, Math.floor(houseVal - senior)));
+    var hugReasons = [];
+    if (deposit > hugLimit) hugReasons.push("보증금이 한도(" + manwon(hugLimit) + ") 초과");
+    var seniorCapRatio = type === "house" ? 0.8 : 0.6;
+    if (senior > houseVal * seniorCapRatio) hugReasons.push("선순위가 주택가액의 " + Math.round(seniorCapRatio * 100) + "% 초과");
+    var hugOk = hugReasons.length === 0;
+
+    var hfReasons = [];
+    if (deposit > hugLimit) hfReasons.push("보증금 한도 초과");
+    if (senior > houseVal * 0.7) hfReasons.push("선순위 한도 초과");
+    if (price > 1200000000) hfReasons.push("주택가격 12억원 초과");
+    var hfOk = hfReasons.length === 0;
+
+    var sgiCap = isApt ? Infinity : 1000000000;
+    var sgiLimit = Math.max(0, Math.min(sgiCap, Math.floor(houseVal - senior)));
+    var sgiReasons = [];
+    if (ltv > 90) sgiReasons.push("LTV " + pct1(ltv) + " > 90%");
+    if (!isApt && deposit > sgiLimit) sgiReasons.push("보증금이 한도(" + manwon(sgiLimit) + ") 초과");
+    var sgiOk = sgiReasons.length === 0 && ltv <= 90;
+
+    var supportKey = val(f, "support") || "none";
+    var supportTxt = "— (보증금 3억원 이하 무주택이면 신청 가능)";
+    var supportAmt = 0;
+    if (supportKey !== "none") {
+      if (deposit <= 300000000) {
+        if (supportKey === "other") supportAmt = Math.round(Math.min(400000, hugFinal * 0.9));
+        else supportAmt = Math.min(400000, hugFinal);
+        supportTxt = won(supportAmt) + " (" + (supportKey === "other" ? "낸 보증료의 90%" : "낸 보증료 전액") + " · 최대 40만원)";
+      } else {
+        supportTxt = "0원 (보증금 3억원 초과로 지원 대상 아님)";
+      }
+    }
+
+    var adjustTxt = discLabelMap[discKey] + (surcharge ? " · 선순위 50% 초과 할증 10%" : "") + (ec ? " · 전자계약 3%" : "");
+    var sub = "연 " + hugRate.toFixed(3) + "% × " + years + "년(" + fmt(days) + "일) · 할인 전 " + won(hugRaw) + " → 적용 후 " + won(hugFinal);
+    if (disc === 0 && !ec && surcharge === 0) sub = "연 " + hugRate.toFixed(3) + "% × " + years + "년(" + fmt(days) + "일) · 할인·할증 없음";
+
+    var tbl = '<table><thead><tr><th>기관</th><th>연 요율</th><th>보증료(' + years + '년)</th><th>가입 조건</th></tr></thead><tbody>';
+    tbl += '<tr style="background:rgba(255,255,255,.07)"><td>HUG</td><td>' + hugRate.toFixed(3) + '%</td><td>' + fmt(hugFinal) + '원</td><td>' + (hugOk ? "가능" : "불가") + '</td></tr>';
+    tbl += '<tr><td>HF</td><td>' + (hfRate > 0 ? hfRate.toFixed(2) + "%" : "—") + '</td><td>' + (hfRate > 0 ? fmt(hfFee) + "원" : "—") + '</td><td>' + (hfOk ? "전세자금보증 이용자만" : "불가") + '</td></tr>';
+    tbl += '<tr><td>SGI</td><td>' + (sgiFactor > 0 ? sgiRate.toFixed(3) + "%" : "—") + '</td><td>' + (sgiFactor > 0 ? fmt(sgiFee) + "원" : "—") + '</td><td>' + (sgiOk ? "가능" : "불가") + '</td></tr>';
+    tbl += '</tbody></table>';
+
+    var note = "HUG 보증료 = 보증금 " + won(deposit) + " × 연 " + hugRate.toFixed(3) + "% × " + fmt(days) + "일 ÷ 365 = " + won(hugRaw) + "입니다. ";
+    note += "부채비율 " + pct1(debtRatio) + "는 " + (debtMode === "manual" ? "직접 입력한 값" : "(선순위 " + manwon(senior) + " + 보증금 " + manwon(deposit) + ") ÷ 주택가액 " + manwon(houseVal) + "(주택가격 " + manwon(price) + " × 90%)") + "으로 " + (isApt ? "아파트" : "기타 주택") + " " + JG_HUG_BRACKET[bracket] + " · " + JG_HUG_RATIO[ratioIdx] + " 칸에 해당합니다. ";
+    if (surcharge) note += "선순위채권이 주택가액의 50%를 넘어 10% 할증해 " + won(hugSurcharged) + "이 됐습니다. ";
+    if (disc > 0) note += discLabelMap[discKey] + " 할인을 적용했습니다(무주택자만, 중복 불가). ";
+    if (ec) note += "전자계약 3% 할인을 별도로 적용했습니다. ";
+    note += "HF는 LTV " + pct1(ltv) + "로 연 " + (hfRate > 0 ? hfRate.toFixed(2) + "%" : "요율 없음") + ", SGI는 LTV 계수 " + (sgiFactor > 0 ? sgiFactor.toFixed(1) : "—") + "를 적용한 참고값입니다(HF 우대가구는 0.01~0.03%p 인하). ";
+    note += "실제 보증료와 가입 가능 여부는 심사에서 정한 주택가격·계약일수·임대인 등에 따라 달라집니다. 보증료 지원사업은 실제 낸 보증료 기준 최대 40만원입니다.";
+
+    paint(r, {
+      total: fmt(hugFinal),
+      sub: sub,
+      debtRatio: pct1(debtRatio) + (debtMode === "manual" ? " (직접 입력)" : " ((선순위 " + manwon(senior) + " + 보증금 " + manwon(deposit) + ") ÷ 주택가액 " + manwon(houseVal) + ")"),
+      houseVal: won(Math.round(houseVal)) + " (주택가격 " + manwon(price) + " × 90%)",
+      hugRate: "연 " + hugRate.toFixed(3) + "% (" + (isApt ? "아파트" : "기타") + " · " + JG_HUG_BRACKET[bracket] + " · " + JG_HUG_RATIO[ratioIdx] + ")",
+      hugBase: won(hugRaw),
+      hugAdjust: adjustTxt,
+      hfFee: hfRate > 0 ? won(hfFee) + " (LTV " + pct1(ltv) + " → 연 " + hfRate.toFixed(2) + "%)" : "LTV 90% 초과로 가입 불가",
+      sgiFee: sgiFactor > 0 ? won(sgiFee) + " (LTV " + pct1(ltv) + " → 계수 " + sgiFactor.toFixed(1) + " · 연 " + sgiRate.toFixed(3) + "%)" : "LTV 90% 초과로 가입 불가",
+      hugLimit: manwon(hugLimit) + " (" + (region === "metro" ? "수도권" : "수도권 외") + " 상한 " + manwon(regionCap) + " · 주택가액 90% − 선순위 " + manwon(Math.max(0, houseVal - senior)) + " 중 작은 금액)",
+      hugOk: hugOk ? "가능" : "불가 — " + hugReasons.join(", "),
+      hfOk: hfOk ? "자격 충족 (전세자금보증 이용자만)" : "불가 — " + hfReasons.join(", "),
+      sgiOk: sgiOk ? "가능" : "불가 — " + sgiReasons.join(", "),
+      support: supportTxt,
+      net: won(hugFinal - supportAmt),
+      table: { html: tbl },
+      note: note
+    });
+  }
+
+  /* ---------------- 74. 2026~2027 다자녀 혜택 ---------------- */
+  function calcMultiChildBenefit(f, r) {
+    var count = Math.round(num(f, "count")) || 1;
+    var youngest = Math.round(num(f, "youngest"));
+    if (youngest < 0 || youngest >= 18) return showError(r, "막내 자녀 만 나이를 0~17세로 입력해 주세요. 18세 미만 자녀가 기준이라 18세 이상이면 계산할 수 없습니다.");
+    var region = val(f, "region") || "seoul";
+    var household = val(f, "household") || "4";
+    var elecBill = Math.max(0, num(f, "elec"));
+    var transit = Math.max(0, num(f, "transit"));
+    var heating = val(f, "heating") || "citygas";
+    var gasUse = val(f, "gas") || "cooking_heating";
+    var carPrice = Math.max(0, num(f, "carPrice"));
+    var carType = val(f, "carType") || "passenger5";
+    var applyCar = checked(f, "applyCar");
+    ok(r);
+
+    var is3 = count >= 3, is2 = count === 2;
+
+    /* 자동차 취득세 */
+    var base = Math.round(carPrice / 1.1);
+    var carRate = (carType === "van" || carType === "truck") ? 0.05 : 0.07;
+    var tax0 = floor10(base * carRate);
+    var carRelief = 0, carPay = tax0, carNote = "1자녀는 감면 대상 아님";
+    if (applyCar && count >= 2 && tax0 > 0) {
+      var smallPassenger = carType === "passenger5";
+      if (is3) {
+        if (smallPassenger) { carRelief = Math.min(tax0, 1400000); carNote = "3자녀 이상 면제 (6인승 이하 140만원 한도)"; }
+        else if (tax0 <= 2000000) { carRelief = tax0; carNote = "3자녀 이상 면제"; }
+        else { carRelief = floor10(tax0 * 0.85); carNote = "3자녀 이상 면제 · 200만원 초과분 15% 최소납부"; }
+      } else {
+        if (smallPassenger) { carRelief = tax0 <= 1400000 ? floor10(tax0 * 0.5) : 700000; carNote = "2자녀 50% 경감 (6인승 이하 70만원 한도)"; }
+        else { carRelief = floor10(tax0 * 0.5); carNote = "2자녀 50% 경감"; }
+      }
+      carPay = tax0 - carRelief;
+    } else if (!applyCar) carNote = "감면 미신청";
+
+    /* 전기요금 */
+    var elecEligible = is3 || household === "5" || youngest < 3;
+    var elecMonth = elecEligible ? Math.min(floor10(elecBill * 0.3), 16000) : 0;
+    var elecYear = elecMonth * 12;
+
+    /* 도시가스·지역난방 */
+    var gasYear = 0, gasTxt = "0원 (3자녀 이상만 대상)";
+    if (is3) {
+      if (heating === "citygas") {
+        if (gasUse === "cooking") { gasYear = 420 * 12; gasTxt = "취사 전용 월 420원 × 12개월"; }
+        else { gasYear = 18000 * 4 + 2470 * 8; gasTxt = "동절기(12~3월) 월 18,000원 × 4 + 그 외 월 2,470원 × 8"; }
+      } else if (heating === "district") { gasYear = 4000 * 12; gasTxt = "지역난방 월 4,000원 × 12개월"; }
+      else gasTxt = "도시가스·지역난방 아님";
+    }
+
+    /* K-패스 */
+    var kRate = is3 ? 0.5 : is2 ? 0.3 : 0;
+    var kMonth = transit > 0 && kRate > 0 ? floor10(transit * kRate) : 0;
+    var kYear = kMonth * 12;
+
+    var recurring = elecYear + gasYear + kYear;
+    var firstYear = carRelief + recurring;
+
+    var childTax = count === 1 ? 250000 : count === 2 ? 550000 : 550000 + (count - 2) * 400000;
+    var highway = is3 ? "주말·공휴일 20%" : is2 ? "주말·공휴일 10%" : "해당 없음";
+    var sewer;
+    if (region === "seoul") sewer = count >= 2 ? "서울 하수도 30% 감면 (2026.3 납기분부터)" : "해당 없음";
+    else if (region === "incheon") sewer = is3 ? "인천 하수도 20% 감면" : is2 ? "인천 하수도 10% 감면" : "해당 없음";
+    else sewer = "지자체별 상이 (주민센터 확인)";
+    var special = count >= 2 ? "가능 (미성년 자녀 2명 이상)" : "해당 없음 (2명 이상)";
+    var daycare = count >= 2 ? "2자녀 이상 우선입소 1순위" + (youngest < 6 ? " · 막내가 어린이집 연령(만 0~5세)" : "") : "해당 없음 (2명 이상)";
+
+    var benefits = [];
+    if (carRelief > 0) benefits.push("자동차 취득세");
+    if (elecEligible) benefits.push("전기요금");
+    if (gasYear > 0) benefits.push(heating === "district" ? "지역난방" : "도시가스");
+    if (kYear > 0) benefits.push("K-패스");
+    if (count >= 2) benefits.push("고속도로");
+    if ((region === "seoul" || region === "incheon") && count >= 2) benefits.push("하수도");
+    if (count >= 2) benefits.push("특별공급");
+    if (count >= 2) benefits.push("어린이집 우선입소");
+    if (is3) benefits.push("개별소비세");
+    if (is3) benefits.push("국민연금 크레딧");
+    benefits.push("자녀세액공제");
+
+    var tbl = '<table><thead><tr><th>혜택</th><th>금액·요건</th><th>신청처</th></tr></thead><tbody>';
+    tbl += "<tr><td>자동차 취득세</td><td>" + (carRelief > 0 ? "감면 " + fmt(carRelief) + "원 · 납부 " + fmt(carPay) + "원 (" + carNote + ")" : carNote + " · 산출 " + fmt(tax0) + "원") + "</td><td>시·군·구 차량등록</td></tr>";
+    tbl += "<tr><td>전기요금</td><td>" + (elecEligible ? "월 " + fmt(elecMonth) + "원 · 연 " + fmt(elecYear) + "원 (30%, 월 1.6만원 한도)" : "대상 아님 (3자녀·5인 가구·36개월 미만 영아)") + "</td><td>한전ON·123</td></tr>";
+    tbl += "<tr><td>도시가스·지역난방</td><td>" + gasTxt + (gasYear > 0 ? " = 연 " + fmt(gasYear) + "원" : "") + "</td><td>도시가스사·난방사업자</td></tr>";
+    tbl += "<tr><td>K-패스</td><td>" + (kRate > 0 ? (is3 ? "3자녀 50%" : "2자녀 30%") + " · 월 " + fmt(kMonth) + "원 · 연 " + fmt(kYear) + "원" : "2자녀 이상 대상") + "</td><td>K-패스 앱</td></tr>";
+    tbl += "<tr><td>고속도로 통행료</td><td>" + highway + " (주말·공휴일, 재정고속도로, 2029.8.21까지)</td><td>하이패스 홈페이지</td></tr>";
+    tbl += "<tr><td>하수도 요금</td><td>" + sewer + "</td><td>상수도사업본부·주민센터</td></tr>";
+    tbl += "<tr><td>다자녀 특별공급</td><td>" + special + "</td><td>청약홈</td></tr>";
+    tbl += "<tr><td>자녀세액공제</td><td>" + fmt(childTax) + "원 (연말정산, 만 9세 이상 자녀)</td><td>국세청</td></tr>";
+    tbl += "<tr><td>개별소비세</td><td>" + (is3 ? "신차 출고 시 300만원 한도 면제" : "3자녀 이상 대상") + "</td><td>차량 구매처·세무서</td></tr>";
+    tbl += "</tbody></table>";
+
+    var sub = "연간 반복 " + won(recurring) + " + 자동차 취득세 1회 " + won(carRelief) + " (" + count + "자녀 · 막내 " + youngest + "세)";
+    var note = "18세 미만 " + count + "자녀, 막내 만 " + youngest + "세 기준입니다. ";
+    if (tax0 > 0) note += "자동차 과세표준 " + won(base) + "(부가세 포함 " + won(carPrice) + " ÷ 1.1), 세율 " + Math.round(carRate * 100) + "% → 산출 취득세 " + won(tax0) + "에서 " + won(carRelief) + "을 감면해 " + won(carPay) + "을 냅니다. ";
+    if (elecEligible) note += "전기요금은 " + (is3 ? "3자녀 이상" : household === "5" ? "5인 이상 가구" : "36개월 미만 영아") + " 요건으로 월 " + won(elecMonth) + "(" + won(elecBill) + "의 30%, 월 1.6만원 한도)입니다. ";
+    if (gasYear > 0) note += "도시가스·지역난방은 " + gasTxt + "로 연 " + won(gasYear) + "입니다. ";
+    if (kRate > 0) note += "K-패스는 월 대중교통비 " + won(transit) + "의 " + Math.round(kRate * 100) + "%로 월 " + won(kMonth) + "입니다(월 15회 이상 이용). ";
+    note += "자녀세액공제 " + won(childTax) + "은 위 절감액 합계에 넣지 않았습니다(연말정산에서 결정세액 한도 내 공제). ";
+    note += "혜택은 자동 적용되지 않으므로 한전·도시가스사·지자체·청약홈에 따로 신청해야 하고, 지자체 조례·예산에 따라 달라질 수 있습니다.";
+
+    paint(r, {
+      total: fmt(firstYear),
+      sub: sub,
+      family: count + "명 (18세 미만) · 막내 " + youngest + "세",
+      count: benefits.length + "개 — " + benefits.join(", "),
+      car: carRelief > 0 ? "감면 " + won(carRelief) + " · 납부 " + won(carPay) + " (" + carNote + ")" : carNote + " · 산출 " + won(tax0),
+      elecMonth: elecEligible ? won(elecMonth) + " (" + won(elecBill) + "의 30%, 한도 16,000원)" : "대상 아님",
+      elecYear: won(elecYear),
+      gasYear: gasYear > 0 ? won(gasYear) + " (" + gasTxt + ")" : gasTxt,
+      kpassMonth: kRate > 0 && transit > 0 ? won(kMonth) + " (" + Math.round(kRate * 100) + "%)" : (kRate > 0 ? "대중교통비를 입력하세요" : "2자녀 이상 대상"),
+      kpassYear: won(kYear),
+      recurring: won(recurring),
+      childTax: won(childTax) + " (" + count + "자녀 · 만 9세 이상 기준)",
+      highway: highway,
+      sewer: sewer,
+      special: special,
+      daycare: daycare,
+      table: { html: tbl },
+      note: note
+    });
+  }
+
+  /* ---------------- 75. 자영업자 건강보험·국민연금 비교 ---------------- */
+  function calcSelfEmployedInsurance(f, r) {
+    var income = Math.max(0, num(f, "income"));
+    var property = Math.max(0, num(f, "property"));
+    var deposit = Math.max(0, num(f, "deposit"));
+    var rent = Math.max(0, num(f, "rent"));
+    if (income <= 0 && property <= 0 && deposit <= 0 && rent <= 0) return showError(r, "사업소득금액이나 재산을 하나 이상 입력해 주세요.");
+    ok(r);
+    var avgWage = Math.max(0, num(f, "avgWage"));
+    var yellowPay = Math.max(0, num(f, "yellow"));
+    var hasCar = checked(f, "car");
+
+    /* 지역가입 */
+    var incomeMonth = income / 12;
+    var incomePrem = floor10(incomeMonth * 0.0719);
+    var propBase = Math.max(0, property + (deposit + rent * 40) * 0.3 - 100000000);
+    var g = propBase > 0 ? nhisGrade(propBase / 10000) : { grade: 0, score: 0 };
+    var propPrem = floor10(g.score * 211.5);
+    var rawHealth = incomePrem + propPrem;
+    var healthLocal = Math.min(Math.max(rawHealth, 20160), 4591740);
+    var careLocal = floor10(healthLocal * 0.9448 / 7.19);
+    var pBaseLocal = Math.min(Math.max(Math.floor(income / 12 / 1000) * 1000, 410000), 6590000);
+    var pensionLocal = floor10(pBaseLocal * 0.095);
+    var localTotal = healthLocal + careLocal + pensionLocal;
+
+    /* 임의계속 (건강보험) */
+    var basicHealth = floor10(avgWage * 0.0719 * 0.5);
+    var extraHealth = floor10(Math.max(0, income - 20000000) / 12 * 0.0719);
+    var healthCont = basicHealth + extraHealth;
+    var careCont = floor10(healthCont * 0.9448 / 7.19);
+    var pensionCont = pensionLocal;
+    var contTotal = healthCont + careCont + pensionCont;
+
+    /* 직장가입 (대표) */
+    var wageMonth = Math.floor(income / 12 / 1000) * 1000;
+    var healthTotalW = Math.min(Math.max(Math.floor(wageMonth * 0.0719), 20160), 9183480);
+    var healthMine = Math.floor(healthTotalW / 2);
+    var careMine = floor10(healthMine * 0.9448 / 7.19);
+    var pBaseWork = Math.min(Math.max(wageMonth, 410000), 6590000);
+    var pensionMine = floor10(pBaseWork * 0.0475);
+    var pensionBoss = floor10(pBaseWork * 0.0475);
+    var workMine = healthMine + careMine + pensionMine;
+    var workTotal = workMine + healthMine + careMine + pensionBoss;
+
+    var diffCont = contTotal - localTotal;
+    var diffWork = workTotal - localTotal;
+    var cheapest = "지역가입";
+    var minVal = localTotal;
+    if (contTotal < minVal) { minVal = contTotal; cheapest = "임의계속"; }
+    if (workTotal < minVal) { minVal = workTotal; cheapest = "직장가입(본인+사업주)"; }
+    var cheapestTxt = cheapest + " — 월 " + won(minVal) + (minVal === localTotal ? " (지역가입 기준)" : " (지역가입 대비 " + won(localTotal - minVal) + " 적음)");
+
+    var brackets = [[14000000, 0.06], [50000000, 0.15], [88000000, 0.24], [150000000, 0.35], [300000000, 0.38], [500000000, 0.40], [1000000000, 0.42], [Infinity, 0.45]];
+    var marginal = 0.45;
+    for (var i = 0; i < brackets.length; i++) { if (income <= brackets[i][0]) { marginal = brackets[i][1]; break; } }
+    var marginalWithLocal = marginal * 1.1;
+
+    var yellowLimit = income <= 40000000 ? 6000000 : income <= 60000000 ? 5000000 : income <= 100000000 ? 4000000 : 2000000;
+    var yellowDeduct = Math.min(yellowPay, yellowLimit);
+    var yellowSave = Math.round(yellowDeduct * marginalWithLocal);
+    var annualHealth = (healthLocal + careLocal) * 12;
+    var healthSave = Math.round(annualHealth * marginalWithLocal);
+    var annualPension = pensionLocal * 12;
+    var pensionSave = Math.round(annualPension * marginalWithLocal);
+    var totalSave = yellowSave + healthSave + pensionSave;
+
+    var tbl = '<table><thead><tr><th>항목</th><th>지역가입</th><th>임의계속</th><th>직장가입</th></tr></thead><tbody>';
+    tbl += '<tr><td>건강보험료</td><td>' + fmt(healthLocal) + '</td><td>' + fmt(healthCont) + '</td><td>' + fmt(healthMine) + '</td></tr>';
+    tbl += '<tr><td>장기요양</td><td>' + fmt(careLocal) + '</td><td>' + fmt(careCont) + '</td><td>' + fmt(careMine) + '</td></tr>';
+    tbl += '<tr><td>국민연금</td><td>' + fmt(pensionLocal) + '</td><td>' + fmt(pensionCont) + '</td><td>' + fmt(pensionMine) + '</td></tr>';
+    tbl += '<tr style="font-weight:700"><td>월 합계</td><td>' + fmt(localTotal) + '</td><td>' + fmt(contTotal) + '</td><td>' + fmt(workTotal) + ' (본인 ' + fmt(workMine) + ')</td></tr>';
+    tbl += '</tbody></table>';
+
+    var note = "2026년 건강보험료율 7.19%, 장기요양보험료율 0.9448%(건보료의 13.14%), 재산 점수당 211.5원, 국민연금 9.5%로 계산했습니다. ";
+    note += "지역가입: 소득월액 " + won(incomeMonth) + " × 7.19% = " + won(incomePrem) + (g.score ? " + 재산 " + g.grade + "등급 " + fmt(g.score) + "점 × 211.5원 = " + won(propPrem) : " · 재산 공제 후 0원") + " → 건강보험료 " + won(healthLocal) + "(월 20,160~4,591,740원 범위), 장기요양 " + won(careLocal) + ", 국민연금 기준소득월액 " + won(pBaseLocal) + " × 9.5% = " + won(pensionLocal) + "입니다. ";
+    note += "임의계속: 평균 보수월액 " + won(avgWage) + " × 7.19% × 50% = " + won(basicHealth) + (extraHealth > 0 ? " + 보수 외 소득 2,000만원 초과분(" + won(income - 20000000) + ") ÷ 12 × 7.19% = " + won(extraHealth) : " · 보수 외 소득 2,000만원 초과분 없음") + " → 장기요양 " + won(careCont) + ", 국민연금은 지역가입과 같이 " + won(pensionCont) + "입니다(최대 36개월, 퇴직 전 18개월 중 직장가입 1년 이상·첫 고지 납부기한 2개월 내 신청). ";
+    note += "직장가입: 대표 보수월액 " + won(wageMonth) + "(사업소득 ÷ 12)으로 건강보험 본인 몫 " + won(healthMine) + ", 장기요양 " + won(careMine) + ", 국민연금 본인 몫 " + won(pensionMine) + "이고, 사업주 몫을 더하면 월 " + won(workTotal) + "입니다(직원 1명 이상 고용 필요). ";
+    note += "한계세율 " + Math.round(marginal * 100) + "%(지방소득세 포함 " + pct1(marginalWithLocal * 100) + ") 기준으로 노란우산 공제 " + won(yellowDeduct) + " → " + won(yellowSave) + ", 지역 건보료 필요경비 (" + won(healthLocal + careLocal) + " × 12) → " + won(healthSave) + ", 국민연금 소득공제 → " + won(pensionSave) + "입니다. ";
+    if (hasCar) note += "자동차는 2024년 2월분부터 지역 건보료 부과가 폐지되어 0원입니다. ";
+    note += "경감(노인·장애인·한부모·농어촌 22% 등)과 소득·재산 조정, 사업장 정산은 반영하지 않았으므로 실제 고지액은 공단(1577-1000)·국민연금공단(1355)에서 확인하세요.";
+
+    paint(r, {
+      total: fmt(localTotal),
+      sub: "건강 " + won(healthLocal) + " + 장기요양 " + won(careLocal) + " + 국민연금 " + won(pensionLocal) + " · 연 " + manwon(localTotal * 12),
+      incomePrem: won(incomePrem) + " (" + won(incomeMonth) + " × 7.19%)",
+      propertyPrem: g.score ? won(propPrem) + " (" + g.grade + "등급 " + fmt(g.score) + "점 × 211.5원)" : "0원 (공제 후 재산 없음)",
+      healthLocal: won(healthLocal),
+      careLocal: won(careLocal) + " (건보료의 13.14%)",
+      pensionLocal: won(pensionLocal) + " (기준소득월액 " + won(pBaseLocal) + " × 9.5%)",
+      contTotal: won(contTotal) + " (건강 " + won(healthCont) + " + 장기요양 " + won(careCont) + " + 연금 " + won(pensionCont) + ")",
+      workTotal: won(workTotal) + " (건강 " + won(healthMine) + " + 장기요양 " + won(careMine) + " + 연금 " + won(pensionMine) + " × 2)",
+      workMine: won(workMine) + " (본인 몫)",
+      diffCont: diffCont === 0 ? "0원" : (diffCont < 0 ? won(-diffCont) + " 적음" : won(diffCont) + " 많음"),
+      diffWork: diffWork === 0 ? "0원" : (diffWork < 0 ? won(-diffWork) + " 적음" : won(diffWork) + " 많음"),
+      cheapest: cheapestTxt,
+      car: hasCar ? "0원 (2024.2분기부터 자동차 부과 폐지)" : "자동차 없음",
+      marginal: Math.round(marginal * 100) + "% (지방소득세 포함 " + pct1(marginalWithLocal * 100) + ")",
+      yellowLimit: "연 " + manwon(yellowLimit) + " (사업소득금액 " + manwon(income) + " 기준)",
+      yellowSave: won(yellowSave) + " (공제 " + won(yellowDeduct) + " × " + pct1(marginalWithLocal * 100) + ")",
+      healthSave: won(healthSave) + " (연 건보료 " + won(annualHealth) + " × " + pct1(marginalWithLocal * 100) + ")",
+      pensionSave: won(pensionSave) + " (연 국민연금 " + won(annualPension) + " × " + pct1(marginalWithLocal * 100) + ")",
+      totalSave: won(totalSave),
+      table: { html: tbl },
+      note: note
+    });
+  }
+
+  /* ---------------- 76. 영유아·초등 건강검진·예방접종 일정 ---------------- */
+  var KC_TODAY = new Date(2026, 11, 21);
+  var KC_CHECKUPS = [
+    { name: "1차 영유아 건강검진", rule: "생후 14~35일", d0: 13, d1: 34 },
+    { name: "2차 영유아 건강검진", rule: "생후 4~6개월", m0: 4, m1: 6 },
+    { name: "3차 영유아 건강검진", rule: "생후 9~12개월", m0: 9, m1: 12 },
+    { name: "4차 영유아 건강검진", rule: "생후 18~24개월", m0: 18, m1: 24 },
+    { name: "5차 영유아 건강검진", rule: "생후 30~36개월", m0: 30, m1: 36 },
+    { name: "6차 영유아 건강검진", rule: "생후 42~48개월", m0: 42, m1: 48 },
+    { name: "7차 영유아 건강검진", rule: "생후 54~60개월", m0: 54, m1: 60 },
+    { name: "8차 영유아 건강검진", rule: "생후 66~71개월", m0: 66, m1: 71 }
+  ];
+  var KC_ORAL = [
+    { name: "구강검진 1차", rule: "생후 18~29개월", m0: 18, m1: 29 },
+    { name: "구강검진 2차", rule: "생후 30~41개월", m0: 30, m1: 41 },
+    { name: "구강검진 3차", rule: "생후 42~53개월", m0: 42, m1: 53 },
+    { name: "구강검진 4차", rule: "생후 54~65개월", m0: 54, m1: 65 }
+  ];
+  var KC_VACCINES = [
+    { name: "BCG(결핵) 피내용", rule: "출생 후 4주 이내", d0: 0, d1: 27 },
+    { name: "B형간염 1차", rule: "출생 직후", m0: 0, m1: 0 },
+    { name: "B형간염 2차", rule: "생후 1개월", m0: 1, m1: 1 },
+    { name: "B형간염 3차", rule: "생후 6개월", m0: 6, m1: 6 },
+    { name: "DTaP 1차", rule: "생후 2개월", m0: 2, m1: 2 },
+    { name: "DTaP 2차", rule: "생후 4개월", m0: 4, m1: 4 },
+    { name: "DTaP 3차", rule: "생후 6개월(6~18개월 가능)", m0: 6, m1: 6 },
+    { name: "DTaP 4차", rule: "생후 15~18개월", m0: 15, m1: 18 },
+    { name: "DTaP 5차", rule: "4~6세", m0: 48, m1: 83 },
+    { name: "IPV(폴리오) 1차", rule: "생후 2개월", m0: 2, m1: 2 },
+    { name: "IPV(폴리오) 2차", rule: "생후 4개월", m0: 4, m1: 4 },
+    { name: "IPV(폴리오) 3차", rule: "생후 6~18개월", m0: 6, m1: 18 },
+    { name: "IPV(폴리오) 4차", rule: "4~6세", m0: 48, m1: 83 },
+    { name: "Hib 1차", rule: "생후 2개월", m0: 2, m1: 2 },
+    { name: "Hib 2차", rule: "생후 4개월", m0: 4, m1: 4 },
+    { name: "Hib 3차", rule: "생후 6개월", m0: 6, m1: 6 },
+    { name: "Hib 4차", rule: "생후 12~15개월", m0: 12, m1: 15 },
+    { name: "PCV(폐렴구균) 1차", rule: "생후 2개월", m0: 2, m1: 2 },
+    { name: "PCV(폐렴구균) 2차", rule: "생후 4개월", m0: 4, m1: 4 },
+    { name: "PCV(폐렴구균) 3차", rule: "생후 6개월", m0: 6, m1: 6 },
+    { name: "PCV(폐렴구균) 4차", rule: "생후 12~15개월", m0: 12, m1: 15 },
+    { name: "로타바이러스 1차", rule: "생후 2개월(14주 6일 이내)", m0: 2, m1: 2 },
+    { name: "로타바이러스 2차", rule: "생후 4개월(RV1 완료)", m0: 4, m1: 4 },
+    { name: "로타바이러스 3차", rule: "생후 6개월(RV5)", m0: 6, m1: 6 },
+    { name: "MMR 1차", rule: "생후 12~15개월", m0: 12, m1: 15 },
+    { name: "MMR 2차", rule: "4~6세", m0: 48, m1: 83 },
+    { name: "수두 1차", rule: "생후 12~15개월", m0: 12, m1: 15 },
+    { name: "A형간염 1차", rule: "생후 12~23개월", m0: 12, m1: 23 },
+    { name: "A형간염 2차", rule: "1차 후 6~12개월(24~35개월)", m0: 18, m1: 35 },
+    { name: "일본뇌염(불활성화) 1차", rule: "생후 12~23개월", m0: 12, m1: 23 },
+    { name: "일본뇌염(불활성화) 2차", rule: "1차 후 1개월(12~23개월)", m0: 13, m1: 23 },
+    { name: "일본뇌염(불활성화) 3차", rule: "생후 24~35개월", m0: 24, m1: 35 },
+    { name: "일본뇌염(불활성화) 4차", rule: "6세", m0: 72, m1: 83 },
+    { name: "일본뇌염(불활성화) 5차", rule: "12세", m0: 144, m1: 155 },
+    { name: "Tdap", rule: "11~12세", m0: 132, m1: 155 },
+    { name: "HPV", rule: "12~17세 여성 · 12세 남성(2014년생)", m0: 144, m1: 215 },
+    { name: "인플루엔자", rule: "생후 6개월~14세 매년 (2026~2027절기)", fixed: true }
+  ];
+
+  function kcAddDays(d, n) { return new Date(d.getTime() + n * 86400000); }
+  function kcYmd(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  function kcWin(birth, item) {
+    if (item.fixed) {
+      var by = birth.getFullYear(), bm = birth.getMonth() + 1, bd = birth.getDate();
+      var okFixed = (by > 2012 || (by === 2012 && bm >= 1 && bd >= 1)) && (by < 2026 || (by === 2026 && (bm < 8 || (bm === 8 && bd <= 31))));
+      if (!okFixed) return null;
+      return { s: new Date(2026, 8, 21), e: new Date(2027, 3, 30) };
+    }
+    if (item.d0 !== undefined) return { s: kcAddDays(birth, item.d0), e: kcAddDays(birth, item.d1) };
+    return { s: addMonths(birth, item.m0), e: kcAddDays(addMonths(birth, item.m1 + 1), -1) };
+  }
+  function kcStatus(w, today) {
+    if (!w) return { label: "대상 아님" };
+    var dEnd = dayDiff(today, w.e);
+    if (dEnd < 0) return { label: "지남" };
+    var dStart = dayDiff(today, w.s);
+    if (dStart <= 0) return { label: "진행 중 · D-" + dEnd };
+    return { label: "예정 · D-" + dStart };
+  }
+
+  function calcKidsCheckup(f, r) {
+    var birth = D(val(f, "birth"));
+    if (!birth) return showError(r, "아이 생년월일을 입력해 주세요.");
+    if (birth > KC_TODAY) return showError(r, "생년월일이 오늘(2026-12-21)보다 뒤입니다. 생년월일을 확인해 주세요.");
+    if (birth.getFullYear() < 2008) return showError(r, "영유아·초등 검진은 2008년 이후 출생아부터 확인할 수 있습니다.");
+    ok(r);
+    var today = KC_TODAY;
+    var totalMonths = (today.getFullYear() - birth.getFullYear()) * 12 + (today.getMonth() - birth.getMonth()) - (today.getDate() < birth.getDate() ? 1 : 0);
+    var ageTxt = "만 " + Math.floor(totalMonths / 12) + "세 " + (totalMonths % 12) + "개월 (생후 " + totalMonths + "개월)";
+
+    /* 검진 목록 */
+    var cRows = [], oralRows = [];
+    var passed = 0, ongoing = [], upcoming = [];
+    KC_CHECKUPS.forEach(function (item) { item.w = kcWin(birth, item); item.st = kcStatus(item.w, today); cRows.push(item);
+      if (item.st.label === "지남") passed++; else if (item.st.label.indexOf("진행 중") === 0) ongoing.push(item); else upcoming.push(item); });
+    KC_ORAL.forEach(function (item) { item.w = kcWin(birth, item); item.st = kcStatus(item.w, today); oralRows.push(item); });
+
+    var ongoingCheckup = ongoing.length ? ongoing[0] : null;
+    var nextCheckup = upcoming.length ? upcoming[0] : null;
+    var ongoingOral = null, nextOral = null;
+    oralRows.forEach(function (item) {
+      if (!ongoingOral && item.st.label.indexOf("진행 중") === 0) ongoingOral = item;
+      if (!nextOral && item.st.label.indexOf("예정") === 0) nextOral = item;
+    });
+
+    var total, unit;
+    if (ongoingCheckup) {
+      total = "D-" + dayDiff(today, ongoingCheckup.w.e);
+      unit = ongoingCheckup.name.replace(" 영유아 건강검진", " 검진") + " 마감까지";
+    } else if (nextCheckup) {
+      total = "D-" + dayDiff(today, nextCheckup.w.s);
+      unit = nextCheckup.name.replace(" 영유아 건강검진", " 검진") + " 시작까지";
+    } else {
+      total = "검진 종료";
+      unit = "영유아 8회 완료";
+    }
+
+    var currentTxt, nextTxt, sub;
+    if (ongoingCheckup) {
+      currentTxt = ongoingCheckup.name + " (" + kcYmd(ongoingCheckup.w.s) + " ~ " + kcYmd(ongoingCheckup.w.e) + " · 마감까지 " + dayDiff(today, ongoingCheckup.w.e) + "일)";
+      sub = "지금 받을 검진: " + ongoingCheckup.name + " (" + kcYmd(ongoingCheckup.w.s) + " ~ " + kcYmd(ongoingCheckup.w.e) + ")";
+    } else if (nextCheckup) {
+      currentTxt = "지금 진행 중인 영유아 검진 없음";
+      sub = "다음 검진: " + nextCheckup.name + " (" + kcYmd(nextCheckup.w.s) + " 시작)";
+    } else {
+      currentTxt = "영유아 검진 8회 종료";
+      sub = "영유아 검진 8회가 모두 끝났습니다. 초등 학생건강검진을 확인하세요.";
+    }
+    if (ongoingOral) sub += " · 구강검진 " + ongoingOral.name.replace("구강검진 ", "") + " 진행 중(" + kcYmd(ongoingOral.w.e) + "까지)";
+    nextTxt = nextCheckup ? nextCheckup.name + " (" + kcYmd(nextCheckup.w.s) + " 시작 · D-" + dayDiff(today, nextCheckup.w.s) + ")" : "다음 영유아 검진 없음 (8회 종료)";
+    var oralTxt;
+    if (ongoingOral) oralTxt = ongoingOral.name + " 진행 중 (" + kcYmd(ongoingOral.w.s) + " ~ " + kcYmd(ongoingOral.w.e) + " · D-" + dayDiff(today, ongoingOral.w.e) + ")";
+    else if (nextOral) oralTxt = nextOral.name + " 예정 (" + kcYmd(nextOral.w.s) + " 시작 · D-" + dayDiff(today, nextOral.w.s) + ")";
+    else oralTxt = "구강검진 4회 종료";
+    var progress = passed + "회 지남" + (ongoing.length ? " · " + ongoing[0].name.replace(" 영유아 건강검진", " 검진") + " 진행 중" : "") + " · " + upcoming.length + "회 예정";
+
+    var enterYear = birth.getFullYear() + 7;
+    var schoolTxt = enterYear + "년 3월 (초1)";
+    var g1 = enterYear + "년 (초1 일반검진 + 구강검진)";
+    var g4 = (enterYear + 3) + "년 (초4 일반검진 + 구강검진)";
+    var elemOral = "매 학년도 초1~6학년 (일반검진은 초1·4학년)";
+
+    /* 예방접종 */
+    var vRows = [], nextStart = null, nextNames = [], missed = 0;
+    KC_VACCINES.forEach(function (item) {
+      var w = kcWin(birth, item);
+      var st = kcStatus(w, today);
+      vRows.push({ item: item, w: w, st: st });
+      if (st.label === "지남") missed++;
+      if (w && dayDiff(today, w.s) > 0) {
+        if (!nextStart || w.s < nextStart) { nextStart = w.s; nextNames = [item.name]; }
+        else if (w.s.getTime() === nextStart.getTime()) nextNames.push(item.name);
+      }
+    });
+    var nextVaccineTxt = nextStart ? nextNames.join(" · ") + " — " + kcYmd(nextStart) + " 시작 (D-" + dayDiff(today, nextStart) + ")" : "예정된 예방접종 없음";
+    var missedTxt = missed + "개 항목 (예방접종도우미 기록 확인)";
+
+    var tbl = '<table><thead><tr><th>구분</th><th>기간</th><th>날짜</th><th>상태</th></tr></thead><tbody>';
+    cRows.concat(oralRows).forEach(function (item) {
+      var hl = item.st.label.indexOf("진행 중") === 0 ? ' style="background:rgba(255,255,255,.07)"' : "";
+      tbl += "<tr" + hl + "><td>" + item.name + "</td><td>" + item.rule + "</td><td>" + kcYmd(item.w.s) + " ~ " + kcYmd(item.w.e) + "</td><td>" + item.st.label + "</td></tr>";
+    });
+    tbl += '</tbody></table><table><thead><tr><th>예방접종</th><th>표준 시기</th><th>날짜</th><th>상태</th></tr></thead><tbody>';
+    vRows.forEach(function (v) {
+      var hl = v.st.label.indexOf("진행 중") === 0 ? ' style="background:rgba(255,255,255,.07)"' : "";
+      tbl += "<tr" + hl + "><td>" + v.item.name + "</td><td>" + v.item.rule + "</td><td>" + (v.w ? kcYmd(v.w.s) + " ~ " + kcYmd(v.w.e) : "—") + "</td><td>" + v.st.label + "</td></tr>";
+    });
+    tbl += "</tbody></table>";
+
+    var note = kcYmd(birth) + "생 기준으로 2026년 12월 21일 현재 받을 수 있는 영유아 건강검진 1~8차와 구강검진 1~4차, 국가예방접종 표준 일정을 날짜로 바꾼 것입니다. ";
+    note += "검진 기간은 「건강검진 실시기준」(보건복지부고시 제2026-6호) 별표 3에 따라 'M개월이 되는 날부터 M개월이 끝나는 날((M+1)개월이 되는 날의 전날)'까지로 계산했고, 1차는 태어난 날을 1일째로 세어 14~35일째까지입니다. ";
+    note += "달 끝 생일·윤년 등 일부 경우 공단 조회와 하루 차이가 날 수 있으니 예약 전에 국민건강보험공단(1577-1000) 영유아 검진일자 조회를 따르세요. ";
+    note += "초등 입학은 출생연도 + 7년 3월 기준이고, 학생건강검진은 일반검진 초1·4학년, 구강검진 초등 전 학년이 대상입니다(2027.3.1부터 공단 위탁 전국 시행). ";
+    note += "예방접종은 질병관리청 고시 제2026-8호 표준접종시기 기준이며, 접종 시기가 지연되면 횟수·간격이 달라질 수 있어 예진의사와 상담해야 합니다. HPV는 12~17세 여성과 12세 남성(2014년생, 2026년 기준)이 무료이고, 인플루엔자는 2026~2027절기 생후 6개월~14세(2012.1.1~2026.8.31 출생)가 2026.9.21~2027.4.30 무료 접종 대상입니다.";
+
+    paint(r, {
+      total: total,
+      unit: unit,
+      sub: sub,
+      age: kcYmd(birth) + " · " + ageTxt,
+      current: currentTxt,
+      next: nextTxt,
+      oral: oralTxt,
+      progress: progress,
+      school: schoolTxt,
+      g1: g1,
+      g4: g4,
+      elementaryOral: elemOral,
+      nextVaccine: nextVaccineTxt,
+      missedVaccine: missedTxt,
+      table: { html: tbl },
+      note: note
+    });
+  }
+
   var CALCS = {
     severance: calcSeverance,
     unemployment: calcUnemployment,
@@ -6479,7 +7022,11 @@
     "severance-tax": calcSeveranceTax,
     "edu-tax-credit": calcEduTaxCredit,
     "stock-fee-tax": calcStockFeeTax,
-    "car-maintenance-cost": calcCarMaintenanceCost
+    "car-maintenance-cost": calcCarMaintenanceCost,
+    "jeonse-guarantee": calcJeonseGuarantee,
+    "multi-child-benefit": calcMultiChildBenefit,
+    "self-employed-insurance": calcSelfEmployedInsurance,
+    "kids-checkup": calcKidsCheckup
   };
 
   function bind() {
