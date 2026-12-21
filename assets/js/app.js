@@ -6566,28 +6566,209 @@
       });
     }
 
-    /* 홈 탭 */
+    /* 홈 탭 + 계산기 검색 */
     var tabs = $$("[data-tab]");
     if (tabs.length) {
-      var activate = function (name) {
+      var calcSection = $("#calculators");
+      var searchInput = $("#calc-search-input");
+      var searchPanel = $("#calc-search-panel");
+      var searchGrid = $("#calc-search-grid");
+      var searchEmpty = $("#calc-search-empty");
+      var searchEmptyText = $("#calc-search-empty-text");
+      var searchStatus = $("#calc-search-status");
+      var searchClear = $("[data-search-clear]");
+      var searchReset = $("[data-search-reset]");
+      var searchChips = $$("[data-search-chip]");
+      var CAT_LABEL = { worker: "직장인·육아", seller: "사장님·N잡러", life: "생활·금융" };
+      var CHO = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
+
+      function escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, function (ch) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch];
+        });
+      }
+      /* 띄어쓰기·문장부호를 무시한 비교용 문자열 */
+      function normSearch(s) {
+        return String(s || "").toLowerCase().replace(/[\s\u00a0·.\-_,()\/\[\]{}"'“”‘’~!?%]+/g, "");
+      }
+      function choseong(s) {
+        var t = normSearch(s), out = "";
+        for (var i = 0; i < t.length; i++) {
+          var code = t.charCodeAt(i);
+          if (code >= 0xac00 && code <= 0xd7a3) out += CHO.charAt(Math.floor((code - 0xac00) / 588));
+          else out += t.charAt(i);
+        }
+        return out;
+      }
+      function isChoseong(q) { return /^[ㄱ-ㅎ]+$/.test(q); }
+
+      var cardData = $$("[data-panel] .card", calcSection).map(function (node, i) {
+        var h3 = node.querySelector("h3");
+        var title = h3 ? h3.textContent : "";
+        return {
+          node: node,
+          order: i,
+          cat: node.getAttribute("data-cat") || "",
+          titleNorm: normSearch(title),
+          hay: normSearch(node.getAttribute("data-search") || title),
+          cho: choseong(title)
+        };
+      });
+      var totalCards = cardData.length;
+      var activeTab = "worker";
+      var searchScope = null;
+      var searching = false;
+
+      function matchScore(card, raw, q) {
+        if (isChoseong(q)) {
+          var ci = card.cho.indexOf(q);
+          return ci === -1 ? 0 : 95 - Math.min(ci, 30);
+        }
+        var ti = card.titleNorm.indexOf(q);
+        if (ti !== -1) return 120 - Math.min(ti, 40);
+        var hi = card.hay.indexOf(q);
+        if (hi !== -1) return 70 - Math.min(hi, 30);
+        var tokens = raw.split(/\s+/).map(normSearch).filter(Boolean);
+        if (tokens.length > 1) {
+          var all = true, bonus = 0;
+          tokens.forEach(function (tk) {
+            var a = card.titleNorm.indexOf(tk);
+            if (a !== -1) bonus += 12 - Math.min(a, 10);
+            else if (card.hay.indexOf(tk) === -1) all = false;
+          });
+          if (all) return 40 + bonus;
+        }
+        return 0;
+      }
+
+      function syncTabs() {
         tabs.forEach(function (t) {
-          var on = t.getAttribute("data-tab") === name;
+          var name = t.getAttribute("data-tab");
+          var on = searching ? searchScope === name : activeTab === name;
           t.classList.toggle("is-active", on);
           t.setAttribute("aria-selected", on ? "true" : "false");
         });
-        $$("[data-panel]").forEach(function (p) {
-          p.classList.toggle("is-active", p.getAttribute("data-panel") === name);
+        $$("[data-panel]", calcSection).forEach(function (p) {
+          p.classList.toggle("is-active", !searching && p.getAttribute("data-panel") === activeTab);
         });
-      };
+      }
+
+      function setStatus(count, raw) {
+        if (!searchStatus) return;
+        if (!raw) { searchStatus.textContent = "전체 " + totalCards + "개 계산기"; return; }
+        var scope = searchScope && CAT_LABEL[searchScope] ? " · " + CAT_LABEL[searchScope] : "";
+        if (count === 0) searchStatus.textContent = "‘" + raw + "’ 검색 결과 0개" + scope;
+        else searchStatus.innerHTML = "‘" + escapeHtml(raw) + "’ 검색 결과 <strong>" + count + "개</strong>" + scope;
+      }
+
+      function renderSearch(raw) {
+        var q = normSearch(raw);
+        if (!q) { endSearch(); return; }
+        searching = true;
+        calcSection.classList.add("is-searching");
+        searchPanel.hidden = false;
+        var matches = [];
+        cardData.forEach(function (card) {
+          if (searchScope && card.cat !== searchScope) return;
+          var sc = matchScore(card, raw, q);
+          if (sc > 0) matches.push({ card: card, score: sc, order: card.order });
+        });
+        matches.sort(function (a, b) { return b.score - a.score || a.order - b.order; });
+        var frag = document.createDocumentFragment();
+        matches.forEach(function (m) {
+          var clone = m.card.node.cloneNode(true);
+          clone.removeAttribute("data-search");
+          frag.appendChild(clone);
+        });
+        searchGrid.innerHTML = "";
+        searchGrid.appendChild(frag);
+        if (matches.length) {
+          searchGrid.hidden = false;
+          searchEmpty.hidden = true;
+        } else {
+          searchGrid.hidden = true;
+          searchEmpty.hidden = false;
+          if (searchEmptyText) {
+            var scopeMsg = searchScope && CAT_LABEL[searchScope]
+              ? "‘" + CAT_LABEL[searchScope] + "’ 분류에서 찾지 못했어요. 같은 탭을 다시 누르거나 검색 초기화로 전체 72개에서 찾아보세요."
+              : "‘<b>" + escapeHtml(raw.trim()) + "</b>’에 맞는 계산기를 찾지 못했어요. 다른 키워드나 초성(예: ㅌㅈ)으로도 찾아보세요.";
+            searchEmptyText.innerHTML = scopeMsg;
+          }
+        }
+        var trimmed = raw.trim();
+        searchChips.forEach(function (ch) {
+          ch.classList.toggle("is-active", ch.getAttribute("data-search-chip") === trimmed);
+        });
+        if (searchClear) searchClear.hidden = !searchInput.value.length;
+        syncTabs();
+        setStatus(matches.length, trimmed);
+      }
+
+      function endSearch() {
+        searching = false;
+        searchScope = null;
+        calcSection.classList.remove("is-searching");
+        searchPanel.hidden = true;
+        searchGrid.innerHTML = "";
+        searchGrid.hidden = false;
+        searchEmpty.hidden = true;
+        if (searchClear) searchClear.hidden = true;
+        searchChips.forEach(function (ch) { ch.classList.remove("is-active"); });
+        syncTabs();
+        setStatus(totalCards, "");
+      }
+
+      function resetSearch(focus) {
+        if (searchInput) searchInput.value = "";
+        endSearch();
+        if (focus && searchInput) searchInput.focus();
+      }
+
+      if (searchInput) {
+        searchInput.addEventListener("input", function () {
+          searchScope = null; /* 입력하면 언제나 전체 72종에서 찾음 */
+          renderSearch(searchInput.value);
+        });
+        searchInput.addEventListener("keydown", function (e) {
+          if (e.key === "Escape" && searchInput.value) {
+            e.preventDefault();
+            resetSearch(true);
+          }
+        });
+      }
+      if (searchClear) searchClear.addEventListener("click", function () { resetSearch(true); });
+      if (searchReset) searchReset.addEventListener("click", function () { resetSearch(true); });
+      searchChips.forEach(function (ch) {
+        ch.addEventListener("click", function () {
+          if (!searchInput) return;
+          var kw = ch.getAttribute("data-search-chip") || "";
+          searchInput.value = kw;
+          searchScope = null;
+          renderSearch(kw);
+        });
+      });
+
       tabs.forEach(function (t) {
         t.addEventListener("click", function () {
           var name = t.getAttribute("data-tab");
-          activate(name);
+          if (searchInput && normSearch(searchInput.value)) {
+            /* 검색 중에는 탭을 눌러 그 분류로 좁히고, 한 번 더 누르면 전체로 */
+            searchScope = searchScope === name ? null : name;
+            renderSearch(searchInput.value);
+            return;
+          }
+          activeTab = name;
+          searching = false;
+          searchScope = null;
+          syncTabs();
           if (history.replaceState) history.replaceState(null, "", "#" + name);
         });
       });
+
       var hash = location.hash.replace("#", "");
-      activate(hash === "seller" ? "seller" : "worker");
+      activeTab = (hash === "seller" || hash === "life") ? hash : "worker";
+      syncTabs();
+      setStatus(totalCards, "");
     }
   }
 
