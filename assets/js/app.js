@@ -6084,6 +6084,328 @@
     });
   }
 
+  /* ---------------- 69. 퇴직소득세 · 실수령액 ---------------- */
+  function itTaxOf(base) {
+    if (base <= 0) return 0;
+    for (var i = 0; i < IT_BRACKETS.length; i++) {
+      if (base <= IT_BRACKETS[i].up) return base * IT_BRACKETS[i].rate - IT_BRACKETS[i].cut;
+    }
+    var last = IT_BRACKETS[IT_BRACKETS.length - 1];
+    return base * last.rate - last.cut;
+  }
+
+  function calcSeveranceTax(f, r) {
+    var hire = D(val(f, "hire")), quit = D(val(f, "quit"));
+    if (!hire || !quit) return showError(r, "입사일과 퇴사일을 모두 입력해 주세요.");
+    if (quit <= hire) return showError(r, "퇴사일이 입사일보다 뒤여야 합니다.");
+    var pay = num(f, "pay");
+    if (pay <= 0) return showError(r, "퇴직급여를 입력해 주세요.");
+    if (pay > 50000000000) return showError(r, "퇴직급여는 500억원 이하로 입력해 주세요.");
+    var exempt = Math.max(0, Math.min(pay, num(f, "exempt")));
+    ok(r);
+
+    var months = fullMonths(hire, quit);
+    if (addMonths(hire, months) < quit) months += 1;
+    if (months < 1) months = 1;
+    var years = Math.max(1, Math.ceil(months / 12));
+    var taxable = Math.max(0, pay - exempt);
+    var serviceDed;
+    if (years <= 5) serviceDed = 1000000 * years;
+    else if (years <= 10) serviceDed = 5000000 + 2000000 * (years - 5);
+    else if (years <= 20) serviceDed = 15000000 + 2500000 * (years - 10);
+    else serviceDed = 40000000 + 3000000 * (years - 20);
+    var rem = Math.max(0, taxable - serviceDed);
+    var conv = Math.floor(rem * 12 / years);
+    var convDed;
+    if (conv <= 8000000) convDed = conv;
+    else if (conv <= 70000000) convDed = 8000000 + (conv - 8000000) * 0.6;
+    else if (conv <= 100000000) convDed = 45200000 + (conv - 70000000) * 0.55;
+    else if (conv <= 300000000) convDed = 61700000 + (conv - 100000000) * 0.45;
+    else convDed = 151700000 + (conv - 300000000) * 0.35;
+    convDed = Math.floor(convDed);
+    var base = Math.max(0, conv - convDed);
+    var convTax = Math.floor(itTaxOf(base));
+    var tax = Math.floor(convTax * years / 12);
+    var local = Math.floor(tax * 0.1);
+    var totalTax = tax + local;
+    var net = pay - totalTax;
+    var effRate = taxable > 0 ? totalTax / taxable * 100 : 0;
+    var bracketRate = "0%";
+    for (var i = 0; i < IT_BRACKETS.length; i++) {
+      if (base <= IT_BRACKETS[i].up) { bracketRate = Math.round(IT_BRACKETS[i].rate * 100) + "%"; break; }
+    }
+
+    var tbl = '<table><thead><tr><th>단계</th><th>금액</th><th>계산</th></tr></thead><tbody>';
+    tbl += '<tr><td>① 퇴직급여</td><td>' + won(pay) + '</td><td>세전 퇴직금</td></tr>';
+    tbl += '<tr><td>② 비과세 퇴직소득</td><td>' + won(exempt) + '</td><td>법령상 비과세</td></tr>';
+    tbl += '<tr><td>③ 과세대상 퇴직소득</td><td>' + won(taxable) + '</td><td>① − ②</td></tr>';
+    tbl += '<tr><td>④ 근속연수</td><td>' + years + '년</td><td>' + fmt(months) + '개월 → 1년 미만 끝수 올림</td></tr>';
+    tbl += '<tr><td>⑤ 근속연수공제</td><td>' + won(serviceDed) + '</td><td>소득세법 제48조 제1항 제1호</td></tr>';
+    tbl += '<tr><td>⑥ 환산급여</td><td>' + won(conv) + '</td><td>(③ − ⑤) × 12 ÷ ' + years + '</td></tr>';
+    tbl += '<tr><td>⑦ 환산급여공제</td><td>' + won(convDed) + '</td><td>환산급여 구간별 공제</td></tr>';
+    tbl += '<tr><td>⑧ 환산과세표준</td><td>' + won(base) + '</td><td>⑥ − ⑦</td></tr>';
+    tbl += '<tr><td>⑨ 환산산출세액</td><td>' + won(convTax) + '</td><td>⑧ × 기본세율(' + bracketRate + ') − 누진공제</td></tr>';
+    tbl += '<tr><td>⑩ 퇴직소득세</td><td>' + won(tax) + '</td><td>⑨ ÷ 12 × ' + years + '년</td></tr>';
+    tbl += '<tr><td>⑪ 지방소득세</td><td>' + won(local) + '</td><td>⑩ × 10%</td></tr>';
+    tbl += '<tr><td>⑫ 세금 합계</td><td>' + won(totalTax) + '</td><td>⑩ + ⑪</td></tr>';
+    tbl += '<tr><td>⑬ 실수령액</td><td>' + won(net) + '</td><td>① − ⑫</td></tr>';
+    tbl += '</tbody></table>';
+
+    var note = "근속연수 " + years + "년(총 " + fmt(months) + "개월, 1개월 미만 1개월·1년 미만 끝수 1년으로 올림) 기준입니다. ";
+    note += "과세대상 퇴직소득 " + won(taxable) + "에서 근속연수공제 " + won(serviceDed) + "을 빼고 12배÷" + years + "년을 한 환산급여는 " + won(conv) + ", 환산급여공제 " + won(convDed) + "를 빼면 환산과세표준은 " + won(base) + "입니다. ";
+    note += "여기에 기본세율 " + bracketRate + "를 적용한 환산산출세액 " + won(convTax) + "를 12로 나눠 " + years + "년을 곱하면 퇴직소득세 " + won(tax) + ", 지방소득세 10% " + won(local) + ", 합계 " + won(totalTax) + "입니다. 실효세율은 과세대상 퇴직소득의 " + effRate.toFixed(2) + "%, 실수령액은 " + won(net) + "입니다. ";
+    if (totalTax === 0) note += "근속연수공제 범위 안이라 낼 세금이 없습니다. ";
+    note += "퇴직금을 IRP·연금으로 나눠 받으면 2026년부터 1~10년차 70%·11~20년차 60%·21년차부터 50%로 퇴직소득세를 감면받습니다(연금소득세 별도). 중간정산·임원 퇴직금 한도·IRP 과세이연 기납부세액은 반영하지 않았습니다.";
+
+    paint(r, {
+      total: fmt(net),
+      sub: "세금 " + won(totalTax) + " (퇴직소득세 " + won(tax) + " + 지방소득세 " + won(local) + ") · 실효세율 " + effRate.toFixed(2) + "%",
+      pay: won(pay),
+      exempt: won(exempt),
+      taxable: won(taxable),
+      years: years + "년 (" + fmt(months) + "개월)",
+      serviceDed: won(serviceDed),
+      conv: won(conv),
+      convDed: won(convDed),
+      base: won(base),
+      convTax: won(convTax) + " (" + bracketRate + " 구간)",
+      tax: won(tax),
+      local: won(local),
+      taxTotal: won(totalTax),
+      effRate: effRate.toFixed(2) + "%",
+      table: { html: tbl },
+      note: note
+    });
+  }
+
+  /* ---------------- 70. 교육비 · 학원비 세액공제 ---------------- */
+  function calcEduTaxCredit(f, r) {
+    var selfAmt = Math.max(0, num(f, "self"));
+    var special = Math.max(0, num(f, "special"));
+    var preN = Math.max(0, Math.floor(num(f, "preN")));
+    var preAmt = Math.max(0, num(f, "preAmt"));
+    var k12N = Math.max(0, Math.floor(num(f, "k12N")));
+    var k12Amt = Math.max(0, num(f, "k12Amt"));
+    var k12Art = Math.max(0, num(f, "k12Art"));
+    var collegeN = Math.max(0, Math.floor(num(f, "collegeN")));
+    var collegeAmt = Math.max(0, num(f, "collegeAmt"));
+    if (selfAmt + special + preN * preAmt + k12N * (k12Amt + k12Art) + collegeN * collegeAmt <= 0) return showError(r, "교육비를 한 곳 이상 입력해 주세요.");
+    ok(r);
+
+    var preElig = preN * Math.min(preAmt, 3000000);
+    var k12Per = Math.min(3000000, k12Amt + k12Art);
+    var k12Elig = k12N * k12Per;
+    var collegeElig = collegeN * Math.min(collegeAmt, 9000000);
+    var totalElig = selfAmt + special + preElig + k12Elig + collegeElig;
+    var credit = Math.floor(totalElig * 0.15);
+    var includingLocal = Math.floor(credit * 1.1);
+
+    function line(label, spent, eligible) {
+      return '<tr><td>' + label + '</td><td>' + won(spent) + '</td><td>' + won(eligible) + '</td><td>' + won(Math.floor(eligible * 0.15)) + '</td></tr>';
+    }
+    var tbl = '<table><thead><tr><th>구분</th><th>지출액</th><th>공제대상</th><th>세액공제 15%</th></tr></thead><tbody>';
+    tbl += line('본인 (한도 없음)', selfAmt, selfAmt);
+    tbl += line('취학 전 아동 ' + preN + '명 (1명 300만원 한도)', preN * preAmt, preElig);
+    tbl += line('초·중·고 ' + k12N + '명 (학교 교육비 + 저학년 예체능 학원비, 1명 300만원 한도)', k12N * (k12Amt + k12Art), k12Elig);
+    tbl += line('대학생 ' + collegeN + '명 (1명 900만원 한도)', collegeN * collegeAmt, collegeElig);
+    tbl += line('장애인 특수교육비 (한도 없음)', special, special);
+    tbl += '<tr style="font-weight:700"><td>합계</td><td>' + won(selfAmt + preN * preAmt + k12N * (k12Amt + k12Art) + collegeN * collegeAmt + special) + '</td><td>' + won(totalElig) + '</td><td>' + won(credit) + '</td></tr>';
+    tbl += '</tbody></table>';
+
+    var note = "공제대상 교육비 " + won(totalElig) + "의 15%인 " + won(credit) + "이 예상 세액공제액(소득세)입니다. ";
+    note += "근로소득 연말정산에서 지방소득세는 소득세 결정세액의 10%이므로, 세액공제가 그대로 반영되면 지방소득세까지 합쳐 약 " + won(includingLocal) + "을 덜 냅니다(낼 소득세가 충분할 때). ";
+    note += "취학 전 아동은 학원·체육시설 수강료와 어린이집·유치원 보육료·급식비가 포함되고, 초·중·고는 교과 학원비가 제외됩니다. 다만 2026년 1월 1일 지출분부터 9세 미만 또는 초등 2학년 이하의 예능(음악·미술·무용)·체육 학원비는 학교 교육비와 합쳐 300만원 한도 안에서 공제됩니다. ";
+    note += "세액공제는 산출세액 한도 안에서만 적용되고 한도를 넘은 교육비·남는 공제액은 이월·환급되지 않습니다. 학원비는 연말정산 간소화 서비스에 조회되지 않으면 학원에서 교육비 납입증명서를 발급받아 회사에 제출하세요.";
+
+    paint(r, {
+      total: fmt(credit),
+      sub: "공제대상 교육비 " + won(totalElig) + " × 15% · 지방소득세 포함 절감 상당 " + won(includingLocal),
+      eligible: won(totalElig),
+      credit: won(credit),
+      includingLocal: won(includingLocal) + " (지방소득세 10% 포함 시)",
+      selfOut: won(selfAmt) + " → 세액공제 " + won(Math.floor(selfAmt * 0.15)),
+      preOut: preN + "명 · 지출 " + won(preN * preAmt) + " → 공제대상 " + won(preElig) + " · 세액공제 " + won(Math.floor(preElig * 0.15)),
+      k12Out: k12N + "명 · 지출 " + won(k12N * (k12Amt + k12Art)) + " → 공제대상 " + won(k12Elig) + " · 세액공제 " + won(Math.floor(k12Elig * 0.15)),
+      collegeOut: collegeN + "명 · 지출 " + won(collegeN * collegeAmt) + " → 공제대상 " + won(collegeElig) + " · 세액공제 " + won(Math.floor(collegeElig * 0.15)),
+      specialOut: won(special) + " → 세액공제 " + won(Math.floor(special * 0.15)),
+      table: { html: tbl },
+      note: note
+    });
+  }
+
+  /* ---------------- 71. 국내 · 해외주식 양도세 · 수수료 ---------------- */
+  function calcStockFeeTax(f, r) {
+    var market = val(f, "market") || "dminor";
+    var exchange = val(f, "exchange") || "kospi";
+    showWhen(f, [market]);
+    var buy = num(f, "buy"), sell = num(f, "sell");
+    if (buy <= 0 || sell <= 0) return showError(r, "매수 금액과 매도 금액을 모두 입력해 주세요.");
+    if (buy > 100000000000 || sell > 100000000000) return showError(r, "금액은 1,000억원 이하로 입력해 주세요.");
+    var feeRate = num(f, "feeRate");
+    if (feeRate < 0 || feeRate > 5) return showError(r, "수수료율은 0~5% 사이로 입력해 주세요.");
+    ok(r);
+
+    var EX_RATE = { kospi: 0.0020, kosdaq: 0.0020, knex: 0.0010 };
+    var EX_NAME = { kospi: "코스피", kosdaq: "코스닥", knex: "코넥스" };
+    var buyFee = buy * feeRate / 100;
+    var sellFee = sell * feeRate / 100;
+    var txRate = market === "overseas" ? 0 : (EX_RATE[exchange] || 0.0020);
+    var txTax = market === "overseas" ? 0 : sell * txRate;
+    var gain = sell - buy - buyFee - sellFee - txTax;
+    var basicDed = 0, base = 0, tax = 0, local = 0;
+    var rateText = "비과세 (대주주 아님 · 장내)";
+    var statusText = "국내 상장주식 소액주주 · 양도소득세 비과세";
+    if (market !== "dminor") {
+      basicDed = checked(f, "basic") ? Math.min(2500000, Math.max(0, gain)) : 0;
+      base = Math.max(0, gain - basicDed);
+      if (market === "overseas") {
+        tax = floor10(base * 0.20);
+        rateText = "20% (해외주식 · 지방소득세 포함 22%)";
+        statusText = "해외주식 · 양도소득세 과세 (연 250만원 공제)";
+      } else if (checked(f, "smallBiz")) {
+        tax = floor10(base * 0.10);
+        rateText = "10% (대주주 · 중소기업)";
+        statusText = "국내 대주주 · 중소기업 주식 10%";
+      } else if (checked(f, "short")) {
+        tax = floor10(base * 0.30);
+        rateText = "30% (대주주 · 중소기업 외 1년 미만)";
+        statusText = "국내 대주주 · 중소기업 외 1년 미만 30%";
+      } else if (base <= 300000000) {
+        tax = floor10(base * 0.20);
+        rateText = "20% (대주주 · 과세표준 3억원 이하)";
+        statusText = "국내 대주주 · 20%";
+      } else {
+        tax = floor10(60000000 + (base - 300000000) * 0.25);
+        rateText = "20~25% 누진 (3억원 초과분 25%)";
+        statusText = "국내 대주주 · 20~25% 누진";
+      }
+      local = floor10(tax * 0.10);
+    }
+    var totalTax = tax + local;
+    var fees = buyFee + sellFee;
+    var totalCost = fees + txTax + totalTax;
+    var net = sell - buy - totalCost;
+    var returnPct = net / buy * 100;
+
+    function row(label, txText, taxText, on) {
+      return '<tr' + (on ? ' style="background:rgba(255,255,255,.07);font-weight:700"' : '') + '><td>' + label + '</td><td>' + txText + '</td><td>' + taxText + '</td></tr>';
+    }
+    var tbl = '<table><thead><tr><th>구분</th><th>증권거래세 (매도)</th><th>양도소득세 (지방세 포함)</th></tr></thead><tbody>';
+    tbl += row('코스피 소액주주', '0.20%', '비과세', market === 'dminor' && exchange === 'kospi');
+    tbl += row('코스닥 소액주주', '0.20%', '비과세', market === 'dminor' && exchange === 'kosdaq');
+    tbl += row('코넥스 소액주주', '0.10%', '비과세', market === 'dminor' && exchange === 'knex');
+    tbl += row('국내 대주주', '0.20% / 0.10%', '10% · 20~25% · 30% (+지방 10%)', market === 'dmajor');
+    tbl += row('해외주식', '없음', '250만원 공제 후 22%', market === 'overseas');
+    tbl += '</tbody></table>';
+
+    var note = "";
+    if (market === 'dminor') {
+      note += "국내 상장주식 소액주주가 증권시장에서 양도한 차익은 양도소득세 과세 대상이 아닙니다. 대신 매도금액의 " + (txRate * 100).toFixed(2) + "%인 증권거래세" + (exchange === 'kospi' ? "(거래세 0.05% + 농어촌특별세 0.15%)" : "") + " " + won(txTax) + "과 매수·매도 수수료 " + won(fees) + "을 냅니다. ";
+    } else if (market === 'overseas') {
+      note += "해외주식 양도차익 " + won(gain) + "에서 기본공제 " + won(basicDed) + "을 빼면 과세표준은 " + won(base) + "입니다. 양도소득세 20% " + won(tax) + "과 지방소득세 10% " + won(local) + ", 수수료 " + won(fees) + "을 합치면 총비용은 " + won(totalCost) + ", 세후 손익은 " + won(net) + "입니다. ";
+      note += "해외주식은 예정신고 없이 다음 해 5월 1~31일 확정신고하며, 결제일 기준환율로 원화 환산합니다. 같은 해 해외주식·국내 대주주 주식 손익을 통산하고 기본공제 250만원은 국내·해외 합쳐 한 번만 받을 수 있습니다. ";
+      note += "외국납부세액공제, 환전 수수료(필요경비 불인정), 2026년 한시 RIA 특례는 반영하지 않았습니다.";
+    } else {
+      note += "국내 대주주 양도차익 " + won(gain) + "에서 기본공제 " + won(basicDed) + "을 빼면 과세표준은 " + won(base) + "입니다. 적용 세율은 " + rateText + "이고 양도소득세 " + won(tax) + ", 지방소득세 10% " + won(local) + ", 수수료 " + won(fees) + ", 증권거래세 " + won(txTax) + "을 합치면 총비용은 " + won(totalCost) + ", 세후 손익은 " + won(net) + "입니다. ";
+      note += "대주주는 양도한 달의 말일부터 2개월 내 예정신고하고 다음 해 5월에 확정신고합니다. 증권거래세·농어촌특별세와 위탁매매수수료는 필요경비로 인정되며, 기본공제 250만원은 국내 대주주·해외주식 합산 연 1회입니다. 대주주 판정은 직전 사업연도 종료일 현재 종목당 50억원 이상 또는 지분율 코스피 1%·코스닥 2%·코넥스 4% 기준입니다.";
+    }
+    if (gain <= 0) note += " 이번 거래는 양도차손이라 양도소득세가 0원입니다. 손실은 같은 해 같은 주식 묶음 안에서만 통산되고 다음 해로 이월되지 않습니다.";
+
+    paint(r, {
+      total: fmt(totalCost),
+      sub: statusText + " · 세금 " + won(totalTax) + " + 수수료·거래세 " + won(fees + txTax) + " · 세후 손익 " + won(net),
+      status: statusText,
+      gain: won(gain),
+      buyFee: won(buyFee) + " (" + buyFee.toFixed(0) + "원)",
+      sellFee: won(sellFee),
+      txTax: market === 'overseas' ? "없음 (해외주식)" : won(txTax) + " (" + EX_NAME[exchange] + " " + (txRate * 100).toFixed(2) + "%)",
+      basicDed: market === 'dminor' ? "해당 없음 (비과세)" : (basicDed > 0 ? won(basicDed) : "적용 안 함 (다른 거래에서 공제)"),
+      base: market === 'dminor' ? "과세 없음" : won(base),
+      rate: rateText,
+      tax: won(tax),
+      local: won(local),
+      taxTotal: won(totalTax),
+      net: won(net),
+      returnPct: returnPct.toFixed(1) + "%",
+      table: { html: tbl },
+      note: note
+    });
+  }
+
+  /* ---------------- 72. 자동차 연간 유지비 총계 ---------------- */
+  function calcCarMaintenanceCost(f, r) {
+    var km = num(f, "km"), eff = num(f, "eff"), fuelPrice = num(f, "fuelPrice");
+    if (km <= 0 || km > 100000) return showError(r, "월 주행거리는 1~100,000km 사이로 입력해 주세요.");
+    if (eff <= 0 || eff > 100) return showError(r, "연비는 0~100km/L 사이로 입력해 주세요.");
+    if (fuelPrice <= 0 || fuelPrice > 10000) return showError(r, "유가는 0~10,000원/L 사이로 입력해 주세요.");
+    var carTax = Math.max(0, num(f, "carTax")), insurance = Math.max(0, num(f, "insurance"));
+    var oilCost = Math.max(0, num(f, "oilCost")), oilCycle = num(f, "oilCycle");
+    var tireCost = Math.max(0, num(f, "tireCost")), tireCycle = num(f, "tireCycle");
+    var brakeCost = Math.max(0, num(f, "brakeCost")), brakeCycle = num(f, "brakeCycle");
+    var miscMaint = Math.max(0, num(f, "miscMaint"));
+    var monthlyOther = Math.max(0, num(f, "monthlyOther"));
+    if (oilCost > 0 && oilCycle <= 0) return showError(r, "엔진오일 교체 주기를 1km 이상으로 입력해 주세요.");
+    if (tireCost > 0 && tireCycle <= 0) return showError(r, "타이어 교체 주기를 1km 이상으로 입력해 주세요.");
+    if (brakeCost > 0 && brakeCycle <= 0) return showError(r, "브레이크 패드 교체 주기를 1km 이상으로 입력해 주세요.");
+    ok(r);
+
+    var annualKm = km * 12;
+    var fuel = annualKm / eff * fuelPrice;
+    var fuelTxt = (Math.round(fuelPrice * 10) / 10).toLocaleString("ko-KR");
+    var oil = oilCycle > 0 ? annualKm / oilCycle * oilCost : 0;
+    var tire = tireCycle > 0 ? annualKm / tireCycle * tireCost : 0;
+    var brake = brakeCycle > 0 ? annualKm / brakeCycle * brakeCost : 0;
+    var supplies = oil + tire + brake + miscMaint;
+    var other = monthlyOther * 12;
+    var total = fuel + carTax + insurance + supplies + other;
+    var monthly = total / 12;
+    var perKm = total / annualKm;
+    var fuelPerKm = eff > 0 ? fuelPrice / eff : 0;
+
+    var parts = [
+      { label: "유류비", val: fuel },
+      { label: "자동차세", val: carTax },
+      { label: "자동차보험료", val: insurance },
+      { label: "엔진오일·필터", val: oil },
+      { label: "타이어", val: tire },
+      { label: "브레이크 패드", val: brake },
+      { label: "기타 정비·소모품", val: miscMaint },
+      { label: "주차·통행료·세차 등", val: other }
+    ];
+    var tbl = '<table><thead><tr><th>항목</th><th>연간</th><th>월</th><th>비중</th></tr></thead><tbody>';
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i];
+      tbl += '<tr><td>' + p.label + '</td><td>' + won(p.val) + '</td><td>' + won(p.val / 12) + '</td><td>' + pct1(total > 0 ? p.val / total * 100 : 0) + '</td></tr>';
+    }
+    tbl += '<tr style="font-weight:700"><td>합계</td><td>' + won(total) + '</td><td>' + won(monthly) + '</td><td>100%</td></tr>';
+    tbl += '</tbody></table>';
+
+    var note = "연 주행거리 " + fmt(annualKm) + "km(월 " + fmt(km) + "km × 12), 연비 " + eff + "km/L, 유가 " + fmt(fuelPrice) + "원/L 기준입니다. ";
+    note += "연료비는 " + fmt(annualKm) + " ÷ " + eff + " = " + fmt(annualKm / eff) + "L × " + fuelTxt + "원 = " + won(fuel) + "입니다. ";
+    note += "소모품비는 연 주행거리 ÷ 교체 주기 × 1회 비용으로 환산해 엔진오일 " + won(oil) + ", 타이어 " + won(tire) + ", 브레이크 패드 " + won(brake) + ", 기타 " + won(miscMaint) + "입니다. ";
+    note += "연간 총 유지비 " + won(total) + "을 12로 나누면 월 " + won(monthly) + ", 연 주행거리로 나누면 1km당 " + won(perKm) + "입니다(연료비만 보면 1km당 " + won(fuelPerKm) + "). ";
+    note += "감가상각·할부이자·고장 수리비·정기검사비는 포함하지 않았습니다. 유가는 2026.12.20 오피넷 전국 평균(휘발유 1,815.2·경유 1,806.8·LPG 1,177.9원/L)이 기본값이고, 자동차세·보험료는 실제 고지서·갱신 안내서 금액으로 바꿔 넣으세요.";
+
+    paint(r, {
+      total: fmt(total),
+      sub: "월평균 " + won(monthly) + " · 1km당 " + won(perKm) + " · 연 " + fmt(annualKm) + "km 기준",
+      monthly: won(monthly),
+      perKm: won(perKm) + " (연료비만 " + won(fuelPerKm) + ")",
+      annualKm: fmt(annualKm) + "km",
+      fuel: won(fuel) + " (" + fmt(annualKm / eff) + "L × " + fuelTxt + "원)",
+      tax: won(carTax),
+      insurance: won(insurance),
+      supplies: won(supplies),
+      oil: won(oil),
+      tire: won(tire),
+      brake: won(brake),
+      misc: won(miscMaint),
+      other: won(other) + (monthlyOther > 0 ? " (월 " + won(monthlyOther) + ")" : ""),
+      table: { html: tbl },
+      note: note
+    });
+  }
+
   var CALCS = {
     severance: calcSeverance,
     unemployment: calcUnemployment,
@@ -6153,7 +6475,11 @@
     "silson-medical": calcSilsonMedical,
     "newborn-loan": calcNewbornLoan,
     "health-checkup": calcHealthCheckup,
-    "salary-vs-33": calcSalaryVs33
+    "salary-vs-33": calcSalaryVs33,
+    "severance-tax": calcSeveranceTax,
+    "edu-tax-credit": calcEduTaxCredit,
+    "stock-fee-tax": calcStockFeeTax,
+    "car-maintenance-cost": calcCarMaintenanceCost
   };
 
   function bind() {
