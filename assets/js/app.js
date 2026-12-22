@@ -6949,6 +6949,476 @@
     });
   }
 
+  /* ---------------- 77. 주택 임대소득세 (2026년 귀속) ---------------- */
+  function calcRentalIncomeTax(f, r) {
+    var house = val(f, "houseType") || "2";
+    var rent = Math.max(0, num(f, "rent"));
+    var deposit = Math.max(0, num(f, "deposit"));
+    var registered = val(f, "registered") === "yes";
+    var other = Math.max(0, num(f, "other"));
+    if (rent <= 0) return showError(r, "연간 월세 수입을 입력해 주세요.");
+    ok(r);
+
+    var taxable = true, imputed = 0, reason = "";
+    if (house === "1") {
+      taxable = false;
+      reason = "1주택(기준시가 12억원 이하)은 주택임대소득이 비과세입니다.";
+    } else if (house === "1high") {
+      reason = "기준시가 12억원 초과 1주택은 월세 전액이 과세되고 보증금 간주임대료는 비과세입니다.";
+    } else if (house === "2") {
+      reason = "2주택은 월세 전액이 과세되고 보증금 간주임대료는 비과세입니다.";
+    } else if (house === "2high") {
+      if (deposit > 1200000000) {
+        imputed = Math.floor((deposit - 300000000) * 0.6 * 0.031 / 10) * 10;
+        reason = "고가 2주택(기준시가 12억원 초과 2채)에 보증금 합계가 12억원을 넘어 간주임대료가 과세됩니다.";
+      } else {
+        reason = "고가 2주택이어도 보증금 합계가 12억원 이하면 간주임대료는 비과세입니다.";
+      }
+    } else {
+      if (deposit > 300000000) {
+        imputed = Math.floor((deposit - 300000000) * 0.6 * 0.031 / 10) * 10;
+        reason = "3주택 이상은 보증금 합계 3억원 초과분에 간주임대료가 붙습니다.";
+      } else {
+        reason = "3주택 이상이어도 보증금 합계가 3억원 이하면 간주임대료는 0원입니다.";
+      }
+    }
+
+    var deadline = "2027년 5월 31일 (종합소득 확정신고)";
+    if (!taxable) {
+      paint(r, {
+        total: "0",
+        sub: reason,
+        taxable: "비과세 (0원)",
+        gross: "0원",
+        imputed: "—",
+        expense: "—",
+        deduction: "—",
+        sepBase: "—",
+        sepTax: "—",
+        sepTotal: "—",
+        comBase: "—",
+        comTotal: "—",
+        winner: "해당 없음",
+        saving: "—",
+        deadline: deadline,
+        table: { html: "<p class=\"source\">1주택(기준시가 12억원 이하)의 월세·보증금은 비과세라 세액이 없습니다. 기준시가 12억원을 넘거나 주택 수가 늘면 다시 계산하세요.</p>" },
+        note: reason + " 기준시가 12억원 초과 여부는 과세기간 종료일(또는 양도일) 현재 기준이고, 주택 수는 본인과 배우자 보유 주택을 합산합니다."
+      });
+      return;
+    }
+
+    var gross = rent + imputed;
+    var expenseRate = registered ? 0.6 : 0.5;
+    var expense = Math.floor(gross * expenseRate);
+    var deduction = other <= 20000000 ? (registered ? 4000000 : 2000000) : 0;
+    var sepBase = Math.max(0, gross - expense - deduction);
+    var sepEligible = gross <= 20000000;
+    var sepTax = sepEligible ? floor10(sepBase * 0.14) : 0;
+    var sepLocal = sepEligible ? floor10(sepTax * 0.1) : 0;
+    var sepTotal = sepTax + sepLocal;
+
+    var rentalIncome = Math.max(0, gross - expense);
+    var compIncome = other + rentalIncome;
+    var compBase = Math.max(0, compIncome - 1500000);
+    var b = IT_BRACKETS[0];
+    for (var i = 0; i < IT_BRACKETS.length; i++) {
+      if (compBase <= IT_BRACKETS[i].up) { b = IT_BRACKETS[i]; break; }
+      b = IT_BRACKETS[i];
+    }
+    var compTaxRaw = compBase > 0 ? Math.max(0, floor10(compBase * b.rate - b.cut)) : 0;
+    var compCredit = Math.min(70000, compTaxRaw);
+    var compTax = Math.max(0, compTaxRaw - compCredit);
+    var compLocal = floor10(compTax * 0.1);
+    var comTotal = compTax + compLocal;
+
+    var winner, total, saving, winnerShort;
+    if (sepEligible) {
+      if (sepTotal <= comTotal) {
+        winner = "분리과세 (14%)"; winnerShort = "분리과세"; total = sepTotal; saving = comTotal - sepTotal;
+      } else {
+        winner = "종합과세 (6~45%)"; winnerShort = "종합과세"; total = comTotal; saving = sepTotal - comTotal;
+      }
+    } else {
+      winner = "종합과세 의무 (총수입 2,000만원 초과)"; winnerShort = "종합과세"; total = comTotal; saving = 0;
+    }
+
+    var table = '<table><thead><tr><th>구분</th><th>분리과세</th><th>종합과세</th></tr></thead><tbody>';
+    table += '<tr><td>총수입금액</td><td>' + won(gross) + '</td><td>' + won(gross) + '</td></tr>';
+    table += '<tr><td>필요경비 (' + (registered ? "등록 60%" : "미등록 50%") + ')</td><td>' + won(expense) + '</td><td>' + won(expense) + '</td></tr>';
+    table += '<tr><td>기본공제</td><td>' + (deduction ? won(deduction) : "없음") + '</td><td>본인 150만원 + 표준세액공제 7만원</td></tr>';
+    table += '<tr><td>과세표준</td><td>' + won(sepBase) + '</td><td>' + won(compBase) + '</td></tr>';
+    table += '<tr><td>세율</td><td>14% 단일세율</td><td>' + (compBase > 0 ? pct1(b.rate * 100) + " (누진공제 " + won(b.cut) + ")" : "0%") + '</td></tr>';
+    table += '<tr><td>소득세</td><td>' + (sepEligible ? won(sepTax) : "선택 불가") + '</td><td>' + won(compTax) + '</td></tr>';
+    table += '<tr><td>지방소득세 10%</td><td>' + (sepEligible ? won(sepLocal) : "—") + '</td><td>' + won(compLocal) + '</td></tr>';
+    table += '<tr><td><strong>합계</strong></td><td><strong>' + (sepEligible ? won(sepTotal) : "—") + '</strong></td><td><strong>' + won(comTotal) + '</strong></td></tr>';
+    table += '</tbody></table>';
+
+    var note = "총수입금액은 월세 " + won(rent) + (imputed > 0 ? " + 간주임대료 " + won(imputed) : "") + " = " + won(gross) + "입니다. ";
+    note += (registered ? "등록임대주택으로 필요경비 60%·추가공제 400만원을 적용했습니다. " : "미등록으로 필요경비 50%·추가공제 200만원을 적용했습니다. ");
+    if (other > 20000000) note += "다른 종합소득금액이 2,000만원을 넘어 분리과세 추가공제는 받지 못했습니다. ";
+    if (!sepEligible) note += "총수입금액이 2,000만원을 넘어 분리과세를 선택할 수 없고 종합과세만 가능합니다. ";
+    else note += "총수입금액이 2,000만원 이하라 " + winnerShort + "가 " + won(saving) + " 더 유리합니다. ";
+    note += "종합과세 비교는 주택임대 필요경비를 분리과세와 같은 비율로 보고 본인 기본공제 150만원·표준세액공제 7만원만 반영한 추정치입니다. 실제로는 장부·추계 경비율, 다른 소득공제·세액공제에 따라 달라지므로 2027년 5월 신고 전에 세무서나 세무사에게 확인하세요.";
+    if (house === "2high" && deposit > 1200000000) note += " 고가 2주택 간주임대료는 2026년 귀속부터 과세되어 2027년 5월 신고에 반영됩니다.";
+
+    paint(r, {
+      total: fmt(total),
+      sub: "유리한 방식: " + winner + (saving > 0 ? " · " + won(saving) + " 절세" : "") + " · 분리과세 " + (sepEligible ? won(sepTotal) : "선택 불가") + " vs 종합과세 " + won(comTotal),
+      taxable: "과세 대상 — " + reason,
+      gross: won(gross) + " (월세 " + won(rent) + (imputed > 0 ? " + 간주임대료 " + won(imputed) : "") + ")",
+      imputed: imputed > 0 ? won(imputed) + " ((보증금 − 3억원) × 60% × 3.1%)" : "0원 (비과세 또는 보증금 기준 이하)",
+      expense: won(expense) + " (" + (registered ? "60%" : "50%") + ")",
+      deduction: deduction > 0 ? won(deduction) + (registered ? " (등록 400만원)" : " (200만원)") : "0원 (다른 종합소득 2,000만원 초과)",
+      sepBase: sepEligible ? won(sepBase) : "— (총수입 2,000만원 초과)",
+      sepTax: sepEligible ? won(sepTax) : "—",
+      sepTotal: sepEligible ? won(sepTotal) : "—",
+      comBase: won(compBase) + " (다른 소득 " + won(other) + " + 임대소득 " + won(rentalIncome) + " − 기본공제 150만원)",
+      comTotal: won(comTotal) + " (소득세 " + won(compTax) + " + 지방세 " + won(compLocal) + ")",
+      winner: winner,
+      saving: saving > 0 ? won(saving) : "—",
+      deadline: deadline,
+      table: { html: table },
+      note: note
+    });
+  }
+
+  /* ---------------- 78. 주택 재산세 (2026) ---------------- */
+  function calcPropertyTax(f, r) {
+    var price = Math.max(0, num(f, "price"));
+    if (price <= 0) return showError(r, "공시가격을 입력해 주세요.");
+    var one = val(f, "one") === "one";
+    var urbanArea = val(f, "urban") === "yes";
+    var prev = Math.max(0, num(f, "prev"));
+    ok(r);
+
+    var ratio, ratioText;
+    if (one) {
+      if (price <= 300000000) { ratio = 0.43; ratioText = "43% (1세대 1주택 · 공시 3억원 이하)"; }
+      else if (price <= 600000000) { ratio = 0.44; ratioText = "44% (1세대 1주택 · 공시 3억 초과~6억 이하)"; }
+      else { ratio = 0.45; ratioText = "45% (1세대 1주택 · 공시 6억원 초과)"; }
+    } else { ratio = 0.60; ratioText = "60% (일반 주택 · 다주택·법인)"; }
+
+    var base = Math.floor(price * ratio);
+    var capValue = 0, capApplied = false;
+    if (prev > 0) {
+      capValue = Math.floor(prev * ratio + base * 0.05);
+      if (base > capValue) { base = capValue; capApplied = true; }
+    }
+
+    var special = one && price <= 900000000;
+    var brackets = special
+      ? [[60000000, 0.0005, 0], [150000000, 0.001, 30000], [300000000, 0.002, 180000], [Infinity, 0.0035, 630000]]
+      : [[60000000, 0.001, 0], [150000000, 0.0015, 30000], [300000000, 0.0025, 180000], [Infinity, 0.004, 630000]];
+    var bb = brackets[3], bi = 3;
+    for (var i = 0; i < brackets.length; i++) {
+      if (base <= brackets[i][0]) { bb = brackets[i]; bi = i; break; }
+    }
+    var taxRaw = Math.max(0, base * bb[1] - bb[2]);
+    var main = floor10(taxRaw);
+    var urban = urbanArea ? floor10(base * 0.0014) : 0;
+    var edu = floor10(main * 0.2);
+    var totalYear = main + urban + edu;
+    var lump = (main + urban) <= 100000;
+    var july, sep;
+    if (lump) { july = totalYear; sep = 0; }
+    else { july = floor10(main / 2) + floor10(urban / 2) + floor10(edu / 2); sep = totalYear - july; }
+
+    var rateNames = special
+      ? ["0.05% (6,000만원 이하)", "0.1% 구간 − 3만원", "0.2% 구간 − 12만원", "0.35% 구간 − 42만원"]
+      : ["0.1% (6,000만원 이하)", "0.15% 구간 − 3만원", "0.25% 구간 − 18만원", "0.4% 구간 − 63만원"];
+
+    var table = '<table><thead><tr><th>구분</th><th>금액 · 내용</th></tr></thead><tbody>';
+    table += '<tr><td>공시가격</td><td>' + won(price) + '</td></tr>';
+    table += '<tr><td>공정시장가액비율</td><td>' + ratioText + '</td></tr>';
+    table += '<tr><td>과세표준</td><td>' + won(base) + (capApplied ? ' (과세표준상한 적용)' : '') + '</td></tr>';
+    table += '<tr><td>적용 세율</td><td>' + rateNames[bi] + '</td></tr>';
+    table += '<tr><td>재산세 본세</td><td>' + won(main) + '</td></tr>';
+    table += '<tr><td>도시지역분 0.14%</td><td>' + (urbanArea ? won(urban) : '0원 (도시지역분 대상 아님)') + '</td></tr>';
+    table += '<tr><td>지방교육세 20%</td><td>' + won(edu) + '</td></tr>';
+    table += '<tr><td><strong>연간 합계</strong></td><td><strong>' + won(totalYear) + '</strong></td></tr>';
+    table += '<tr><td>7월 / 9월 납부</td><td>' + (lump ? won(july) + ' (7월 일시납)' : won(july) + ' / ' + won(sep)) + '</td></tr>';
+    table += '</tbody></table>';
+
+    var note = "공시가격 " + won(price) + " × " + Math.round(ratio * 100) + "% = 과세표준 " + won(base) + "원에 " + rateNames[bi] + "를 적용해 재산세 본세가 " + won(main) + "입니다. ";
+    note += (urbanArea ? "도시지역분 " + won(urban) + "(과세표준 × 0.14%), " : "") + "지방교육세 " + won(edu) + "(본세의 20%)를 더하면 연 " + won(totalYear) + "입니다. ";
+    if (lump) note += "본세와 도시지역분의 합이 10만원 이하라 7월에 한 번에 고지됩니다. ";
+    else note += "주택분은 7월과 9월에 1/2씩 나눠 냅니다(7월 " + won(july) + ", 9월 " + won(sep) + "). ";
+    if (special) note += "1세대 1주택 특례세율(공시 9억원 이하)은 2026년 12월 28일까지 성립한 납세의무, 즉 2026년분까지 적용되고 연장 입법이 없으면 2027년분부터 표준세율로 돌아갑니다. ";
+    else if (one) note += "공시가격 9억원을 넘는 1주택은 세율 특례(0.05%p 인하)는 받지 못하지만 공정시장가액비율 45%는 적용됩니다. ";
+    if (capApplied) note += "전년도 공시가격 기준 과세표준상한(" + won(capValue) + ")을 적용해 과세표준을 낮췄습니다. ";
+    note += "지자체 조례 가감·감면, 2024년 전부터 과세된 주택의 세부담상한 경과조치(105·110·130%), 지분 소유는 반영하지 않았으니 실제 세액은 위택스·고지서로 확인하세요.";
+
+    paint(r, {
+      total: fmt(totalYear),
+      sub: "본세 " + manwon(main) + " + 도시지역분 " + manwon(urban) + " + 지방교육세 " + manwon(edu) + " · " + (lump ? "7월 일시납" : "7월 " + won(july) + " / 9월 " + won(sep)),
+      base: won(base),
+      ratio: ratioText,
+      rate: rateNames[bi],
+      main: won(main),
+      urban: urbanArea ? won(urban) : "0원 (대상 아님)",
+      edu: won(edu),
+      totalYear: won(totalYear),
+      july: lump ? won(july) + " (일시납)" : won(july),
+      sep: lump ? "없음 (7월 일시납)" : won(sep),
+      special: special ? "적용 (1세대 1주택 · 공시 9억원 이하 특례세율)" : (one ? "비율 특례만 적용 (공시 9억원 초과 · 표준세율)" : "해당 없음 (일반 세율 60%)"),
+      cap: prev > 0 ? (capApplied ? "적용 (과세표준 " + won(capValue) + "으로 제한)" : "해당 없음") : "미입력 (적용 안 함)",
+      table: { html: table },
+      note: note
+    });
+  }
+
+  /* ---------------- 79. 기초연금 (2026) ---------------- */
+  function bpNpAmount(np, aIn) {
+    var B = 349700, HALF = 174850, T150 = 524550, T200 = 699400, T250 = 874250;
+    if (np <= T150) return B;
+    var a = aIn > 0 ? aIn : np * 0.6;
+    var s5 = Math.min(B, Math.max(0, B - (2 / 3) * a) + HALF);
+    if (np <= T200) {
+      var floorRule = Math.max(0, Math.min(B, T250 - np));
+      return Math.min(B, Math.max(s5, floorRule));
+    }
+    return s5;
+  }
+
+  function calcBasicPension(f, r) {
+    var household = val(f, "household") || "single";
+    showWhen(f, [household]);
+    var region = val(f, "region") || "city";
+    var work = Math.max(0, num(f, "work"));
+    var earners = household === "single" ? 1 : Math.max(1, Math.round(num(f, "earners")) || 1);
+    var npSelf = Math.max(0, num(f, "npSelf"));
+    var npSpouse = household === "single" ? 0 : Math.max(0, num(f, "npSpouse"));
+    var aSelf = Math.max(0, num(f, "aSelf"));
+    var other = Math.max(0, num(f, "other"));
+    var general = Math.max(0, num(f, "general"));
+    var finance = Math.max(0, num(f, "finance"));
+    var debt = Math.max(0, num(f, "debt"));
+    var luxury = Math.max(0, num(f, "luxury"));
+    ok(r);
+
+    var basicAsset = region === "metro" ? 135000000 : region === "rural" ? 72500000 : 85000000;
+    var regionName = region === "metro" ? "대도시" : region === "rural" ? "농어촌" : "중소도시";
+    var workDed = 1160000 * earners;
+    var workEval = 0.7 * Math.max(0, work - workDed);
+    var npTotal = npSelf + npSpouse;
+    var otherEval = other + npTotal;
+    var incomeEval = workEval + otherEval;
+    var genNet = Math.max(0, general - basicAsset);
+    var finNet = Math.max(0, finance - 20000000);
+    var net = Math.max(0, genNet + finNet - debt);
+    var assetEval = net * 0.04 / 12 + luxury;
+    var recognized = incomeEval + assetEval;
+    var threshold = household === "single" ? 2470000 : 3952000;
+    var eligible = recognized <= threshold + 0.5;
+
+    var baseSelf = bpNpAmount(npSelf, aSelf);
+    var baseSpouse = household === "couple2" ? bpNpAmount(npSpouse, 0) : 0;
+    var rawTotal = household === "couple2" ? (baseSelf + baseSpouse) * 0.8 : baseSelf;
+    var coupleCut = household === "couple2" ? (baseSelf + baseSpouse) * 0.2 : 0;
+    var monthly = rawTotal, cliffCut = 0;
+    if (eligible) {
+      if (household === "couple2") {
+        if (rawTotal + recognized > threshold) {
+          var capC = Math.max(69940, threshold - recognized);
+          monthly = Math.min(rawTotal, capC);
+        }
+      } else {
+        if (rawTotal + recognized > threshold) {
+          var capS = Math.max(34970, threshold - recognized);
+          monthly = Math.min(rawTotal, capS);
+        }
+      }
+      cliffCut = Math.max(0, rawTotal - monthly);
+    } else {
+      monthly = 0;
+      cliffCut = 0;
+    }
+    monthly = Math.max(0, Math.floor(monthly / 10) * 10);
+    var yearly = monthly * 12;
+
+    var hhName = household === "single" ? "단독가구" : household === "couple1" ? "부부가구 · 1명만 수급" : "부부가구 · 둘 다 수급";
+    var aAssumption;
+    if (npSelf <= 0 && npSpouse <= 0) aAssumption = "국민연금 수령액 없음";
+    else if (aSelf > 0) aAssumption = "본인 A급여 입력값 적용" + (household === "couple2" && npSpouse > 0 ? " · 배우자는 국민연금의 60%로 추정" : "");
+    else aAssumption = "국민연금 월액의 60%로 추정 (A급여 미입력)";
+
+    var table = '<table><thead><tr><th>구분</th><th>계산</th><th>금액</th></tr></thead><tbody>';
+    table += '<tr><td>근로소득 평가</td><td>0.7 × (' + won(work) + ' − ' + won(workDed) + ')</td><td>' + won(workEval) + '</td></tr>';
+    table += '<tr><td>기타소득 · 국민연금</td><td>기타 ' + won(other) + ' + 국민연금 ' + won(npTotal) + '</td><td>' + won(otherEval) + '</td></tr>';
+    table += '<tr><td>일반재산 환산</td><td>(' + won(general) + ' − 기본재산 ' + won(basicAsset) + ') × 4% ÷ 12</td><td>' + won(genNet * 0.04 / 12) + '</td></tr>';
+    table += '<tr><td>금융재산 환산</td><td>(' + won(finance) + ' − 2,000만원) × 4% ÷ 12</td><td>' + won(finNet * 0.04 / 12) + '</td></tr>';
+    table += '<tr><td>부채 차감</td><td>' + won(debt) + '</td><td>−' + won(Math.min(debt, genNet + finNet) * 0.04 / 12) + '</td></tr>';
+    if (luxury > 0) table += '<tr><td>고급자동차·회원권</td><td>가액 전액 월 환산</td><td>' + won(luxury) + '</td></tr>';
+    table += '<tr><td><strong>소득인정액</strong></td><td>소득평가액 + 재산 환산액</td><td><strong>' + won(recognized) + '</strong></td></tr>';
+    table += '<tr><td>선정기준액</td><td>' + hhName + '</td><td>' + won(threshold) + '</td></tr>';
+    table += '<tr><td>국민연금 연계 후 기준액</td><td>본인 ' + won(baseSelf) + (household === "couple2" ? ' + 배우자 ' + won(baseSpouse) : '') + '</td><td>' + won(baseSelf + baseSpouse) + '</td></tr>';
+    if (household === "couple2") table += '<tr><td>부부감액 20%</td><td>각각 20% 감액</td><td>−' + won(coupleCut) + '</td></tr>';
+    table += '<tr><td>소득역전방지 감액</td><td>' + (eligible ? (cliffCut > 0 ? '선정기준액 초과분 감액' : '해당 없음') : '수급 불가') + '</td><td>−' + won(cliffCut) + '</td></tr>';
+    table += '<tr><td><strong>월 예상 수령액</strong></td><td>' + (eligible ? '매월 25일 지급' : '소득인정액 초과') + '</td><td><strong>' + won(monthly) + '</strong></td></tr>';
+    table += '</tbody></table>';
+
+    var note;
+    if (!eligible) {
+      note = "소득인정액 " + won(recognized) + "이 " + hhName + " 선정기준액 " + won(threshold) + "을 " + won(recognized - threshold) + " 초과해 2026년 기초연금 수급 대상이 아닙니다. ";
+    } else {
+      note = "소득인정액은 월 소득평가액 " + won(incomeEval) + " + 재산의 월 소득환산액 " + won(assetEval) + " = " + won(recognized) + "으로 선정기준액 " + won(threshold) + " 이하입니다. ";
+      note += "국민연금 연계를 반영한 기준액은 " + won(baseSelf + baseSpouse) + (household === "couple2" ? "(부부감액 20% −" + won(coupleCut) + ")" : "") + "이고, 소득역전방지 감액 " + won(cliffCut) + "을 빼면 월 " + won(monthly) + "입니다. ";
+    }
+    if (npSelf > 524550 || npSpouse > 524550) note += "국민연금 급여액이 기준연금액의 150%(524,550원)를 넘어 연계감액을 적용했습니다. A급여액을 모르면 국민연금 월액의 60%로 추정했으므로 실제 금액과 다를 수 있습니다. ";
+    note += "무료임차소득(1촌 직계비속 소유 6억원 이상 주택), 이자소득 월 4만원·보상금 월 43만원 제외, 직역연금 수급권자 제외는 반영하지 않았습니다. 확정 금액은 국민연금공단(1355)과 주민센터에서 확인하세요.";
+
+    var subTxt;
+    if (!eligible) subTxt = "수급 대상 아님 · 소득인정액 " + won(recognized) + " > 선정기준액 " + won(threshold);
+    else if (household === "couple2") subTxt = "부부 합산 월 " + won(monthly) + " (1인 약 " + won(monthly / 2) + ") · 소득인정액 " + won(recognized) + " ≤ " + won(threshold);
+    else subTxt = "월 " + won(monthly) + " · 소득인정액 " + won(recognized) + " ≤ 선정기준액 " + won(threshold);
+
+    paint(r, {
+      total: fmt(monthly),
+      sub: subTxt,
+      eligible: eligible ? "수급 가능 (소득인정액 ≤ 선정기준액)" : "수급 불가 (소득인정액 " + won(recognized - threshold) + " 초과)",
+      household: hhName + " · " + regionName + " (기본재산 " + won(basicAsset) + ")",
+      incomeEval: won(incomeEval) + " (근로 " + won(workEval) + " + 기타·국민연금 " + won(otherEval) + ")",
+      assetEval: won(assetEval) + " ((일반 " + won(genNet) + " + 금융 " + won(finNet) + " − 부채 " + won(debt) + ") × 4% ÷ 12" + (luxury > 0 ? " + 고급차·회원권 " + won(luxury) : "") + ")",
+      recognized: won(recognized),
+      threshold: won(threshold),
+      basePension: won(baseSelf + baseSpouse) + (household === "couple2" ? " (본인 " + won(baseSelf) + " + 배우자 " + won(baseSpouse) + ")" : ""),
+      coupleCut: household === "couple2" ? "−" + won(coupleCut) + " (각 20%)" : "—",
+      cliffCut: cliffCut > 0 ? "−" + won(cliffCut) : "0원",
+      monthly: won(monthly) + (household === "couple2" ? " (부부 합산)" : ""),
+      yearly: won(yearly),
+      assumption: aAssumption,
+      table: { html: table },
+      note: note
+    });
+  }
+
+  /* ---------------- 80. 소상공인·청년 정책자금 한도·이자 (2026 4분기) ---------------- */
+  var PF_PROGRAMS = {
+    general: { name: "일반경영안정자금", limit: 70000000, add: 0.6, years: 5, grace: 2, channel: "대리대출", desc: "업력 무관 소상공인 · 연 7,000만원" },
+    youth: { name: "청년고용연계자금", limit: 70000000, add: 0.0, years: 5, grace: 2, channel: "대리대출", desc: "청년 대표(만 39세 이하·업력 3년 미만) 또는 청년 고용 소상공인 · 7,000만원" },
+    emergency: { name: "긴급경영안정자금 · 일시적 경영애로", limit: 70000000, add: 0.0, years: 5, grace: 2, channel: "대리대출(일부 직접)", desc: "매출 15% 이상 감소 등 · 7,000만원" },
+    disaster: { name: "긴급경영안정자금 · 재해", limit: 100000000, fixed: true, fixedRate: 2.0, years: 5, grace: 2, channel: "대리대출", desc: "재해확인증 발급 소상공인 · 1억원 · 고정 2.0%" },
+    weakcredit: { name: "신용취약소상공인자금", limit: 30000000, add: 1.6, years: 5, grace: 2, channel: "직접대출", desc: "NCB 839점 이하 · 신용관리교육 이수 · 3,000만원" },
+    refinance: { name: "대환대출", limit: 50000000, fixed: true, fixedRate: 4.5, years: 10, grace: 2, channel: "대리대출", desc: "NCB 919점 이하 · 7% 이상 고금리 대출 전환 · 5,000만원", refi: true },
+    restart1: { name: "재도전특별자금 · 일반형", limit: 70000000, add: 1.6, years: 5, grace: 2, channel: "직접대출", desc: "재창업 초기단계 소상공인 · 7,000만원" },
+    restart2: { name: "재도전특별자금 · 희망형", limit: 100000000, add: 0.6, years: 5, grace: 2, channel: "직접대출", desc: "재창업 준비·채무조정 등 · 1억원" },
+    restart3: { name: "재도전특별자금 · 도약형", limit: 200000000, add: 0.4, years: 5, grace: 2, channel: "직접대출", desc: "성장 가능성 있는 재창업 소상공인 · 2억원" },
+    disabled: { name: "장애인기업지원자금", limit: 100000000, fixed: true, fixedRate: 2.0, years: 7, grace: 2, channel: "대리대출", desc: "장애인기업 · 1억원 · 고정 2.0% · 7년(거치 2년)" },
+    sox: { name: "소공인특화자금 (운전)", limit: 100000000, add: 0.6, years: 5, grace: 2, channel: "대리대출", desc: "제조업 소공인 · 운전 1억원(시설 5억원 별도)" },
+    innov1: { name: "혁신성장촉진자금 · 혁신형 (운전)", limit: 200000000, add: 0.4, years: 5, grace: 2, channel: "직접대출", desc: "수출·매출 신장·스마트공장 등 · 운전 2억원" },
+    innov2: { name: "혁신성장촉진자금 · 일반형 (운전)", limit: 100000000, add: 0.4, years: 5, grace: 2, channel: "직접대출", desc: "스마트기술·백년가게·신사업창업사관학교 수료 등 · 운전 1억원" },
+    growth1: { name: "상생성장지원자금 · 일반형", limit: 70000000, add: 0.4, years: 5, grace: 2, channel: "직접대출", desc: "TOPS 1단계 선정 소상공인 · 운전 7,000만원" },
+    growth2: { name: "상생성장지원자금 · 성장형 (운전)", limit: 100000000, add: 0.4, years: 5, grace: 2, channel: "직접대출", desc: "TOPS 2단계·상생협약 플랫폼 입점 · 운전 1억원" },
+    growth3: { name: "상생성장지원자금 · 도약형 (운전)", limit: 200000000, add: 0.4, years: 5, grace: 2, channel: "직접대출", desc: "Post-TOPS 선정 · 운전 2억원" },
+    matching: { name: "민간투자연계형 매칭융자", limit: 500000000, add: 0.4, years: 8, grace: 3, channel: "직접대출", desc: "민간투자금의 5배와 5억원 중 낮은 금액 · 8년(거치 3년)" },
+    kstartup: { name: "중진공 청년전용창업자금", limit: 100000000, fixed: true, fixedRate: 2.5, years: 6, grace: 3, channel: "직접대출 (중진공)", desc: "만 39세 이하·업력 3년 미만 중소기업·예비창업자 · 2.5% 고정 · 운전 6년(거치 3년)", noPref: true },
+    kbase: { name: "중진공 창업기반지원자금 (운전)", limit: 500000000, baseRate: 3.42, add: -0.3, years: 5, grace: 2, channel: "직접대출 (중진공)", desc: "업력 7년 미만 · 운전 5억원 · 기준금리 − 0.3%p", noPref: true }
+  };
+
+  function calcPolicyFund(f, r) {
+    var fundKey = val(f, "fund") || "general";
+    showWhen(f, [fundKey]);
+    var p = PF_PROGRAMS[fundKey] || PF_PROGRAMS.general;
+    var amount = Math.max(0, num(f, "amount"));
+    if (amount <= 0) return showError(r, "대출 희망액을 입력해 주세요.");
+    ok(r);
+
+    var limit = p.limit;
+    if (fundKey === "kstartup" && val(f, "kType") === "mfg") limit = 200000000;
+    var approved = Math.min(amount, limit);
+    var grace = p.grace;
+    if (fundKey === "refinance" && val(f, "refiType") === "nogr") grace = 0;
+    var years = p.years;
+    var totalMonths = years * 12;
+    var graceMonths = grace * 12;
+    var repayMonths = totalMonths - graceMonths;
+
+    var baseRate = p.baseRate || 4.12;
+    var rate, rateDetail, pref = 0, prefParts = [], prefMsg = "";
+    if (p.fixed) {
+      rate = p.fixedRate;
+      rateDetail = "고정금리 " + rate.toFixed(2) + "% (우대금리 적용 제외)";
+    } else if (p.noPref) {
+      rate = baseRate + p.add;
+      rateDetail = "기준금리 " + baseRate.toFixed(2) + "% " + (p.add < 0 ? "− " : "+ ") + Math.abs(p.add).toFixed(2) + "%p = " + rate.toFixed(2) + "% (우대금리 적용 제외)";
+    } else {
+      var isDirect = p.channel.indexOf("직접대출") === 0;
+      if (isDirect && checked(f, "prefSincere")) { pref += 0.3; prefParts.push("성실상환 0.3%p"); }
+      if (checked(f, "prefRegion")) { pref += 0.2; prefParts.push("비수도권 0.2%p"); }
+      if (checked(f, "prefConsult")) { pref += 0.1; prefParts.push("정책우대 0.1%p"); }
+      if (checked(f, "prefWomen")) { pref += 0.1; prefParts.push("정책배려 0.1%p"); }
+      if (checked(f, "prefSocial")) { pref += 0.1; prefParts.push("사회안전망 0.1%p"); }
+      if (pref > 0.8) pref = 0.8;
+      rate = Math.max(0, baseRate + p.add - pref);
+      rateDetail = "기준금리 " + baseRate.toFixed(2) + "% + 가산 " + p.add.toFixed(2) + "%p" + (pref > 0 ? " − 우대 " + pref.toFixed(2) + "%p" : "") + " = " + rate.toFixed(2) + "%";
+      if (!isDirect && checked(f, "prefSincere")) prefMsg = " 성실상환 우대는 소진공 직접대출에만 적용되어 반영하지 않았습니다.";
+    }
+    if (p.fixed && (checked(f, "prefSincere") || checked(f, "prefRegion") || checked(f, "prefConsult") || checked(f, "prefWomen") || checked(f, "prefSocial"))) {
+      prefMsg = " 고정금리 자금이라 우대금리는 적용되지 않았습니다.";
+    }
+
+    var mr = rate / 100 / 12;
+    var graceMonthly = approved * mr;
+    var monthly = repayMonths > 0 ? cfPmt(approved, rate, repayMonths) : 0;
+    var graceInterest = graceMonthly * graceMonths;
+    var interestTotal = graceInterest + (repayMonths > 0 ? monthly * repayMonths - approved : 0);
+    var totalPay = approved + interestTotal;
+
+    var tbl = '<table><thead><tr><th>기간</th><th>납입액</th><th>이자</th><th>남은 원금</th></tr></thead><tbody>';
+    var bal = approved;
+    var yCount = Math.ceil(totalMonths / 12);
+    for (var y = 0; y < yCount; y++) {
+      var paySum = 0, intSum = 0;
+      var mStart = y * 12 + 1, mEnd = Math.min(totalMonths, (y + 1) * 12);
+      for (var m = mStart; m <= mEnd; m++) {
+        var ipay, iint;
+        if (m <= graceMonths) {
+          ipay = graceMonthly; iint = graceMonthly;
+        } else {
+          iint = bal * mr;
+          ipay = monthly;
+          var prin = ipay - iint;
+          if (m === totalMonths) { ipay = bal + iint; prin = bal; }
+          bal = Math.max(0, bal - prin);
+        }
+        paySum += ipay; intSum += iint;
+      }
+      var allGrace = mEnd <= graceMonths;
+      var partGrace = mStart <= graceMonths && mEnd > graceMonths;
+      tbl += '<tr><td>' + (y + 1) + '년차' + (allGrace ? ' (거치)' : partGrace ? ' (거치·상환)' : '') + '</td><td>' + won(paySum) + '</td><td>' + won(intSum) + '</td><td>' + won(bal) + '</td></tr>';
+    }
+    tbl += '</tbody></table>';
+
+    var note = p.name + " — " + p.desc + ". ";
+    note += "2026년 4분기 기준금리 " + baseRate.toFixed(2) + "%에 " + (p.fixed ? "고정금리 " + rate.toFixed(2) + "%" : "금리 " + rate.toFixed(2) + "%를 적용했습니다. ");
+    if (prefParts.length) note += "우대금리: " + prefParts.join(" · ") + ". ";
+    if (prefMsg) note += prefMsg;
+    note += "신청액 " + won(amount) + (approved < amount ? " 중 한도 " + won(limit) + "까지만 반영" : " 전액 반영") + " — " + (graceMonths > 0 ? grace + "년 거치 동안 월 " + won(graceMonthly) + "씩 이자만 내고, " : "") + (repayMonths > 0 ? (repayMonths / 12) + "년간 월 " + won(monthly) + " 원리금균등 분할" : "만기 일시상환") + "으로 계산했습니다. ";
+    note += "총 이자 " + won(interestTotal) + ", 총 상환액 " + won(totalPay) + "입니다. 실제 상환방식(청년고용연계자금은 거치 후 70% 분할·30% 만기일시 등), 심사 결과, 분기별 기준금리 변동에 따라 달라질 수 있으니 신청 전에 최신 공고를 확인하세요.";
+
+    var limitTxt = won(limit) + (fundKey === "kstartup" ? (limit === 200000000 ? " (제조업·중점지원분야)" : " (일반)") : "");
+    var overall = (fundKey === "kstartup" || fundKey === "kbase") ? "중진공 정책자금 한도 별도 (공고 확인)" : "운전자금 5억원 · 시설자금 포함 10억원 (소진공 대출잔액 합산, 긴급경영안정 별도)";
+
+    paint(r, {
+      total: fmt(Math.round(interestTotal)),
+      sub: "적용금리 연 " + rate.toFixed(2) + "% · " + years + "년" + (grace > 0 ? "(" + grace + "년 거치)" : "") + " · 승인 " + manwon(approved) + (approved < amount ? " (한도 적용)" : "") + " · 월 " + won(monthly),
+      fund: p.name + " — " + p.desc,
+      channel: p.channel,
+      limit: limitTxt + (amount > limit ? " — 신청액 한도 초과" : ""),
+      principal: won(approved) + (approved < amount ? " (신청 " + won(amount) + ")" : ""),
+      rate: "연 " + rate.toFixed(2) + "%" + (p.fixed ? " (고정)" : " (변동)"),
+      rateDetail: rateDetail,
+      term: years + "년 (" + totalMonths + "개월)" + (grace > 0 ? " · 거치 " + grace + "년 후 " + (repayMonths / 12) + "년 상환" : " · 거치 없음"),
+      graceInterest: graceMonths > 0 ? won(graceMonthly) + " × " + graceMonths + "개월 = " + won(graceInterest) : "— (거치 없음)",
+      monthly: repayMonths > 0 ? won(monthly) + " × " + repayMonths + "개월" : "—",
+      totalPay: won(totalPay),
+      interestTotal: won(interestTotal),
+      overall: overall,
+      table: { html: tbl },
+      note: note
+    });
+  }
+
   var CALCS = {
     severance: calcSeverance,
     unemployment: calcUnemployment,
@@ -7026,7 +7496,11 @@
     "jeonse-guarantee": calcJeonseGuarantee,
     "multi-child-benefit": calcMultiChildBenefit,
     "self-employed-insurance": calcSelfEmployedInsurance,
-    "kids-checkup": calcKidsCheckup
+    "kids-checkup": calcKidsCheckup,
+    "rental-income-tax": calcRentalIncomeTax,
+    "property-tax": calcPropertyTax,
+    "basic-pension": calcBasicPension,
+    "policy-fund-calc": calcPolicyFund
   };
 
   function bind() {
