@@ -7419,6 +7419,253 @@
     });
   }
 
+  /* ---------------- 81. 학자금대출 상환 (취업 후 상환 ICL · 일반 상환) ---------------- */
+  function earnedIncomeDeduction(gross) {
+    if (gross <= 5000000) return gross * 0.7;
+    if (gross <= 15000000) return 3500000 + (gross - 5000000) * 0.4;
+    if (gross <= 45000000) return 7500000 + (gross - 15000000) * 0.15;
+    if (gross <= 100000000) return 12000000 + (gross - 45000000) * 0.05;
+    return Math.min(20000000, 14750000 + (gross - 100000000) * 0.02);
+  }
+
+  function calcStudentLoan(f, r) {
+    var loanType = val(f, "loanType") || "icl";
+    showWhen(f, [loanType]);
+    showWhen(r, [loanType]);
+    var balance = Math.max(0, num(f, "balance"));
+    if (balance <= 0) return showError(r, "대출 잔액을 입력해 주세요.");
+    ok(r);
+    var RATE = 0.017;
+    var yearInterest = Math.round(balance * RATE);
+
+    if (loanType === "icl") {
+      var degree = val(f, "degree") || "undergrad";
+      var incomeType = val(f, "incomeType") || "wage";
+      var income = Math.max(0, num(f, "income"));
+      var voluntary = Math.max(0, num(f, "voluntary"));
+      var deduction = incomeType === "wage" ? earnedIncomeDeduction(income) : 0;
+      var incomeAmt = Math.max(0, Math.round(income - deduction));
+      var THRESH = 20560000;
+      var MIN_PAY = 360000;
+      var rate = degree === "grad" ? 0.25 : 0.20;
+      var excess = incomeAmt - THRESH;
+      if (incomeType === "wage" && income <= 30370000) excess = 0;
+      if (excess < 0) excess = 0;
+      var rawPay = Math.round(excess * rate);
+      var afterVol = Math.max(0, rawPay - voluntary);
+      var minApplied = false;
+      var payable = afterVol;
+      if (excess > 0 && payable < MIN_PAY) { payable = MIN_PAY; minApplied = true; }
+      var monthly = Math.round(payable / 12);
+
+      var sub = excess <= 0
+        ? "상환 유예 — 소득금액 " + won(incomeAmt) + " ≤ 상환기준소득 " + won(THRESH)
+        : "월 약 " + won(monthly) + " · " + (degree === "grad" ? "대학원 25%" : "학부 20%") + (minApplied ? " · 최소부담 " + won(MIN_PAY) + " 적용" : "");
+      var note = "취업 후 상환 의무상환액 = (연간 소득금액 " + won(incomeAmt) + " − 상환기준소득 " + won(THRESH) + ") × " + Math.round(rate * 100) + "% = " + won(rawPay) + "에서 자발적 상환액 " + won(voluntary) + "을 뺀 금액입니다. ";
+      if (excess <= 0) note += "소득금액이 2026년 귀속 상환기준소득(총급여 3,037만원·소득금액 2,056만원) 이하라 의무상환이 유예됩니다. ";
+      if (excess > 0 && minApplied) note += "계산액이 최소부담 의무상환액(연 " + won(MIN_PAY) + "·월 3만원)보다 작아 최소부담을 적용했습니다. ";
+      note += "2026년에 번 소득의 의무상환액은 2027년에 국세청이 고지·원천공제합니다. 잔액 연 이자는 " + won(yearInterest) + "(잔액 × 1.70%)이며 이자 면제·퇴직소득·상속·증여는 반영하지 않았습니다.";
+
+      paint(r, {
+        headLabel: "연 의무상환액",
+        total: fmt(payable),
+        sub: sub,
+        incomeAmount: incomeType === "wage"
+          ? won(incomeAmt) + " (총급여 " + won(income) + " − 근로소득공제 " + won(Math.round(deduction)) + ")"
+          : won(incomeAmt) + " (소득금액 직접 입력)",
+        threshold: won(THRESH) + " (2026년 귀속 · 총급여 " + won(30370000) + ")",
+        excess: won(excess),
+        rate: Math.round(rate * 100) + "% (" + (degree === "grad" ? "전문기술석사·석사·박사" : "전문학사·학사") + ")",
+        rawPay: won(rawPay) + " (초과 소득 " + won(excess) + " × " + Math.round(rate * 100) + "%)",
+        minRule: minApplied ? "적용 — 연 " + won(MIN_PAY) + " (월 3만원)" : (excess <= 0 ? "해당 없음 (상환 유예)" : "해당 없음 (계산액이 최소부담 이상)"),
+        voluntary: won(voluntary),
+        monthly: won(monthly),
+        balance: won(balance),
+        yearInterest: won(yearInterest) + " (잔액 × 1.70%)",
+        note: note
+      });
+      return;
+    }
+
+    var graceY = Math.max(0, Math.round(num(f, "grace")));
+    var repayY = Math.max(1, Math.round(num(f, "repay")));
+    var method = val(f, "method") || "equal";
+    var months = repayY * 12;
+    var rm = RATE / 12;
+    var graceMonthly = Math.round(balance * rm);
+    var graceTotal = graceMonthly * graceY * 12;
+    var firstPay, lastPay, repayInterest;
+    if (method === "equal") {
+      var pow = Math.pow(1 + rm, months);
+      var pay = balance * rm * pow / (pow - 1);
+      firstPay = Math.round(pay);
+      lastPay = firstPay;
+      repayInterest = Math.round(pay * months - balance);
+    } else {
+      var prin = balance / months;
+      firstPay = Math.round(prin + balance * rm);
+      lastPay = Math.round(prin + prin * rm);
+      repayInterest = Math.round(balance * rm * (months + 1) / 2);
+    }
+    var interestTotal = graceTotal + repayInterest;
+    var totalPay = Math.round(balance + interestTotal);
+    var gNote = "일반 상환은 2026학년도 2학기 고정금리 연 1.70%를 월 이자율(1.70% ÷ 12)로 환산해 계산했습니다. ";
+    gNote += graceY > 0 ? "거치 " + graceY + "년 동안은 잔액 " + won(balance) + "에 대한 월 이자 " + won(graceMonthly) + "만 내고(합계 " + won(graceTotal) + "), " : "거치기간 없이 ";
+    gNote += "이후 " + repayY + "년(" + months + "개월) " + (method === "equal" ? "원리금균등" : "원금균등") + "으로 갚는 것으로 계산했습니다. 상환 이자 " + won(repayInterest) + ", 총 이자 " + won(interestTotal) + ", 총 상환액 " + won(totalPay) + "입니다. 중도상환수수료는 없습니다.";
+
+    paint(r, {
+      headLabel: "월 상환금 (거치 후)",
+      total: fmt(firstPay),
+      sub: (method === "equal" ? "원리금균등 " : "원금균등 첫 달 ") + won(firstPay) + (method === "principal" ? " · 마지막 달 " + won(lastPay) : "") + " · 총 이자 " + won(interestTotal),
+      rateG: "연 1.70% 고정 (2026학년도 2학기)",
+      grace: graceY + "년 (" + (graceY * 12) + "개월)" + (graceY > 0 ? " · 월 이자 " + won(graceMonthly) : " · 없음"),
+      repay: repayY + "년 (" + months + "개월)",
+      method: method === "equal" ? "원리금균등분할상환" : "원금균등분할상환",
+      graceInterest: graceY > 0 ? won(graceMonthly) + " × " + (graceY * 12) + "개월 = " + won(graceTotal) : "0원 (거치 없음)",
+      firstPay: won(firstPay) + (method === "principal" ? " → 마지막 달 " + won(lastPay) : " (매달 같음)"),
+      interestTotal: won(interestTotal) + " (거치 " + won(graceTotal) + " + 상환 " + won(repayInterest) + ")",
+      totalPay: won(totalPay),
+      balance: won(balance),
+      yearInterest: won(yearInterest) + " (잔액 × 1.70%)",
+      note: gNote
+    });
+  }
+
+  /* ---------------- 82. 해고예고수당 (근로기준법 제26조) ---------------- */
+  function calcDismissalNoticePay(f, r) {
+    var pay = Math.max(0, num(f, "monthlyPay"));
+    var months = Math.max(0, num(f, "months"));
+    var caseType = val(f, "caseType") || "none";
+    if (pay <= 0) return showError(r, "월 통상임금을 입력해 주세요.");
+    ok(r);
+    var hourly = pay / 209;
+    var daily = hourly * 8;
+    var thirty = Math.round(daily * 30);
+    var eligible = months >= 3;
+    var caseLabel = caseType === "noticed" ? "30일 이상 전 서면 예고" : caseType === "quit" ? "권고사직·합의퇴직·자발적 퇴사" : "예고 없이 즉시 해고";
+    var payable = eligible && caseType === "none";
+    var total = payable ? thirty : 0;
+    var sub, note;
+    if (!eligible) {
+      sub = "계속 근로 3개월 미만 — 해고예고 적용 예외";
+      note = "계속 근로한 기간이 3개월 미만이면 근로기준법 제26조 해고예고 규정이 적용되지 않아 해고예고수당이 없습니다. 2019년 개정으로 수습 근로자도 3개월 이상이면 적용됩니다.";
+    } else if (caseType === "noticed") {
+      sub = "30일 이상 전에 예고 — 수당 없음";
+      note = "30일 이상 전에 해고사유와 해고시기를 서면으로 예고하면 해고예고수당 지급 의무가 없습니다(제27조). 예고기간이 30일에 못 미치면 부족한 기간만큼 통상임금에 상당하는 금액을 지급해야 합니다.";
+    } else if (caseType === "quit") {
+      sub = "권고사직·합의퇴직 — 해고가 아니어서 지급 대상 아님";
+      note = "회사가 사직을 권하고 근로자가 동의해 사직서를 제출하면 합의퇴직이라 해고예고 의무가 없습니다. 다만 회사가 계속 근무를 희망했는지, 사직서 제출을 강요했는지 등 사실관계에 따라 해고로 볼 수 있습니다.";
+    } else {
+      sub = "1일 " + won(Math.round(daily)) + " × 30일 = 30일분 통상임금";
+      note = "월 통상임금 " + won(pay) + " ÷ 209시간 = 시급 " + won(Math.round(hourly)) + " → 1일(8시간) " + won(Math.round(daily)) + " → 30일분 " + won(thirty) + "입니다. 상시 5인 미만 사업장에도 적용되고, 통상임금은 기본급과 매월 정기·일률적으로 지급하기로 정한 수당을 더한 금액입니다(식대·교통비 같은 복리후생비, 연장·야간·휴일수당 제외).";
+    }
+    paint(r, {
+      total: fmt(total),
+      sub: sub,
+      monthlyPay: won(pay),
+      hourly: won(Math.round(hourly)) + " (월 ÷ 209시간)",
+      daily: won(Math.round(daily)) + " (시급 × 8시간)",
+      thirty: won(thirty) + " (1일 × 30일)",
+      months: fmt(months) + "개월",
+      eligible: eligible ? "적용 (3개월 이상)" : "미적용 (3개월 미만)",
+      caseType: caseLabel,
+      payable: payable ? "있음 — 30일분 이상 통상임금" : "없음",
+      note: note
+    });
+  }
+
+  /* ---------------- 83. 출산전후휴가 급여 (2026 상한 220만원) ---------------- */
+  function calcMaternityLeavePay(f, r) {
+    var pay = Math.max(0, num(f, "monthlyPay"));
+    var leaveType = val(f, "leaveType") || "single";
+    var size = val(f, "companySize") || "small";
+    var year = val(f, "year") || "y2026";
+    if (pay <= 0) return showError(r, "월 통상임금을 입력해 주세요.");
+    ok(r);
+    var DAYS = { single: 90, premature: 100, twins: 120 };
+    var PAID = { single: 60, premature: 60, twins: 75 };
+    var NAME = { single: "단태아", premature: "미숙아", twins: "다태아" };
+    var CAP = { y2026: 2200000, y2027: 2250000 };
+    var CAP_TOTAL = { y2026: { single: 6600000, premature: 7333330, twins: 8800000 }, y2027: { single: 6750000, premature: 7500000, twins: 9000000 } };
+    var FLOOR = { y2026: 2156880, y2027: 2236300 };
+    var days = DAYS[leaveType], paidDays = PAID[leaveType];
+    var monthlyCap = CAP[year];
+    var daily = pay / 30;
+    var dailyCap = monthlyCap / 30;
+    var isSmall = size === "small";
+    var giDays = isSmall ? days : (days - paidDays);
+    var giPay;
+    if (daily >= dailyCap) giPay = floor10(monthlyCap * giDays / 30);
+    else giPay = Math.round(daily * giDays);
+    var employerPay = Math.round(isSmall ? Math.max(0, daily - dailyCap) * paidDays : daily * paidDays);
+    var total = giPay + employerPay;
+    var fullPay = Math.round(daily * days);
+    var loss = fullPay - total;
+    var sub = "고용보험 " + won(giPay) + " + 회사 " + won(employerPay) + (loss > 0 ? " · 상한으로 " + won(loss) + " 감액" : " · 상한 적용 없음");
+    var note = "고용보험 급여 = min(1일 통상임금 " + won(Math.round(daily)) + ", 1일 상한 " + won(Math.floor(dailyCap)) + ") × 고용보험 지급 " + giDays + "일 = " + won(giPay) + "입니다. ";
+    note += isSmall ? "우선지원대상기업은 휴가 전부를 고용보험에서 지급하고, 최초 " + paidDays + "일의 통상임금 차액 " + won(employerPay) + "을 회사가 냅니다. " : "대규모기업은 최초 " + paidDays + "일 통상임금 " + won(employerPay) + "을 회사가 지급하고, 남은 " + giDays + "일을 고용보험이 지급합니다. ";
+    note += "통상임금 전액 기준 " + won(fullPay) + " 중 상한 때문에 받지 못하는 금액은 " + won(loss) + "입니다. 통상임금이 시간급 최저임금보다 낮으면 하한이 적용되므로 고용센터에서 확인하세요.";
+    if (year === "y2027") note += " 2027년 상한(30일 225만원)은 고용노동부 공고 제2026-614호(2026.12.18) 행정예고 금액으로 확정 고시 전입니다. 2027년 6월부터 근로·자녀장려금 수급 가구의 무급기간은 상한 없이 통상임금 100%를 지원할 예정입니다.";
+
+    paint(r, {
+      badge: year === "y2026" ? "2026년 확정" : "2027년 행정예고(확정 전)",
+      total: fmt(total),
+      sub: sub,
+      monthlyPay: won(pay),
+      daily: won(Math.round(daily)) + " (월 ÷ 30일)",
+      days: NAME[leaveType] + " " + days + "일",
+      paidDays: "최초 " + paidDays + "일 (사업주 유급)",
+      monthlyCap: won(monthlyCap) + " (30일 기준)",
+      periodCap: won(CAP_TOTAL[year][leaveType]) + " (" + days + "일 기준)",
+      giDays: giDays + "일 (" + (isSmall ? "우선지원대상기업 — 휴가 전부" : "대규모기업 — 유급기간 이후") + ")",
+      giPay: won(giPay),
+      employerPay: won(employerPay) + (isSmall ? " (최초 " + paidDays + "일 통상임금 차액)" : " (최초 " + paidDays + "일 통상임금 100%)"),
+      loss: loss > 0 ? won(loss) + " (무급기간 상한 초과분)" : "0원 (상한 내)",
+      floor: won(FLOOR[year]) + " (월 최저임금 · 이보다 낮으면 하한 적용 확인)",
+      note: note
+    });
+  }
+
+  /* ---------------- 84. 전월세 갱신 5% 상한 (계약갱신청구권) ---------------- */
+  function calcRentRenewalCap(f, r) {
+    var deposit = Math.max(0, num(f, "deposit"));
+    var rent = Math.max(0, num(f, "rent"));
+    var newDeposit = Math.max(0, num(f, "newDeposit"));
+    var newRent = Math.max(0, num(f, "newRent"));
+    if (deposit <= 0 && rent <= 0) return showError(r, "현재 보증금이나 월세를 입력해 주세요.");
+    ok(r);
+    var CONV = 0.0525;
+    var depMax = Math.round(deposit * 1.05);
+    var rentMax = Math.round(rent * 1.05);
+    var converted = deposit + rent * 12 / CONV;
+    var combinedLimit = converted * 1.05;
+    var maxDepositIfRentFixed = combinedLimit - rent * 12 / CONV;
+    var maxRentIfDepositFixed = (combinedLimit - deposit) * CONV / 12;
+    var verdictParts = [];
+    if (newDeposit > depMax) verdictParts.push("보증금 " + won(newDeposit - depMax) + " 초과");
+    if (newRent > rentMax) verdictParts.push("월세 " + won(newRent - rentMax) + " 초과");
+    var verdict = verdictParts.length ? "한도 초과 — " + verdictParts.join(" · ") : "한도 내";
+    var note = "법 제7조 제2항은 '약정한 차임이나 보증금의 20분의 1(5%)'을 증액 상한으로 정해 조문상 항목별로 읽힙니다. 보증금과 월세를 전세환산가로 합쳐 5%를 보는 계산은 많이 쓰이지만 법령·정부 해설집에 근거가 없고 유권해석·판결도 확인되지 않아 참고값으로만 보여 드립니다. ";
+    note += "증액은 합의여야 하고, 한도 안이어도 임대인이 일방적으로 정할 수 없습니다. 지자체 조례가 상한을 5%보다 낮게 정했는지 확인하고, 한도를 넘겨 낸 금액은 반환을 청구할 수 있습니다(제10조의2). 갱신청구권은 1회에 한하며 갱신 기간은 2년입니다.";
+
+    paint(r, {
+      total: fmt(rentMax),
+      sub: "보증금 최대 " + won(depMax) + " · 월세 최대 " + won(rentMax) + " · " + (verdictParts.length ? "제시안 한도 초과" : "제시안 한도 내"),
+      deposit: won(deposit),
+      depMax: won(depMax) + " (+" + won(depMax - deposit) + ")",
+      rent: won(rent),
+      rentMax: won(rentMax) + " (+" + won(rentMax - rent) + ")",
+      newDeposit: won(newDeposit) + (newDeposit > depMax ? " — 한도 초과 (+" + won(newDeposit - depMax) + ")" : " — 한도 내"),
+      newRent: won(newRent) + (newRent > rentMax ? " — 한도 초과 (+" + won(newRent - rentMax) + ")" : " — 한도 내"),
+      verdict: verdict,
+      combined: "환산보증금 " + won(Math.round(converted)) + " × 1.05 = " + won(Math.round(combinedLimit)) + " → 월세 동결 시 보증금 " + won(Math.round(maxDepositIfRentFixed)) + " / 보증금 동결 시 월세 " + won(Math.round(maxRentIfDepositFixed)),
+      conv: "연 5.25% (한국은행 기준금리 3.25% + 2%p · 2026.11.26 기준)",
+      term: "2년 · 갱신청구권은 1회 한도",
+      limit: "증액 후 1년 이내 재증액 청구 불가 (제7조 제1항)",
+      note: note
+    });
+  }
+
   var CALCS = {
     severance: calcSeverance,
     unemployment: calcUnemployment,
@@ -7500,7 +7747,11 @@
     "rental-income-tax": calcRentalIncomeTax,
     "property-tax": calcPropertyTax,
     "basic-pension": calcBasicPension,
-    "policy-fund-calc": calcPolicyFund
+    "policy-fund-calc": calcPolicyFund,
+    "student-loan": calcStudentLoan,
+    "dismissal-notice-pay": calcDismissalNoticePay,
+    "maternity-leave-pay": calcMaternityLeavePay,
+    "rent-renewal-cap": calcRentRenewalCap
   };
 
   function bind() {
@@ -7711,7 +7962,7 @@
           searchEmpty.hidden = false;
           if (searchEmptyText) {
             var scopeMsg = searchScope && CAT_LABEL[searchScope]
-              ? "‘" + CAT_LABEL[searchScope] + "’ 분류에서 찾지 못했어요. 같은 탭을 다시 누르거나 검색 초기화로 전체 72개에서 찾아보세요."
+              ? "‘" + CAT_LABEL[searchScope] + "’ 분류에서 찾지 못했어요. 같은 탭을 다시 누르거나 검색 초기화로 전체 84개에서 찾아보세요."
               : "‘<b>" + escapeHtml(raw.trim()) + "</b>’에 맞는 계산기를 찾지 못했어요. 다른 키워드나 초성(예: ㅌㅈ)으로도 찾아보세요.";
             searchEmptyText.innerHTML = scopeMsg;
           }
